@@ -387,6 +387,9 @@
         </div>
     </section>
 
+    {{-- Newly Launched Features: HRM, Dine-In/Takeaway/Home Delivery with Google Maps, & Weight-Wise Ordering --}}
+    @include('includes.landing_new_features', ['context' => 'bar'])
+
         @if(isset($defaultPlans) && $defaultPlans->count() > 0)
     <!-- Pricing / Packages Section -->
     <section class="pricing" id="pricing" style="padding: 80px 0; background-color: #f9fafb;">
