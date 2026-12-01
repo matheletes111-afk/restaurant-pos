@@ -33,9 +33,11 @@
     }
     var messaging = firebase.messaging();
 
-    var swQuery = "?apiKey=" + encodeURIComponent(firebaseConfig.apiKey) + 
-                  "&projectId=" + encodeURIComponent(firebaseConfig.projectId) + 
-                  "&messagingSenderId=" + encodeURIComponent(firebaseConfig.messagingSenderId) + 
+    var swQuery = "?apiKey=" + encodeURIComponent(firebaseConfig.apiKey) +
+                  "&authDomain=" + encodeURIComponent(firebaseConfig.authDomain) +
+                  "&projectId=" + encodeURIComponent(firebaseConfig.projectId) +
+                  "&storageBucket=" + encodeURIComponent(firebaseConfig.storageBucket) +
+                  "&messagingSenderId=" + encodeURIComponent(firebaseConfig.messagingSenderId) +
                   "&appId=" + encodeURIComponent(firebaseConfig.appId);
 
     var swUrl = "/firebase-messaging-sw.js" + swQuery;

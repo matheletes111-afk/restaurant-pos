@@ -4,12 +4,12 @@ importScripts('https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-comp
 
 const urlParams = new URLSearchParams(self.location.search);
 const firebaseConfig = {
-    apiKey: urlParams.get('apiKey') || 'AIzaSyDvvlzXbF8jsHIStQClZynU_N_bPShxtsM',
-    authDomain: urlParams.get('authDomain') || 'bill-bite.firebaseapp.com',
-    projectId: urlParams.get('projectId') || 'bill-bite',
-    storageBucket: urlParams.get('storageBucket') || 'bill-bite.firebasestorage.app',
-    messagingSenderId: urlParams.get('messagingSenderId') || '80573033264',
-    appId: urlParams.get('appId') || '1:80573033264:web:450f5cbbab6a8a4e0a76f5',
+    apiKey: urlParams.get('apiKey') || '',
+    authDomain: urlParams.get('authDomain') || '',
+    projectId: urlParams.get('projectId') || '',
+    storageBucket: urlParams.get('storageBucket') || '',
+    messagingSenderId: urlParams.get('messagingSenderId') || '',
+    appId: urlParams.get('appId') || '',
 };
 
 if (firebaseConfig.apiKey && firebaseConfig.projectId) {
