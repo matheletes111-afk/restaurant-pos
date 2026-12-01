@@ -534,9 +534,9 @@ Route::get('/pending-temp-orders/delete-item/{id}', [App\Http\Controllers\TempOr
 Route::get('/temp-order/approve/{id}', [App\Http\Controllers\TempOrderAdminController::class, 'approveOrder'])
     ->name('admin.temporder.approve');
 Route::get('admin/temp-order/approve/{id}', [App\Http\Controllers\TempOrderAdminController::class, 'approveOrder']);
-Route::get('/temp-order/reject/{id}', [App\Http\Controllers\TempOrderAdminController::class, 'rejectOrder'])
+Route::match(['get', 'post'], '/temp-order/reject/{id}', [App\Http\Controllers\TempOrderAdminController::class, 'rejectOrder'])
     ->name('admin.temporder.reject');
-Route::get('admin/temp-order/reject/{id}', [App\Http\Controllers\TempOrderAdminController::class, 'rejectOrder']);
+Route::match(['get', 'post'], 'admin/temp-order/reject/{id}', [App\Http\Controllers\TempOrderAdminController::class, 'rejectOrder']);
 
 // Admin Plan Routes
 

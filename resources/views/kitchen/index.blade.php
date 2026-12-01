@@ -305,13 +305,20 @@
               </span>
 
               <span class="kds-table-pill">
-                @if(!$kot->is_takeaway)
+                @if(!empty($kot->is_delivery))
+                  <i class="fa-solid fa-motorcycle" style="color: #ea580c;"></i> Home Delivery
+                @elseif(!$kot->is_takeaway)
                   <i class="fa-solid fa-chair text-primary"></i> {{ $tableName }}
                 @else
                   <i class="fa-solid fa-bag-shopping text-success"></i> Take Away
                 @endif
               </span>
             </div>
+            @if(!empty($kot->is_delivery) && !empty($kot->delivery_address))
+              <div style="font-size: 0.74rem; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 5px 8px; margin-top: 6px; line-height: 1.3; word-break: break-word;">
+                <i class="fa-solid fa-location-dot text-danger me-1"></i>{{ \Illuminate\Support\Str::limit($kot->delivery_address, 80) }}
+              </div>
+            @endif
           </div>
 
           <!-- Card Body: Contains All Dishes in this KOT -->

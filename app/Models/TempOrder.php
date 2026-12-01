@@ -31,6 +31,8 @@ class TempOrder extends Model
         'restaurant_gst_percentage',
         'restaurant_gstin',
         'remarks',
+        'cancel_reason',
+        'cancelled_by',
         'order_status',
         'payment_status',
         'payment_method',

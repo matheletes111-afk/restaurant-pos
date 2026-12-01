@@ -113,16 +113,50 @@
     messaging.onMessage(function(payload) {
       console.log('[FCM] Foreground push message received:', payload);
       var title = (payload.notification && payload.notification.title) || (payload.data && payload.data.title) || 'Notification';
+      var title = (payload.notification && payload.notification.title) || (payload.data && payload.data.title) || '🔔 New Notification';
       var body = (payload.notification && payload.notification.body) || (payload.data && payload.data.body) || '';
       var targetUrl = (payload.data && (payload.data.target_url || payload.data.click_action)) || '/';
 
       // Play audio chime
+      // 1. Play synthetic Web Audio chime (no external MP3 file dependency)
       try {
         var audio = new Audio('/sounds/notification.mp3');
         audio.play().catch(function(){});
       } catch(e) {}
+        if (typeof window.playNotificationChime === 'function') {
+          window.playNotificationChime();
+        } else {
+          var audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.6);
+        }
+      } catch(e) {
+        console.warn('[FCM] Audio chime could not play:', e);
+      }
 
       // Display native OS desktop banner
+      // 2. Render prominent in-app floating banner on screen
+      if (typeof window.showOrderToast === 'function') {
+        window.showOrderToast({
+          id: (payload.data && payload.data.order_id) || Date.now(),
+          notif_type: (payload.data && payload.data.type) || 'call_waiter',
+          customer_name: (payload.data && payload.data.customer_name) || title,
+          table_name: (payload.data && payload.data.table_name) || body,
+          view_url: targetUrl
+        });
+      } else {
+        renderFloatingPushCard(title, body, targetUrl);
+      }
+
+      // 3. Display native OS desktop banner
       if (Notification.permission === 'granted' && navigator.serviceWorker) {
         navigator.serviceWorker.ready.then(function(reg) {
           reg.showNotification(title, {
@@ -132,6 +166,7 @@
             data: { target_url: targetUrl },
             requireInteraction: true,
             vibrate: [200, 100, 200]
+            vibrate: [300, 150, 300]
           });
         }).catch(function() {
           try {
@@ -139,6 +174,7 @@
           } catch(e) {}
         });
       }
+    });
 
       if (typeof toastr !== 'undefined') {
         toastr.info(body, title, {
@@ -149,8 +185,27 @@
             if (targetUrl) window.location.href = targetUrl;
           }
         });
+    function renderFloatingPushCard(title, body, url) {
+      var toast = document.createElement('div');
+      toast.style.cssText = 'position:fixed; top:20px; right:20px; z-index:9999999; background:linear-gradient(135deg, #1e293b, #0f172a); color:#fff; padding:16px 20px; border-radius:14px; box-shadow:0 12px 35px rgba(0,0,0,0.45); border-left:5px solid #ff5e14; max-width:380px; font-family:inherit; animation:slideInDown 0.3s ease; cursor:pointer;';
+      toast.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+        '<strong style="font-size:0.95rem; color:#ff8c42;">' + title + '</strong>' +
+        '<span style="color:#94a3b8; font-size:1.1rem; cursor:pointer;" onclick="this.parentElement.parentElement.remove();">&times;</span>' +
+        '</div>' +
+        '<p style="margin:0; font-size:0.88rem; color:#e2e8f0; line-height:1.4;">' + body + '</p>' +
+        (url ? '<div style="margin-top:8px; font-size:0.78rem; color:#ff8c42; text-decoration:underline;">Click to view order &rarr;</div>' : '');
+      
+      if (url) {
+        toast.onclick = function(e) {
+          if (e.target.tagName !== 'SPAN') window.location.href = url;
+        };
       }
     });
+      document.body.appendChild(toast);
+      setTimeout(function() {
+        if (toast && toast.parentNode) toast.remove();
+      }, 10000);
+    }
 
   } catch (e) {
     console.warn('[FCM Web Push Init Error]', e);

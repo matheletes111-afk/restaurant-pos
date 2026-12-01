@@ -29,6 +29,7 @@ class User extends Authenticatable implements JWTSubject
         'address',
         'status',
         'permissions',
+        'fcm_token',
     ];
 
     /**

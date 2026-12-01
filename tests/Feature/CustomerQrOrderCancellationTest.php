@@ -210,4 +210,107 @@ class CustomerQrOrderCancellationTest extends TestCase
         $tempOrder->refresh();
         $this->assertEquals('REJECTED', $tempOrder->order_status);
     }
+
+    public function test_seller_can_reject_pending_temp_order_with_reason_and_customer_sees_it()
+    {
+        $plan = \App\Models\Plan::first() ?? \App\Models\Plan::create([
+            'name' => 'Test Plan ' . uniqid(),
+            'price' => 999,
+            'duration_days' => 30,
+            'billing_cycle' => 'monthly',
+            'plan_status' => 'A',
+        ]);
+
+        \App\Models\Subscription::create([
+            'user_id' => $this->restaurant->id,
+            'plan_id' => $plan->id,
+            'start_date' => now()->subDay(),
+            'end_date' => now()->addDays(29),
+            'status' => 'active',
+        ]);
+
+        $seller = User::create([
+            'name' => 'Restaurant Manager',
+            'email' => 'seller_cancel_' . uniqid() . '@example.com',
+            'password' => bcrypt('password'),
+            'restaurant_id' => $this->restaurant->id,
+            'role' => 'RES',
+            'role_type' => 'ADMIN',
+            'status' => 'A',
+        ]);
+
+        $tempOrder = TempOrder::create([
+            'restaurant_id' => $this->restaurant->id,
+            'table_id' => $this->table->id,
+            'customer_name' => 'Ayan Das',
+            'customer_phone' => '9876543210',
+            'order_type' => 'DINE_IN',
+            'total_amount' => 200.00,
+            'grand_total' => 200.00,
+            'order_status' => 'PENDING',
+        ]);
+
+        TempOrderItem::create([
+            'temp_order_id' => $tempOrder->id,
+            'subcategory_id' => $this->dish1->id,
+            'quantity' => 1,
+            'price' => 200.00,
+            'total_amount' => 200.00,
+            'order_status' => 'PENDING',
+            'restaurant_id' => $this->restaurant->id,
+        ]);
+
+        // 1. Seller sees the pending order queue with cancel reason modal
+        $queueRes = $this->actingAs($seller)->get(route('temp.orders'));
+        $queueRes->assertStatus(200);
+        $queueRes->assertSee('rejectTempOrderModal');
+        $queueRes->assertSee('cancel_reason');
+
+        // 2. Submitting empty reason fails validation
+        $invalidRes = $this->actingAs($seller)
+            ->post(route('admin.temporder.reject', $tempOrder->id), [
+                'cancel_reason' => '',
+            ]);
+        $invalidRes->assertSessionHasErrors('cancel_reason');
+
+        // 3. Submitting valid reason cancels the order and saves explanation
+        $reason = 'Paneer Tikka is currently out of stock for today.';
+        $rejectRes = $this->actingAs($seller)
+            ->post(route('admin.temporder.reject', $tempOrder->id), [
+                'cancel_reason' => $reason,
+            ]);
+        $rejectRes->assertRedirect(route('temp.orders'));
+
+        $tempOrder->refresh();
+        $this->assertEquals('REJECTED', $tempOrder->order_status);
+        $this->assertEquals($reason, $tempOrder->cancel_reason);
+        $this->assertEquals($seller->id, $tempOrder->cancelled_by);
+
+        // Log out seller to simulate customer session
+        $this->app['auth']->guard()->logout();
+        $this->app['auth']->forgetGuards();
+
+        $customerSession = [
+            'customer_qr_order_id' => $tempOrder->id,
+            'customer_qr_allowed_orders' => [$tempOrder->id],
+            'customer_phone' => '9876543210',
+        ];
+
+        // 4. Customer status check returns cancel_reason and retains read-only access
+        $statusRes = $this->withSession($customerSession)
+            ->getJson(route('order.status.check', $tempOrder->id) . '?type=temp');
+        $statusRes->assertStatus(200);
+        $statusRes->assertJson([
+            'status' => true,
+            'order_status' => 'REJECTED',
+            'cancel_reason' => $reason,
+            'is_completed' => true,
+        ]);
+
+        // 5. Customer reloads order-success page and sees the restaurant's reason
+        $customerPage = $this->get(route('order.success', $tempOrder->id));
+        $customerPage->assertStatus(200);
+        $customerPage->assertSee('Reason from Restaurant');
+        $customerPage->assertSee($reason);
+    }
 }

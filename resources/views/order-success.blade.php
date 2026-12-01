@@ -7,6 +7,7 @@
         $isAccepted = in_array($statusNormalized, ['ACCEPTED', 'APPROVED', 'COMPLETED', 'SERVED', 'IN_KITCHEN']);
         $isRejected = in_array($statusNormalized, ['REJECTED', 'CANCELLED', 'DECLINED']);
         $isDone = ($isCompleted ?? false) || (isset($mainOrder) && ($mainOrder->order_complete === 'DONE' || $mainOrder->payment_status === 'PAID'));
+        $cancelReason = $tempOrder->cancel_reason ?? ($mainOrder->cancel_reason ?? null);
         
         $tableId = $table_details->id ?? ($tempOrder->table_id ?? ($mainOrder->table_id ?? null));
         $restaurantId = $restaurant_details->id ?? ($tempOrder->restaurant_id ?? ($mainOrder->restaurant_id ?? null));
@@ -801,7 +802,7 @@
                 <div class="status-icon-ring" style="color: #ef4444; border-color: rgba(239,68,68,0.3); box-shadow: 0 8px 24px rgba(239,68,68,0.25);">
                     <i class="fas fa-times-circle"></i>
                 </div>
-                <h1 class="status-title">Order Declined</h1>
+                <h1 class="status-title">Order Cancelled</h1>
                 <div>
                     <span class="status-state-pill" style="background: rgba(239,68,68,0.1); color: #b91c1c; border-color: rgba(239,68,68,0.25);">
                         <i class="fas fa-ban"></i> Order Not Accepted
@@ -810,6 +811,16 @@
                 <p class="status-desc-text">
                     We apologize, <strong>{{ $customerName ?? 'Guest' }}</strong>. The restaurant was unable to accept this order at the moment. Please contact your waiter or restaurant staff for assistance.
                 </p>
+                @if(!empty($cancelReason))
+                    <div class="cancel-reason-callout" style="margin: 14px auto 18px; max-width: 440px; background: #fef2f2; border: 1.5px solid #fecaca; border-left: 4px solid #ef4444; border-radius: 12px; padding: 12px 16px; text-align: left;">
+                        <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #b91c1c; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fas fa-comment-dots"></i> Reason from Restaurant
+                        </div>
+                        <div style="font-size: 0.9rem; font-weight: 600; color: #7f1d1d; line-height: 1.45; word-break: break-word;">
+                            {{ $cancelReason }}
+                        </div>
+                    </div>
+                @endif
 
             @else
                 <!-- AWAITING / PENDING STATE -->
@@ -926,12 +937,19 @@
                     @if($isAccepted)
                         <i class="fas fa-check-circle me-1"></i> Accepted & In Kitchen
                     @elseif($isRejected)
-                        <i class="fas fa-times-circle me-1"></i> Declined
+                        <i class="fas fa-times-circle me-1"></i> Cancelled / Declined
                     @else
                         <i class="fas fa-spinner fa-spin me-1"></i> Awaiting Approval
                     @endif
                 </span>
             </div>
+
+            @if($isRejected && !empty($cancelReason))
+                <div class="detail-row-flex" style="flex-direction: column; align-items: flex-start; gap: 4px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 10px 12px; margin-top: 8px;">
+                    <span class="detail-lbl" style="color: #b91c1c; font-weight: 700;"><i class="fas fa-exclamation-circle me-1"></i> Cancellation Reason</span>
+                    <span class="detail-val" style="text-align: left; color: #7f1d1d; font-size: 0.86rem; font-weight: 600; word-break: break-word;">{{ $cancelReason }}</span>
+                </div>
+            @endif
 
             <!-- Ordered Dishes List (If Available) -->
             @if(isset($items) && count($items) > 0)
@@ -1280,8 +1298,9 @@
         });
     }
 
-    // Live Auto-Polling for Real-time status update
+    // Live Auto-Polling for Real-time status update (only while order is active/pending)
     const orderRecordId = {{ $orderRecordId }};
+    @if(!$isRejected && !$isDone)
     if (orderRecordId) {
         let pollInterval = setInterval(function() {
             const checkType = '{{ isset($mainOrder) && $mainOrder ? "main" : "temp" }}';
@@ -1360,6 +1379,7 @@
                 });
         }, 3500);
     }
+    @endif
 
     // Sparkle effect for Accepted state
     @if($isAccepted)

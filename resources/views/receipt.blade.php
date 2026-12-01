@@ -239,11 +239,19 @@
             <span>{{ $order->customer_phone }}</span>
         </div>
         @endif
+        @php
+            $receiptIsDelivery = strtoupper($order->order_type ?? '') === 'DELIVERY' || !empty($order->delivery_address);
+        @endphp
         <div class="info-row">
             <span class="info-label">Type:</span>
-            <span>{{ $order->order_type == 'DINE_IN' ? 'Dine In' : 'Takeaway' }}</span>
+            <span>{{ $receiptIsDelivery ? 'Home Delivery' : (strtoupper($order->order_type ?? '') === 'DINE_IN' ? 'Dine In' : 'Takeaway') }}</span>
         </div>
-        @if($order->table_id && $order->table)
+        @if($receiptIsDelivery && !empty($order->delivery_address))
+        <div class="info-row">
+            <span class="info-label">Address:</span>
+            <span style="text-align: right; max-width: 70%; word-break: break-word;">{{ $order->delivery_address }}</span>
+        </div>
+        @elseif($order->table_id && $order->table)
         <div class="info-row">
             <span class="info-label">Table:</span>
             <span>{{ $order->table->name ?? 'Table ' . $order->table_id }}</span>

@@ -906,6 +906,8 @@ public function store(Request $request)
 
         if ($isCompleted) {
             $this->clearCustomerOrderSession($mainOrder->restaurant_id, $mainOrder->table_id);
+            // Retain read-only access so customer reload can view completion/cancellation details & reason
+            session(['customer_qr_allowed_orders' => [(int) $mainOrder->id]]);
         }
 
         return response()->json([
@@ -913,6 +915,7 @@ public function store(Request $request)
             'order_status' => strtoupper($mainOrder->order_status ?? 'ACCEPTED'),
             'order_id' => $mainOrder->order_id ?? ('#' . $mainOrder->id),
             'main_order_id' => $mainOrder->id,
+            'cancel_reason' => $mainOrder->cancel_reason ?? null,
             'is_completed' => $isCompleted,
             'items' => $mainOrder->orderItems->map(function($itm) {
                 $status = strtoupper($itm->order_status ?? 'PENDING');
@@ -965,6 +968,8 @@ public function store(Request $request)
         $isRejected = in_array(strtoupper($tempOrder->order_status ?? ''), ['REJECTED', 'CANCELLED']);
         if ($isRejected) {
             $this->clearCustomerOrderSession($tempOrder->restaurant_id, $tempOrder->table_id);
+            // Retain read-only access so customer reload can see the rejected status and cancellation reason
+            session(['customer_qr_allowed_orders' => [(int) $tempOrder->id]]);
         }
 
         return response()->json([
@@ -972,6 +977,7 @@ public function store(Request $request)
             'order_status' => strtoupper($tempOrder->order_status ?? 'PENDING'),
             'order_id' => $tempOrder->order_id ?? ('#' . $tempOrder->id),
             'main_order_id' => null,
+            'cancel_reason' => $tempOrder->cancel_reason ?? null,
             'is_completed' => $isRejected,
             'items' => $tempOrder->items->map(function($itm) {
                 return [

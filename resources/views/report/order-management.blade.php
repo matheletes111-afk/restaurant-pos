@@ -378,7 +378,19 @@
                                     </div>
                                 </td>
                                 <td>
-                                    @if($order->order_type == 'DINE_IN')
+                                    @php
+                                        $isCancelledDelivery = strtoupper($order->order_type ?? '') === 'DELIVERY' || !empty($order->delivery_address);
+                                    @endphp
+                                    @if($isCancelledDelivery)
+                                        <span class="rpt-badge" style="background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa;">
+                                            <i class="fas fa-motorcycle"></i> Home Delivery
+                                        </span>
+                                        @if(!empty($order->delivery_address))
+                                            <div class="text-muted small mt-1" style="max-width: 220px; line-height: 1.3; word-break: break-word;" title="{{ $order->delivery_address }}">
+                                                <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ \Illuminate\Support\Str::limit($order->delivery_address, 70) }}
+                                            </div>
+                                        @endif
+                                    @elseif(strtoupper($order->order_type ?? '') === 'DINE_IN')
                                         <span class="rpt-badge badge-dinein">
                                             <i class="fas fa-chair"></i> Dine-in
                                         </span>
@@ -496,7 +508,19 @@
                                     </div>
                                 </td>
                                 <td>
-                                    @if($order->order_type == 'DINE_IN')
+                                    @php
+                                        $isCancelledDelivery = strtoupper($order->order_type ?? '') === 'DELIVERY' || !empty($order->delivery_address);
+                                    @endphp
+                                    @if($isCancelledDelivery)
+                                        <span class="rpt-badge" style="background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa;">
+                                            <i class="fas fa-motorcycle"></i> Home Delivery
+                                        </span>
+                                        @if(!empty($order->delivery_address))
+                                            <div class="text-muted small mt-1" style="max-width: 220px; line-height: 1.3; word-break: break-word;" title="{{ $order->delivery_address }}">
+                                                <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ \Illuminate\Support\Str::limit($order->delivery_address, 70) }}
+                                            </div>
+                                        @endif
+                                    @elseif(strtoupper($order->order_type ?? '') === 'DINE_IN')
                                         <span class="rpt-badge badge-dinein">
                                             <i class="fas fa-chair"></i> Dine-in
                                         </span>

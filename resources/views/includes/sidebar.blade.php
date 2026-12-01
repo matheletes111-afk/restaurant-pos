@@ -231,6 +231,34 @@
       transition: margin-left 0.25s ease !important;
     }
   }
+
+  /* Robust Mobile Sidebar Drawer Support */
+  @media (max-width: 1024px) {
+    .pc-sidebar {
+      left: -260px !important;
+      width: 260px !important;
+      transform: none !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      z-index: 1050 !important;
+      transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    .pc-sidebar.mob-sidebar-active {
+      left: 0 !important;
+      box-shadow: 6px 0 30px rgba(0, 0, 0, 0.35) !important;
+    }
+    .pc-sidebar.mob-sidebar-active .navbar-wrapper {
+      position: relative !important;
+      z-index: 5 !important;
+      background: linear-gradient(180deg, #0f172a 0%, #111827 50%, #090d16 100%) !important;
+      height: 100vh !important;
+    }
+    .pc-sidebar .pc-menu-overlay {
+      z-index: 1 !important;
+      background: rgba(15, 23, 42, 0.45) !important;
+      cursor: pointer;
+    }
+  }
 </style>
 
 <nav class="pc-sidebar">
@@ -1055,19 +1083,65 @@
 
 <script>
 (function() {
-  // Direct bulletproof sidebar toggle handler
+  function closeMobileSidebar() {
+    const sidebar = document.querySelector('.pc-sidebar');
+    if (sidebar) {
+      sidebar.classList.remove('mob-sidebar-active');
+    }
+    document.querySelectorAll('.pc-menu-overlay').forEach(function(el) {
+      el.remove();
+    });
+  }
+
+  function openMobileSidebar(sidebar) {
+    sidebar.classList.remove('pc-sidebar-hide');
+    sidebar.classList.add('mob-sidebar-active');
+    document.querySelectorAll('.pc-menu-overlay').forEach(function(el) {
+      el.remove();
+    });
+    const overlay = document.createElement('div');
+    overlay.className = 'pc-menu-overlay';
+    overlay.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      closeMobileSidebar();
+    });
+    sidebar.appendChild(overlay);
+  }
+
+  // Capture-phase single source of truth so pcoded.js target listeners cannot double-toggle
   document.addEventListener('click', function(e) {
     const toggleBtn = e.target.closest('#sidebar-hide, #mobile-collapse, .pc-sidebar-collapse, .pc-sidebar-popup');
-    if (toggleBtn) {
-      e.preventDefault();
-      e.stopPropagation();
-      const sidebar = document.querySelector('.pc-sidebar');
-      if (!sidebar) return;
-      if (window.innerWidth <= 1024) {
-        sidebar.classList.toggle('mob-sidebar-active');
+    if (!toggleBtn) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    const sidebar = document.querySelector('.pc-sidebar');
+    if (!sidebar) return;
+
+    if (window.innerWidth <= 1024) {
+      if (sidebar.classList.contains('mob-sidebar-active')) {
+        closeMobileSidebar();
       } else {
-        sidebar.classList.toggle('pc-sidebar-hide');
+        openMobileSidebar(sidebar);
       }
+    } else {
+      closeMobileSidebar();
+      sidebar.classList.toggle('pc-sidebar-hide');
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && window.innerWidth <= 1024) {
+      closeMobileSidebar();
+    }
+  });
+
+  window.addEventListener('resize', function() {
+    if (window.innerWidth > 1024) {
+      closeMobileSidebar();
     }
   });
 })();

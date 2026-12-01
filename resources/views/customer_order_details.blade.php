@@ -6,7 +6,9 @@
         $restaurantId = $restaurant_details->id ?? ($mainOrder->restaurant_id ?? null);
         $orderRecordId = $mainOrder->id ?? 0;
         $orderStatusNormalized = strtoupper($mainOrder->order_status ?? 'ACCEPTED');
+        $isOrderCancelled = in_array($orderStatusNormalized, ['CANCELLED', 'REJECTED', 'DECLINED']);
         $isOrderDone = ($isCompleted ?? false) || ($mainOrder->order_complete === 'DONE' || $mainOrder->payment_status === 'PAID');
+        $cancelReason = $mainOrder->cancel_reason ?? null;
     @endphp
 
     <title>Order #{{ $orderId }} &bull; {{ $restaurant_details->name ?? 'Order Details' }}</title>
@@ -849,7 +851,11 @@
                 <span>Order #{{ $orderId }}</span>
             </div>
 
-            @if($isOrderDone)
+            @if($isOrderCancelled)
+                <span class="order-status-pill-big" style="background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;">
+                    <i class="fas fa-times-circle"></i> Order Cancelled
+                </span>
+            @elseif($isOrderDone)
                 <span class="order-status-pill-big status-completed">
                     <i class="fas fa-check-circle"></i> Dining Completed
                 </span>
@@ -861,12 +867,25 @@
         </div>
 
         <h1 class="hero-title-main">
-            @if($isOrderDone)
+            @if($isOrderCancelled)
+                Order Cancelled by Restaurant
+            @elseif($isOrderDone)
                 Order Completed &bull; Thank You!
             @else
                 Order Accepted &bull; Kitchen Preparing
             @endif
         </h1>
+
+        @if(!empty($cancelReason))
+            <div style="margin: 12px 0 14px; background: #fef2f2; border: 1.5px solid #fecaca; border-left: 4px solid #ef4444; border-radius: 12px; padding: 12px 16px;">
+                <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #b91c1c; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+                    <i class="fas fa-comment-dots"></i> Cancellation Reason
+                </div>
+                <div style="font-size: 0.9rem; font-weight: 600; color: #7f1d1d; line-height: 1.45; word-break: break-word;">
+                    {{ $cancelReason }}
+                </div>
+            </div>
+        @endif
 
         <div class="hero-meta-subtitle">
             <span><i class="far fa-user text-muted"></i> Guest: <strong>{{ $customerName ?? 'Table Guest' }}</strong></span>

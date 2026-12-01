@@ -558,6 +558,86 @@
     </div>
 
     <!-- ===================================================
+         ACTIVE HOME DELIVERY ORDERS SECTION (NO TABLE)
+         =================================================== -->
+    @if(isset($activeDeliveryOrders) && $activeDeliveryOrders->count() > 0)
+    <div class="category-floor-section mb-4" style="border: 1.5px solid #fed7aa; border-radius: 16px; padding: 18px 20px; background: #fffbf7;">
+      <div class="category-section-header mb-3" style="border-bottom: 1px dashed #fed7aa; padding-bottom: 12px;">
+        <div class="category-header-title-wrap">
+          <span class="category-header-icon" style="background: linear-gradient(135deg, #f97316, #ea580c); color: #fff;">
+            <i class="fa-solid fa-motorcycle"></i>
+          </span>
+          <h3 class="category-section-title" style="color: #9a3412;">Active Home Delivery Orders</h3>
+          <span class="category-count-chip" style="background: #ffedd5; color: #c2410c;">
+            {{ $activeDeliveryOrders->count() }} {{ Str::plural('Order', $activeDeliveryOrders->count()) }}
+          </span>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        @foreach($activeDeliveryOrders as $delOrder)
+        <div class="col-md-6 col-xl-4">
+          <div style="background: #ffffff; border: 1.5px solid #fed7aa; border-left: 4px solid #f97316; border-radius: 14px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(234, 88, 12, 0.06); height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+            <div>
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <span class="badge" style="background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; font-size: 0.72rem; font-weight: 800; padding: 4px 10px;">
+                  <i class="fa-solid fa-motorcycle me-1"></i> Home Delivery
+                </span>
+                <span class="fw-bold font-monospace" style="font-size: 0.8rem; color: #ea580c;">
+                  #{{ $delOrder->order_id ?? $delOrder->id }}
+                </span>
+              </div>
+
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                <strong style="font-size: 0.94rem; color: #0f172a;">
+                  <i class="fa-solid fa-user text-muted me-1"></i>{{ $delOrder->customer_name ?? 'Guest Customer' }}
+                </strong>
+                @if($delOrder->customer_phone)
+                  <a href="tel:{{ $delOrder->customer_phone }}" class="text-muted text-decoration-none" style="font-size: 0.78rem; font-weight: 600;">
+                    <i class="fa-solid fa-phone me-1"></i>{{ $delOrder->customer_phone }}
+                  </a>
+                @endif
+              </div>
+
+              <div style="background: #fff7ed; border: 1px solid #ffedd5; border-radius: 10px; padding: 8px 10px; font-size: 0.8rem; color: #7c2d12; margin-top: 6px; line-height: 1.35; word-break: break-word;">
+                <i class="fa-solid fa-location-dot text-danger me-1"></i>
+                <strong>Address:</strong> {{ $delOrder->delivery_address ?: 'Address not specified' }}
+                @if(!empty($delOrder->delivery_latitude) && !empty($delOrder->delivery_longitude))
+                  <div class="mt-1">
+                    <a href="https://maps.google.com/?q={{ $delOrder->delivery_latitude }},{{ $delOrder->delivery_longitude }}" target="_blank" style="color: #ea580c; font-weight: 700; font-size: 0.75rem; text-decoration: none;">
+                      <i class="fa-solid fa-map-location-dot me-1"></i>Open in Google Maps
+                    </a>
+                  </div>
+                @endif
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between pt-2" style="border-top: 1px dashed #e2e8f0;">
+              <div>
+                <div style="font-size: 0.7rem; color: #64748b; font-weight: 600;">
+                  <i class="fa-regular fa-clock me-1"></i>{{ $delOrder->created_at ? $delOrder->created_at->format('h:i A') : '' }}
+                </div>
+                <strong style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: #0f172a;">
+                  ₹{{ number_format($delOrder->grand_total ?? 0, 2) }}
+                </strong>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <a href="{{ route('order.report.order.details', $delOrder->id) }}" class="btn btn-sm btn-outline-secondary" style="border-radius: 8px; font-weight: 700; font-size: 0.76rem;">
+                  <i class="fa-solid fa-eye me-1"></i>Details
+                </a>
+                <a href="{{ route('order.edit', $delOrder->id) }}" class="btn btn-sm btn-primary" style="border-radius: 8px; font-weight: 700; font-size: 0.76rem; background: linear-gradient(135deg, #f97316, #ea580c); border: none;">
+                  <i class="fa-solid fa-file-invoice me-1"></i>Open Bill
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+        @endforeach
+      </div>
+    </div>
+    @endif
+
+    <!-- ===================================================
          CATEGORY-WISE FLOOR SECTIONS (6 CARDS PER LINE)
          =================================================== -->
     <div id="floorCategoriesContainer">

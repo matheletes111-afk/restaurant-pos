@@ -310,6 +310,100 @@
       box-shadow: var(--shadow-sm);
       border: 1px solid var(--border);
       position: relative;
+      max-width: 100%;
+    }
+
+    /* Dining Preference Switcher (Dine In vs Home Delivery) */
+    .order-type-switch-container {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .order-type-option {
+      border: 2px solid var(--border);
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s ease;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .order-type-option.active {
+      border-color: var(--primary);
+      background: rgba(255, 94, 20, 0.06);
+    }
+
+    .order-type-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .order-type-text-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .order-type-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .order-type-subtitle {
+      display: block;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .qr-type-check {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      .order-type-switch-container {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .order-type-option {
+        padding: 11px 14px;
+        gap: 10px;
+      }
+
+      .order-type-icon-wrap {
+        width: 36px;
+        height: 36px;
+        font-size: 1rem;
+      }
+
+      .order-type-title {
+        font-size: 0.9rem;
+      }
+
+      .order-type-subtitle {
+        font-size: 0.75rem;
+      }
     }
 
     .card-heading-clean {
@@ -2629,31 +2723,31 @@
     </div>
     <div class="row mt-3">
       <div class="col-12 mb-3">
-        <label class="input-label-clean d-flex align-items-center justify-content-between">
+        <label class="input-label-clean d-flex align-items-center justify-content-between flex-wrap" style="gap: 8px;">
           <span><i class="fas fa-concierge-bell text-primary me-1"></i> Dining Preference <span class="text-danger">*</span></span>
           <span class="badge badge-light text-muted border px-2 py-1" id="orderTypeBadgeText" style="font-size: 0.75rem;">Dine In Table</span>
         </label>
-        <div class="order-type-switch-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-          <div class="order-type-option active" id="qrOptDineIn" onclick="selectQrOrderType('DINE_IN')" style="border: 2px solid var(--primary); background: rgba(255, 94, 20, 0.06); border-radius: 14px; padding: 12px 16px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.2s ease;">
-            <div style="width: 40px; height: 40px; border-radius: 10px; background: var(--gradient-primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;">
+        <div class="order-type-switch-container">
+          <div class="order-type-option active" id="qrOptDineIn" onclick="selectQrOrderType('DINE_IN')">
+            <div class="order-type-icon-wrap" style="background: var(--gradient-primary);">
               <i class="fas fa-chair"></i>
             </div>
-            <div style="flex: 1;">
-              <div style="font-weight: 800; font-size: 0.95rem; color: var(--text-main);">Dine In</div>
-              <small class="text-muted" style="font-size: 0.78rem;">Serving at {{ $table_details->name ?? 'Table' }}</small>
+            <div class="order-type-text-wrap">
+              <div class="order-type-title">Dine In</div>
+              <small class="text-muted order-type-subtitle">Serving at {{ $table_details->name ?? 'Table' }}</small>
             </div>
-            <i class="fas fa-check-circle text-primary qr-type-check" style="font-size: 1.2rem;"></i>
+            <i class="fas fa-check-circle text-primary qr-type-check"></i>
           </div>
 
-          <div class="order-type-option" id="qrOptDelivery" onclick="selectQrOrderType('DELIVERY')" style="border: 2px solid var(--border); background: #ffffff; border-radius: 14px; padding: 12px 16px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.2s ease;">
-            <div style="width: 40px; height: 40px; border-radius: 10px; background: #64748b; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;" id="qrDeliveryIconWrap">
+          <div class="order-type-option" id="qrOptDelivery" onclick="selectQrOrderType('DELIVERY')">
+            <div class="order-type-icon-wrap" style="background: #64748b;" id="qrDeliveryIconWrap">
               <i class="fas fa-motorcycle"></i>
             </div>
-            <div style="flex: 1;">
-              <div style="font-weight: 800; font-size: 0.95rem; color: var(--text-main);">Home Delivery</div>
-              <small class="text-muted" style="font-size: 0.78rem;">Deliver to doorstep</small>
+            <div class="order-type-text-wrap">
+              <div class="order-type-title">Home Delivery</div>
+              <small class="text-muted order-type-subtitle">Deliver to doorstep</small>
             </div>
-            <i class="fas fa-check-circle text-muted qr-type-check" style="font-size: 1.2rem; opacity: 0.3;"></i>
+            <i class="fas fa-check-circle text-muted qr-type-check" style="opacity: 0.3;"></i>
           </div>
         </div>
       </div>
@@ -2683,7 +2777,7 @@
 
     <!-- Home Delivery Address & Interactive Google Map Section -->
     <div id="qrDeliverySection" style="display: none; margin-top: 20px; padding-top: 18px; border-top: 1.5px dashed var(--border);">
-      <div class="d-flex align-items-center justify-content-between mb-2">
+      <div class="d-flex align-items-center justify-content-between flex-wrap mb-2" style="gap: 8px;">
         <label class="input-label-clean mb-0"><i class="fas fa-map-marker-alt text-danger me-1"></i> Delivery Address &amp; Location <span class="text-danger">*</span></label>
         <button type="button" class="btn btn-sm btn-outline-primary" id="btnDetectQrLocation" style="border-radius: 9999px; font-size: 0.76rem; font-weight: 700; padding: 4px 12px;">
           <i class="fas fa-crosshairs me-1"></i> Locate Me (GPS)

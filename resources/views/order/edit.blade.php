@@ -48,7 +48,11 @@
       </div>
 
       <div class="d-flex align-items-center gap-2">
-        @if($table)
+        @if(strtoupper($order->order_type ?? '') === 'DELIVERY' || !empty($order->delivery_address))
+          <span class="terminal-sub-badge" style="background: rgba(249, 115, 22, 0.16); color: #ea580c; border: 1px solid rgba(249, 115, 22, 0.35);">
+            <i class="fa-solid fa-motorcycle"></i> Home Delivery
+          </span>
+        @elseif($table)
           <span class="terminal-sub-badge terminal-badge-table">
             <i class="fa-solid fa-chair"></i> {{ $table->name }}
           </span>

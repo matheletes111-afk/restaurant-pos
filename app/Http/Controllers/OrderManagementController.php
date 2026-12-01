@@ -24,7 +24,9 @@ class OrderManagementController extends Controller
      */
     public function index()
     {
-        $data['data'] = TableManage::where('restaurant_id', auth()->user()->restaurant_id)
+        $restaurantId = auth()->user()->restaurant_id;
+
+        $data['data'] = TableManage::where('restaurant_id', $restaurantId)
             ->where('status', 'A')
             ->with([
                 'category',
@@ -33,6 +35,20 @@ class OrderManagementController extends Controller
                 }
             ])
             ->get();
+
+        $data['activeDeliveryOrders'] = OrderManage::where('restaurant_id', $restaurantId)
+            ->where(function ($q) {
+                $q->where('order_type', 'DELIVERY')
+                  ->orWhereNotNull('delivery_address');
+            })
+            ->where(function ($q) {
+                $q->whereNull('order_complete')
+                  ->orWhere('order_complete', '!=', 'DONE');
+            })
+            ->whereNotIn('order_status', ['CANCELLED', 'REJECTED', 'COMPLETED'])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
         return view('order.index', $data);
     }
 
@@ -1875,13 +1891,17 @@ public function deletePayment($payment_id)
                 $overallStatus = 'DONE';
             }
 
+            $isDeliveryKot = strtoupper(@$first->order->order_type ?? '') === 'DELIVERY' || !empty(@$first->order->delivery_address);
+
             return (object) [
                 'card_id' => 'kot_' . ($first->kot_no ? preg_replace('/[^a-zA-Z0-9_-]/', '_', $first->kot_no) : $first->id) . '_' . ($first->order_id ?? 0),
                 'order_id' => $first->order_id,
                 'order_no' => @$first->order->order_id ?? $first->order_id,
                 'kot_no' => $first->kot_no,
-                'table_name' => @$first->order->table->name ?? 'Take Away',
-                'is_takeaway' => empty(@$first->order->table),
+                'table_name' => $isDeliveryKot ? 'Home Delivery' : (@$first->order->table->name ?? 'Take Away'),
+                'is_takeaway' => !$isDeliveryKot && empty(@$first->order->table),
+                'is_delivery' => $isDeliveryKot,
+                'delivery_address' => @$first->order->delivery_address,
                 'created_at' => $first->created_at,
                 'status' => $overallStatus,
                 'items' => $items,

@@ -62,13 +62,17 @@ class FirebaseNotificationService
      */
     public static function sendToUsers(array $userIds, string $title, string $message, array $data = []): array
     {
-        $tokens = UserFcmToken::whereIn('user_id', $userIds)->pluck('fcm_token')->unique()->toArray();
+        // Collect tokens from both user_fcm_tokens table and users table
+        $tableTokens = UserFcmToken::whereIn('user_id', $userIds)->pluck('fcm_token')->toArray();
+        $userTokens = \App\Models\User::whereIn('id', $userIds)->whereNotNull('fcm_token')->pluck('fcm_token')->toArray();
+        $tokens = array_values(array_unique(array_filter(array_merge($tableTokens, $userTokens))));
 
         if (empty($tokens)) {
             Log::info("FCM: No active device tokens found for User IDs: " . implode(',', $userIds));
             return ['success' => 0, 'failure' => 0];
         }
 
+        Log::info("FCM: Dispatching push notification to " . count($tokens) . " device token(s) for User IDs: " . implode(',', $userIds));
         return self::sendViaHttpV1($tokens, $title, $message, $data);
     }
 
@@ -91,6 +95,16 @@ class FirebaseNotificationService
         $failedCount = 0;
         $invalidTokens = [];
 
+        $rawMerge = array_merge($data, [
+            'title'        => $title,
+            'body'         => $message,
+            'click_action' => $clickAction,
+        ]);
+        $stringData = [];
+        foreach ($rawMerge as $k => $v) {
+            $stringData[(string) $k] = is_scalar($v) ? (string) $v : json_encode($v);
+        }
+
         foreach ($tokens as $token) {
             $payload = [
                 'message' => [
@@ -99,11 +113,7 @@ class FirebaseNotificationService
                         'title' => $title,
                         'body'  => $message,
                     ],
-                    'data' => array_merge($data, [
-                        'title'        => $title,
-                        'body'         => $message,
-                        'click_action' => $clickAction,
-                    ]),
+                    'data' => $stringData,
                     'webpush' => [
                         'headers' => [
                             'Urgency' => 'high',
@@ -127,6 +137,8 @@ class FirebaseNotificationService
                     ->withHeaders(['Content-Type' => 'application/json; UTF-8'])
                     ->timeout(10)
                     ->post($url, $payload);
+
+                Log::info("FCM HTTP v1 Response: Status " . $response->status() . " Body: " . $response->body());
 
                 if ($response->successful()) {
                     $sentCount++;
