@@ -67,6 +67,10 @@ public function deleteItem($id)
     $remainingItems = $order->items()->get();
     if ($remainingItems->isEmpty()) {
         $order->order_status = 'REJECTED';
+        if (empty($order->cancel_reason)) {
+            $order->cancel_reason = 'All items in the order were removed by the restaurant.';
+        }
+        $order->cancelled_by = auth()->id();
         $order->total_amount = 0;
         $order->taxable_amount = 0;
         $order->gst_amount = 0;
@@ -164,8 +168,10 @@ public function approveOrder($id)
             ->where('restaurant_id', auth()->user()->restaurant_id)
             ->firstOrFail();
 
+        $isDeliveryOrder = strtoupper($tempOrder->order_type ?? '') === 'DELIVERY' || !empty($tempOrder->delivery_address);
+
         // Check if table exists and is active (if dine-in)
-        if ($tempOrder->table_id) {
+        if (!$isDeliveryOrder && $tempOrder->table_id) {
             $table = TableManage::where('restaurant_id', auth()->user()->restaurant_id)->find($tempOrder->table_id);
             if ($table && ($table->table_status == 'INACTIVE' || $table->status == 'I' || $table->status == 'D')) {
                 return redirect()->back()->with('error', 'Table is currently inactive or under maintenance.');
@@ -275,13 +281,18 @@ public function approveOrder($id)
         $orderVatAmount = floatval($tempOrder->vat_amount ?: $calculatedVat);
         $orderDiscount = floatval($tempOrder->discount ?: $calculatedDiscount);
 
+        $isDeliveryOrder = strtoupper($tempOrder->order_type ?? '') === 'DELIVERY' || !empty($tempOrder->delivery_address);
+
         // Create main order with all fields (using NEW order number)
         $order = new OrderManage();
-        $order->table_id = $tempOrder->table_id;
+        $order->table_id = $isDeliveryOrder ? null : $tempOrder->table_id;
         $order->customer_name = $tempOrder->customer_name;
         $order->customer_phone = $tempOrder->customer_phone;
         $order->order_id = $orderNo;  // NEW order number, not the temp one
-        $order->order_type = $tempOrder->order_type;
+        $order->order_type = $isDeliveryOrder ? 'DELIVERY' : ($tempOrder->order_type ?: 'DINE_IN');
+        $order->delivery_address = $tempOrder->delivery_address;
+        $order->delivery_latitude = $tempOrder->delivery_latitude;
+        $order->delivery_longitude = $tempOrder->delivery_longitude;
         $order->total_amount = $orderTotalAmount;
         $order->taxable_amount = $orderTaxableAmount;
         $order->gst_amount = $orderGstAmount;
@@ -330,6 +341,10 @@ public function approveOrder($id)
             $orderItem->bar_variation_name = $p['bar_variation_name'] ?? null;
             $orderItem->bar_variation_ml = $p['bar_variation_ml'] ?? null;
             $orderItem->total_amount = $p['total_amount'];
+            $orderItem->is_raw_dish = $origItem->is_raw_dish;
+            $orderItem->weight_in_kg = $origItem->weight_in_kg;
+            $orderItem->weight_gram = $origItem->weight_gram;
+            $orderItem->per_kg_price = $origItem->per_kg_price;
             $orderItem->order_status = 'PENDING';
             $orderItem->is_new = 0;
             $orderItem->restaurant_id = $order->restaurant_id;
@@ -338,9 +353,9 @@ public function approveOrder($id)
             $orderItem->save();
         }
 
-        // Update table status if dine-in
-        if ($tempOrder->table_id) {
-            TableManage::where('id', $tempOrder->table_id)->update([
+        // Update table status if dine-in (never occupy a table for Home Delivery)
+        if ($order->table_id) {
+            TableManage::where('id', $order->table_id)->update([
                 'table_status' => 'OCCUPIED',
                 'order_id' => $order->id
             ]);
@@ -349,14 +364,19 @@ public function approveOrder($id)
         // Update temp order status to APPROVED
         $tempOrder->order_status = 'APPROVED';
         $tempOrder->order_id = $order->id;
+        $tempOrder->created_by = auth()->id() ?: $tempOrder->created_by;
         $tempOrder->save();
 
         DB::commit();
 
         // Notify kitchen staff of the new approved order
         try {
+            $tableName = $isDeliveryOrder
+                ? 'Home Delivery'
+                : (isset($table) && $table ? $table->name : ('Table ' . ($order->table_id ?? '')));
+            $clickUrl = url('order-edit/' . $order->id);
+
             $webNotificationService = app(\App\Services\WebNotificationService::class);
-            $tableName = isset($table) && $table ? $table->name : ('Table ' . ($order->table_id ?? ''));
             $webNotificationService->notifyKitchenStaffWeb(
                 $restaurantId,
                 "New Order Approved - {$tableName}",
@@ -375,8 +395,19 @@ public function approveOrder($id)
     }
 }
 
-public function rejectOrder($id)
+public function rejectOrder(Request $request, $id)
 {
+    if ($request->isMethod('post')) {
+        $request->validate([
+            'cancel_reason' => 'required|string|max:500',
+        ], [
+            'cancel_reason.required' => 'Please enter a reason to explain to the customer why this order was cancelled.',
+            'cancel_reason.max' => 'Cancellation reason cannot exceed 500 characters.',
+        ]);
+    }
+
+    $cancelReason = trim((string) $request->input('cancel_reason', ''));
+
     DB::beginTransaction();
 
     try {
@@ -385,6 +416,10 @@ public function rejectOrder($id)
             ->firstOrFail();
 
         $tempOrder->order_status = 'REJECTED';
+        if ($cancelReason !== '') {
+            $tempOrder->cancel_reason = $cancelReason;
+        }
+        $tempOrder->cancelled_by = auth()->id();
         $tempOrder->total_amount = 0;
         $tempOrder->taxable_amount = 0;
         $tempOrder->gst_amount = 0;
@@ -398,9 +433,26 @@ public function rejectOrder($id)
         $tempOrder->items()->delete();
 
         DB::commit();
-        return redirect()->route('temp.orders')->with('success', 'Order #' . ($tempOrder->order_id ?? $tempOrder->id) . ' has been rejected.');
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Order #' . ($tempOrder->order_id ?? $tempOrder->id) . ' has been cancelled.',
+                'cancel_reason' => $tempOrder->cancel_reason,
+            ]);
+        }
+
+        return redirect()->route('temp.orders')->with('success', 'Order #' . ($tempOrder->order_id ?? $tempOrder->id) . ' has been cancelled.');
     } catch (\Exception $e) {
         DB::rollBack();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Something went wrong: ' . $e->getMessage(),
+            ], 500);
+        }
+
         return redirect()->back()->with('error', 'Something went wrong: ' . $e->getMessage());
     }
 }

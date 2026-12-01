@@ -63,8 +63,9 @@
 
       @php
         $totalPendingCount = $orders->count();
-        $dineInCount = $orders->where('order_type', 'DINE_IN')->count();
-        $takeawayCount = $orders->where('order_type', '!=', 'DINE_IN')->count();
+        $deliveryCount = $orders->filter(fn($o) => strtoupper($o->order_type ?? '') === 'DELIVERY' || !empty($o->delivery_address))->count();
+        $dineInCount = $orders->filter(fn($o) => strtoupper($o->order_type ?? '') === 'DINE_IN' && empty($o->delivery_address))->count();
+        $takeawayCount = max(0, $totalPendingCount - $dineInCount - $deliveryCount);
         $totalPendingValue = 0;
         foreach ($orders as $ord) {
             $totalPendingValue += floatval($ord->grand_total ?: ($ord->total_amount ?: 0));
@@ -97,14 +98,19 @@
           </div>
         </div>
 
-        <!-- Takeaway Orders -->
+        <!-- Home Delivery & Takeaway Orders -->
         <div class="pos-metric-card metric-takeaway">
           <div class="pos-metric-info">
-            <span class="pos-metric-label">🛍️ Takeaway Orders</span>
-            <span class="pos-metric-val">{{ $takeawayCount }}</span>
+            <span class="pos-metric-label">🛵 Home Delivery / Takeaway</span>
+            <span class="pos-metric-val">
+              {{ $deliveryCount }}
+              @if($takeawayCount > 0)
+                <small style="font-size: 0.72rem; font-weight: 600; color: #64748b;">(+{{ $takeawayCount }} Takeaway)</small>
+              @endif
+            </span>
           </div>
           <div class="pos-metric-icon">
-            <i class="fa-solid fa-bag-shopping"></i>
+            <i class="fa-solid fa-motorcycle"></i>
           </div>
         </div>
 
@@ -187,7 +193,24 @@
 
                 <!-- Dining Type & Table -->
                 <td>
-                  @if($o->order_type == 'DINE_IN')
+                  @php
+                    $isDelivery = strtoupper($o->order_type ?? '') === 'DELIVERY' || !empty($o->delivery_address);
+                  @endphp
+                  @if($isDelivery)
+                    <span class="pos-table-badge" style="background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa;">
+                      <i class="fa-solid fa-motorcycle" style="color: #ea580c;"></i> Home Delivery
+                    </span>
+                    @if(!empty($o->delivery_address))
+                      <div class="text-muted mt-1" style="font-size: 0.76rem; max-width: 240px; line-height: 1.35; word-break: break-word;" title="{{ $o->delivery_address }}">
+                        <i class="fa-solid fa-location-dot text-danger me-1"></i>{{ \Illuminate\Support\Str::limit($o->delivery_address, 80) }}
+                      </div>
+                    @endif
+                    @if(!empty($o->delivery_latitude) && !empty($o->delivery_longitude))
+                      <a href="https://maps.google.com/?q={{ $o->delivery_latitude }},{{ $o->delivery_longitude }}" target="_blank" style="font-size: 0.72rem; font-weight: 700; color: #ea580c; text-decoration: none;">
+                        <i class="fa-solid fa-map-location-dot me-1"></i>View Map
+                      </a>
+                    @endif
+                  @elseif(strtoupper($o->order_type ?? '') === 'DINE_IN')
                     <span class="pos-table-badge dine-in">
                       <i class="fa-solid fa-chair text-primary"></i> {{ @$o->table_details->name ?? 'Table' }}
                     </span>
@@ -230,10 +253,19 @@
 
                 <!-- Action Button -->
                 <td class="text-end">
-                  <a href="{{ route('temp.orders.view', $o->id) }}" class="btn-review-order" title="Review & Approve Order">
-                    <i class="fa-solid fa-eye"></i>
-                    <span>Review &amp; Approve</span>
-                  </a>
+                  <div class="d-inline-flex align-items-center justify-content-end gap-2 flex-nowrap">
+                    <a href="{{ route('temp.orders.view', $o->id) }}" class="btn-review-order" title="Review & Approve Order">
+                      <i class="fa-solid fa-eye"></i>
+                      <span>Review &amp; Approve</span>
+                    </a>
+                    <button type="button"
+                            class="btn-cancel-order-inline"
+                            title="Cancel Order with Reason"
+                            onclick="openRejectOrderModal({{ $o->id }}, '{{ addslashes($orderDisplayNo) }}', '{{ addslashes($o->customer_name ?? 'Guest Customer') }}')">
+                      <i class="fa-solid fa-circle-xmark"></i>
+                      <span>Cancel</span>
+                    </button>
+                  </div>
                 </td>
               </tr>
               @empty
@@ -258,7 +290,14 @@
                 <i class="fa-solid fa-hashtag text-primary"></i> {{ $orderDisplayNo }}
               </span>
 
-              @if($o->order_type == 'DINE_IN')
+              @php
+                $isMobDelivery = strtoupper($o->order_type ?? '') === 'DELIVERY' || !empty($o->delivery_address);
+              @endphp
+              @if($isMobDelivery)
+                <span class="pos-table-badge" style="background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa;">
+                  <i class="fa-solid fa-motorcycle" style="color: #ea580c;"></i> Home Delivery
+                </span>
+              @elseif(strtoupper($o->order_type ?? '') === 'DINE_IN')
                 <span class="pos-table-badge dine-in">
                   <i class="fa-solid fa-chair text-primary"></i> {{ @$o->table_details->name ?? 'Table' }}
                 </span>
@@ -268,6 +307,18 @@
                 </span>
               @endif
             </div>
+
+            @if($isMobDelivery && !empty($o->delivery_address))
+              <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 8px 10px; font-size: 0.78rem; color: #7c2d12; margin-bottom: 8px; line-height: 1.35;">
+                <i class="fa-solid fa-location-dot text-danger me-1"></i>
+                <strong>Delivery Address:</strong> {{ $o->delivery_address }}
+                @if(!empty($o->delivery_latitude) && !empty($o->delivery_longitude))
+                  <a href="https://maps.google.com/?q={{ $o->delivery_latitude }},{{ $o->delivery_longitude }}" target="_blank" class="ms-2" style="color: #ea580c; font-weight: 700; text-decoration: none;">
+                    <i class="fa-solid fa-map-location-dot"></i> Map
+                  </a>
+                @endif
+              </div>
+            @endif
 
             <div class="pos-customer-cell">
               <div class="pos-avatar-initial">{{ $customerInitial }}</div>
@@ -286,10 +337,19 @@
               <span class="pos-amount-text">₹{{ number_format($orderGrandTotal, 2) }}</span>
             </div>
 
-            <a href="{{ route('temp.orders.view', $o->id) }}" class="btn-review-order" style="justify-content: center; height: 42px; width: 100%;">
-              <i class="fa-solid fa-eye"></i>
-              <span>Review &amp; Approve Order</span>
-            </a>
+            <div class="d-flex gap-2">
+              <a href="{{ route('temp.orders.view', $o->id) }}" class="btn-review-order flex-grow-1" style="justify-content: center; height: 42px;">
+                <i class="fa-solid fa-eye"></i>
+                <span>Review &amp; Approve</span>
+              </a>
+              <button type="button"
+                      class="btn-cancel-order-inline"
+                      style="height: 42px; padding: 0 16px;"
+                      onclick="openRejectOrderModal({{ $o->id }}, '{{ addslashes($orderDisplayNo) }}', '{{ addslashes($o->customer_name ?? 'Guest Customer') }}')">
+                <i class="fa-solid fa-circle-xmark"></i>
+                <span>Cancel</span>
+              </button>
+            </div>
           </div>
           @empty
           @endforelse
@@ -317,6 +377,7 @@
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 @include('includes.script')
+@include('temp_orders._reject_modal')
 
 <script>
 $(document).ready(function() {

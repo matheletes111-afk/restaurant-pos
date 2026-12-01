@@ -101,15 +101,20 @@
           </div>
         </div>
 
-        <!-- Dining Table -->
+        <!-- Dining Table / Delivery Type -->
+        @php
+          $isDeliveryOrder = strtoupper($order->order_type ?? '') === 'DELIVERY' || !empty($order->delivery_address);
+        @endphp
         <div class="pos-info-box">
-          <div class="pos-info-box-icon">
-            <i class="fa-solid fa-chair"></i>
+          <div class="pos-info-box-icon" @if($isDeliveryOrder) style="background: #fff7ed; color: #ea580c;" @endif>
+            <i class="fa-solid {{ $isDeliveryOrder ? 'fa-motorcycle' : 'fa-chair' }}"></i>
           </div>
           <div class="pos-info-box-meta">
-            <span class="pos-info-box-label">Table &amp; Dining Type</span>
+            <span class="pos-info-box-label">Order Type &amp; Table</span>
             <span class="pos-info-box-value">
-              @if($order->order_type == 'DINE_IN')
+              @if($isDeliveryOrder)
+                <span style="color: #ea580c; font-weight: 800;">Home Delivery</span>
+              @elseif(strtoupper($order->order_type ?? '') === 'DINE_IN')
                 {{ @$order->table_details->name ?? 'Dine In' }}
                 @if($order->table_details)
                   @if($order->table_details->table_status == 'INACTIVE' || $order->table_details->status == 'I' || $order->table_details->status == 'D')
@@ -140,6 +145,52 @@
           </div>
         </div>
       </div>
+
+      @if($isDeliveryOrder || !empty($order->delivery_address) || (!empty($order->delivery_latitude) && !empty($order->delivery_longitude)))
+      <!-- Home Delivery Address & Location Card -->
+      <div class="pos-card-container mb-4" style="border: 1.5px solid #fed7aa; background: #fffbf7;">
+        <div class="pos-card-header" style="background: #fff7ed; border-bottom: 1px solid #fed7aa;">
+          <h2 class="pos-card-title" style="color: #9a3412;">
+            <i class="fa-solid fa-motorcycle" style="color: #ea580c;"></i>
+            <span>Home Delivery Address &amp; Location</span>
+          </h2>
+          @if(!empty($order->delivery_latitude) && !empty($order->delivery_longitude))
+            <a href="https://maps.google.com/?q={{ $order->delivery_latitude }},{{ $order->delivery_longitude }}" target="_blank" class="btn btn-sm btn-outline-primary" style="border-radius: 20px; font-weight: 700; font-size: 0.78rem;">
+              <i class="fa-solid fa-map-location-dot me-1"></i> Open in Google Maps
+            </a>
+          @endif
+        </div>
+        <div class="p-3 p-md-4">
+          <div class="d-flex align-items-start gap-3">
+            <div style="width: 38px; height: 38px; border-radius: 10px; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <i class="fa-solid fa-location-dot"></i>
+            </div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-weight: 700; font-size: 0.95rem; color: #0f172a; word-break: break-word;">
+                {{ $order->delivery_address ?: 'Delivery address not specified' }}
+              </div>
+              @if(!empty($order->delivery_latitude) && !empty($order->delivery_longitude))
+                <div class="text-muted small font-monospace mt-1">
+                  GPS: {{ number_format((float)$order->delivery_latitude, 6) }}, {{ number_format((float)$order->delivery_longitude, 6) }}
+                </div>
+                <div class="mt-3" style="border-radius: 12px; overflow: hidden; border: 1.5px solid #fed7aa; max-width: 600px;">
+                  <iframe
+                    width="100%"
+                    height="200"
+                    frameborder="0"
+                    scrolling="no"
+                    marginheight="0"
+                    marginwidth="0"
+                    src="https://www.openstreetmap.org/export/embed.html?bbox={{ $order->delivery_longitude - 0.005 }}%2C{{ $order->delivery_latitude - 0.003 }}%2C{{ $order->delivery_longitude + 0.005 }}%2C{{ $order->delivery_latitude + 0.003 }}&amp;layer=mapnik&amp;marker={{ $order->delivery_latitude }}%2C{{ $order->delivery_longitude }}"
+                    style="display: block;">
+                  </iframe>
+                </div>
+              @endif
+            </div>
+          </div>
+        </div>
+      </div>
+      @endif
 
       <!-- ===================================================
            3. MAIN LAYOUT: ITEMS LIST (LEFT) + BILL SUMMARY (RIGHT)
@@ -201,6 +252,11 @@
                   <td>
                     <div>
                       <strong style="color: #0f172a; font-size: 0.92rem;">{{ $i->menuItem->name ?? 'Dish Item' }}</strong>
+                      @if($i->is_raw_dish || !empty($i->formatted_weight))
+                        <span class="badge bg-light text-primary border border-primary-subtle ms-1" style="font-size: 0.72rem; font-weight: 600;">
+                          <i class="fa-solid fa-weight-scale me-1"></i>{{ $i->formatted_weight }}
+                        </span>
+                      @endif
                       @if(!empty($i->bar_variation_name) || !empty($i->bar_variation_ml))
                         <span class="badge" style="background: linear-gradient(135deg, #1e293b, #334155); color: #f8fafc; font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; font-weight: 600; letter-spacing: 0.3px; border: 1px solid rgba(255,255,255,0.15); display: inline-flex; align-items: center; gap: 4px;">
                           <i class="fa-solid fa-wine-glass-empty text-warning"></i> {{ $i->bar_variation_name ?: ($i->bar_variation_ml . ' ml') }}
@@ -407,7 +463,7 @@
            4. FLOATING APPROVAL & REJECTION ACTION BAR
            =================================================== -->
       @php
-        $tableInactive = $order->table_details && ($order->table_details->table_status == 'INACTIVE' || $order->table_details->status == 'I' || $order->table_details->status == 'D');
+        $tableInactive = !$isDeliveryOrder && $order->table_details && ($order->table_details->table_status == 'INACTIVE' || $order->table_details->status == 'I' || $order->table_details->status == 'D');
       @endphp
 
       <div class="pos-approval-bar">
@@ -419,12 +475,12 @@
             <span>Approve &amp; Send to Kitchen</span>
           </a>
 
-          <a href="{{ route('admin.temporder.reject', $order->id) }}" 
+          <button type="button" 
              class="btn-reject-big" 
-             onclick="return confirm('Reject this pending order? The customer will see the rejected notification.')">
+             onclick="openRejectOrderModal({{ $order->id }}, '{{ addslashes($orderNo) }}', '{{ addslashes($order->customer_name ?? 'Guest Customer') }}')">
             <i class="fa-solid fa-circle-xmark"></i>
-            <span>Reject Order</span>
-          </a>
+            <span>Cancel / Reject Order</span>
+          </button>
 
           <a href="{{ route('temp.orders') }}" class="btn-pos-pill">
             <i class="fa-solid fa-arrow-left"></i>
@@ -435,6 +491,12 @@
             <i class="fa-solid fa-triangle-exclamation"></i>
             <span>Table is currently inactive or under maintenance. Please update table status before approving.</span>
           </div>
+          <button type="button"
+             class="btn-reject-big"
+             onclick="openRejectOrderModal({{ $order->id }}, '{{ addslashes($orderNo) }}', '{{ addslashes($order->customer_name ?? 'Guest Customer') }}')">
+            <i class="fa-solid fa-circle-xmark"></i>
+            <span>Cancel / Reject Order</span>
+          </button>
           <a href="{{ route('temp.orders') }}" class="btn-pos-pill">
             <i class="fa-solid fa-arrow-left"></i> Back to Queue
           </a>
@@ -449,6 +511,7 @@
 <!-- JS & Scripts -->
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 @include('includes.script')
+@include('temp_orders._reject_modal')
 
 </body>
 </html>

@@ -834,3 +834,51 @@ body {
   transform: translateY(-2px);
   box-shadow: 0 10px 28px rgba(239, 68, 68, 0.35);
 }
+
+.btn-cancel-order-inline {
+  padding: 7px 14px;
+  border-radius: 25px;
+  background: var(--pos-danger-light);
+  color: #dc2626;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--pos-danger-border);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.btn-cancel-order-inline:hover {
+  background: var(--pos-danger-gradient);
+  color: #ffffff;
+  border-color: transparent;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(239, 68, 68, 0.25);
+}
+
+.reject-reason-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.reject-reason-chip:hover,
+.reject-reason-chip.active {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}

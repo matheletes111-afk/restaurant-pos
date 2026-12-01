@@ -2,7 +2,6 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\FcmController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryApiController; 
 use App\Http\Controllers\Api\DishApiController;
@@ -40,6 +39,10 @@ Route::middleware('auth:api')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
 
     Route::post('refresh', [AuthController::class, 'refresh']);
+
+    // Device Token Management for FCM Push Notifications
+    Route::post('/device-token/store', [\App\Http\Controllers\DeviceTokenController::class, 'store']);
+    Route::post('/device-token/remove', [\App\Http\Controllers\DeviceTokenController::class, 'destroy']);
 
     // Category APIs
     Route::prefix('categories')->group(function () {
@@ -131,4 +134,11 @@ Route::prefix('support')->group(function () {
     });
 
 });
+
+// WhatsApp Cloud API Webhooks
+Route::prefix('webhooks/whatsapp')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Api\WhatsAppWebhookController::class, 'verify'])->name('whatsapp.webhook.verify');
+    Route::post('/', [\App\Http\Controllers\Api\WhatsAppWebhookController::class, 'handle'])->name('whatsapp.webhook.handle');
+});
+
 

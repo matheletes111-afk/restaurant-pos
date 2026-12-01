@@ -4,7 +4,15 @@
     <meta charset="UTF-8">
     <title>Receipt #{{ $order->order_id }}</title>
     <link rel="shortcut icon" href="{{ asset('fav_web.png') }}">
+    @php
+        $thermalPrintSize = $thermal_print_size ?? $restaurant_details->thermal_print_size ?? '80mm';
+        $is58mm = ($thermalPrintSize === '58mm');
+    @endphp
     <style>
+        @page {
+            size: {{ $is58mm ? '58mm' : '80mm' }} auto;
+            margin: 0;
+        }
         * {
             margin: 0;
             padding: 0;
@@ -12,15 +20,15 @@
         }
         body {
             font-family: 'Courier New', Courier, monospace;
-            font-size: 11px;
+            font-size: {{ $is58mm ? '9px' : '11px' }};
             width: 100%;
             margin: 0;
-            padding: 5px;
+            padding: {{ $is58mm ? '2px 4px' : '5px' }};
             background: #fff;
         }
         .receipt {
             width: 100%;
-            max-width: 280px;
+            max-width: {{ $is58mm ? '195px' : '280px' }};
             margin: 0 auto;
             background: white;
         }
@@ -164,8 +172,30 @@
             .receipt {
                 margin: 0;
                 padding: 0;
+                width: 100% !important;
+                max-width: {{ $is58mm ? '58mm' : '80mm' }} !important;
             }
         }
+
+        @if($is58mm)
+        /* 58mm Compact Overrides */
+        .restaurant-name { font-size: 11px !important; }
+        .restaurant-details { font-size: 7.5px !important; line-height: 1.15 !important; }
+        .info-row { font-size: 8px !important; margin: 2px 0 !important; }
+        .items-table th { font-size: 8px !important; padding: 2px 0 !important; }
+        .items-table td { font-size: 8px !important; padding: 2px 0 !important; }
+        .item-name { font-size: 8px !important; max-width: 85px !important; }
+        .item-discount { font-size: 7px !important; }
+        .gst-note { font-size: 7px !important; }
+        .totals-table td { padding: 1.5px 0 !important; font-size: 8px !important; }
+        .total-row { font-size: 10px !important; }
+        .total-row td { padding-top: 3px !important; }
+        .gst-info, .non-gst-info { font-size: 7px !important; padding: 3px !important; margin: 3px 0 !important; }
+        .payment-info { margin: 4px 0 !important; padding: 3px !important; font-size: 7.5px !important; }
+        .footer { font-size: 7.5px !important; margin-top: 5px !important; }
+        .line { margin: 3px 0 !important; }
+        .line-dotted { margin: 2px 0 !important; }
+        @endif
     </style>
 </head>
 <body>
@@ -209,11 +239,19 @@
             <span>{{ $order->customer_phone }}</span>
         </div>
         @endif
+        @php
+            $receiptIsDelivery = strtoupper($order->order_type ?? '') === 'DELIVERY' || !empty($order->delivery_address);
+        @endphp
         <div class="info-row">
             <span class="info-label">Type:</span>
-            <span>{{ $order->order_type == 'DINE_IN' ? 'Dine In' : 'Takeaway' }}</span>
+            <span>{{ $receiptIsDelivery ? 'Home Delivery' : (strtoupper($order->order_type ?? '') === 'DINE_IN' ? 'Dine In' : 'Takeaway') }}</span>
         </div>
-        @if($order->table_id && $order->table)
+        @if($receiptIsDelivery && !empty($order->delivery_address))
+        <div class="info-row">
+            <span class="info-label">Address:</span>
+            <span style="text-align: right; max-width: 70%; word-break: break-word;">{{ $order->delivery_address }}</span>
+        </div>
+        @elseif($order->table_id && $order->table)
         <div class="info-row">
             <span class="info-label">Table:</span>
             <span>{{ $order->table->name ?? 'Table ' . $order->table_id }}</span>
@@ -277,7 +315,12 @@
                     @endphp
                     <tr>
                         <td class="item-name">
-                            {{ \Illuminate\Support\Str::limit($item->subcategory->name ?? 'Item', 24) }}
+                            {{ \Illuminate\Support\Str::limit($item->subcategory->name ?? 'Item', $is58mm ? 15 : 24) }}
+                            @if($item->is_raw_dish || !empty($item->formatted_weight))
+                                <div style="font-size: 8px; color: #2563eb; font-weight: 700;">
+                                    [{{ $item->formatted_weight }}]
+                                </div>
+                            @endif
                             @if(!empty($addons) && !$isAddonItem)
                                 @foreach($addons as $a)
                                     @php
@@ -304,13 +347,6 @@
                         </td>
                         <td class="right">{{ number_format($itemTotal, 2) }}</td>
                     </tr>
-                    @if($isGstBill && $gstRate > 0)
-                    <tr class="gst-note">
-                        <td colspan="4" class="right">
-                            (GST {{ number_format($gstRate, 2) }}%: {{ number_format($gstAmount, 2) }})
-                        </td>
-                    </tr>
-                    @endif
                     @endforeach
                 @endif
 
@@ -337,7 +373,7 @@
                     @endphp
                     <tr>
                         <td class="item-name">
-                            {{ \Illuminate\Support\Str::limit($bItem->subcategory->name ?? 'Liquor Item', 24) }}
+                            {{ \Illuminate\Support\Str::limit($bItem->subcategory->name ?? 'Liquor Item', $is58mm ? 15 : 24) }}
                             <div style="font-size: 8px; color: #1e293b; font-weight: bold; padding-left: 2px;">
                                 [Peg: {{ $varTitle ?: 'Standard' }}@if($varMl) • {{ $varMl }}ml @endif]
                             </div>
@@ -356,13 +392,6 @@
                         </td>
                         <td class="right">{{ number_format($bTotal, 2) }}</td>
                     </tr>
-                    @if($bVatRate > 0)
-                    <tr class="gst-note">
-                        <td colspan="4" class="right" style="color: #047857;">
-                            (State VAT {{ number_format($bVatRate, 2) }}%: {{ number_format($bVatAmount, 2) }})
-                        </td>
-                    </tr>
-                    @endif
                     @endforeach
                 @endif
             </tbody>
@@ -372,15 +401,15 @@
         
         <!-- Totals Section -->
         @php
-            $displaySubtotalVal = $original_subtotal ?? ($order->total_amount ?? 0);
-            $displayTaxableVal = $total_taxable ?? ($order->taxable_amount ?? 0);
-            $displayGstVal = $total_gst ?? ($order->gst_amount ?? 0);
-            $displayVatVal = $total_vat ?? ($order->vat_amount ?? 0);
+            $displaySubtotalVal = (float)($order->total_amount ?? ($original_subtotal ?? 0));
+            $orderDiscountAmount = (float)($order->discount ?? 0);
             $orderDiscountPercent = (float)($order->discount_percentage ?? 0);
-            $orderDiscountAmount = (float)($order->discount ?? (($displayTaxableVal + $displayGstVal + $displayVatVal) * $orderDiscountPercent / 100));
-            $finalTotal = (float)($order->grand_total ?? ($displayTaxableVal + $displayGstVal + $displayVatVal - $orderDiscountAmount));
+            $displayTaxableVal = (float)($order->taxable_amount ?? ($total_taxable ?? max(0, $displaySubtotalVal - $orderDiscountAmount)));
+            $displayGstVal = (float)($order->gst_amount ?? ($total_gst ?? 0));
+            $displayVatVal = (float)($order->vat_amount ?? ($total_vat ?? 0));
+            $finalTotal = (float)($order->grand_total ?? ($displayTaxableVal + $displayGstVal + $displayVatVal));
             $roundOff = (float)($order->round_off ?? 0);
-            $totalItemDiscount = max(0, $displaySubtotalVal - $displayTaxableVal);
+            $totalItemDiscount = max(0, $displaySubtotalVal - ($displayTaxableVal + $orderDiscountAmount));
         @endphp
         
         <table class="totals-table">
@@ -391,13 +420,20 @@
             </tr>
             @endif
             
-            @if($totalItemDiscount > 0)
+            @if($totalItemDiscount > 0.01)
             <tr>
                 <td>Item Discount:</td>
                 <td>- {{ number_format($totalItemDiscount, 2) }}</td>
             </tr>
             @endif
             
+            @if($orderDiscountAmount > 0.01)
+            <tr>
+                <td>Order Disc{{ (($order->discount_type ?? '') === 'PERCENT' && $orderDiscountPercent > 0) ? ' (' . $orderDiscountPercent . '%)' : '' }}:</td>
+                <td>- {{ number_format($orderDiscountAmount, 2) }}</td>
+            </tr>
+            @endif
+
             <tr>
                 <td>Taxable Amount:</td>
                 <td>{{ number_format($displayTaxableVal, 2) }}</td>
@@ -414,13 +450,6 @@
             <tr>
                 <td>State VAT (Liquor):</td>
                 <td>{{ number_format($displayVatVal, 2) }}</td>
-            </tr>
-            @endif
-            
-            @if($orderDiscountPercent > 0)
-            <tr>
-                <td>Order Disc ({{ $orderDiscountPercent }}%):</td>
-                <td>- {{ number_format($orderDiscountAmount, 2) }}</td>
             </tr>
             @endif
             

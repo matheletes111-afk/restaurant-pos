@@ -1081,9 +1081,16 @@
                     <div class="inv-meta-item">
                         <span class="inv-meta-label">Order Type</span>
                         <span class="inv-meta-val">
-                            @if($order->order_type == 'DINE_IN')
+                            @php
+                                $invOrderType = strtoupper($order->order_type ?? 'DINE_IN');
+                            @endphp
+                            @if($invOrderType == 'DINE_IN')
                                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
                                     <i class="fa-solid fa-chair me-1"></i> Dine In ({{ @$order->table->name ?? 'Table' }})
+                                </span>
+                            @elseif($invOrderType == 'DELIVERY')
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1" style="background: #fff7ed; color: #ea580c; border-color: #fdba74;">
+                                    <i class="fa-solid fa-motorcycle me-1"></i> Home Delivery
                                 </span>
                             @else
                                 <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">
@@ -1092,6 +1099,20 @@
                             @endif
                         </span>
                     </div>
+
+                    @if(!empty($order->delivery_address))
+                    <div class="inv-meta-item" style="grid-column: 1 / -1;">
+                        <span class="inv-meta-label">Delivery Address</span>
+                        <span class="inv-meta-val text-dark fw-bold">
+                            <i class="fa-solid fa-location-dot text-danger me-1"></i> {{ $order->delivery_address }}
+                            @if($order->delivery_latitude && $order->delivery_longitude)
+                                <a href="https://maps.google.com/?q={{ $order->delivery_latitude }},{{ $order->delivery_longitude }}" target="_blank" class="badge bg-light text-primary border ms-2" style="text-decoration: none; font-size: 0.7rem;">
+                                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Google Maps
+                                </a>
+                            @endif
+                        </span>
+                    </div>
+                    @endif
 
                     <div class="inv-meta-item">
                         <span class="inv-meta-label">Tax Specification</span>
@@ -1236,6 +1257,11 @@
                                             @endif
                                             <div>
                                                 <strong class="text-dark">{{ $item->subcategory->name ?? 'Custom Item' }}</strong>
+                                                @if($item->is_raw_dish || !empty($item->formatted_weight))
+                                                    <span class="badge bg-light text-primary border border-primary-subtle ms-1" style="font-size: 0.72rem; font-weight: 600;">
+                                                        <i class="fa-solid fa-weight-scale me-1"></i>{{ $item->formatted_weight }}
+                                                    </span>
+                                                @endif
 
                                                 @if($hasAddons)
                                                     <div class="inv-item-addons-box">
@@ -1380,12 +1406,12 @@
 
                     {{-- Calculation Breakdown & Statutory Tax Cards --}}
                     @php
-                        $displaySubtotal = ($order->total_amount > 0 && abs($order->total_amount - $invOriginalSubtotal) < 0.01) ? $order->total_amount : $invOriginalSubtotal;
-                        $displayTaxable = ($order->taxable_amount > 0 && abs($order->taxable_amount - $invTaxableTotal) < 0.01) ? $order->taxable_amount : $invTaxableTotal;
-                        $displayGst = ($order->gst_amount > 0 && abs($order->gst_amount - $invGstTotal) < 0.01) ? $order->gst_amount : $invGstTotal;
+                        $displaySubtotal = ($order->total_amount > 0) ? $order->total_amount : $invOriginalSubtotal;
+                        $displayDiscount = (float)($order->discount ?? 0);
+                        $displayTaxable = ($order->taxable_amount > 0) ? $order->taxable_amount : max(0, $invTaxableTotal - $displayDiscount);
+                        $displayGst = (float)($order->gst_amount ?? $invGstTotal);
                         $displayVat = ($order->vat_amount > 0) ? (float)$order->vat_amount : (float)$invVatTotal;
-                        $displayDiscount = $order->discount ?? (($displayTaxable + $displayGst + $displayVat) * ($order->discount_percentage ?? 0) / 100);
-                        $displayGrandTotal = $order->grand_total ?? ($displayTaxable + $displayGst + $displayVat - $displayDiscount);
+                        $displayGrandTotal = (float)($order->grand_total ?? ($displayTaxable + $displayGst + $displayVat));
                     @endphp
                     <div class="inv-calc-container">
                         {{-- Financial Calculation Box --}}
@@ -1402,17 +1428,17 @@
                             </div>
                             @endif
 
+                            @if($displayDiscount > 0 || ($order->discount_percentage ?? 0) > 0)
+                            <div class="inv-calc-row text-danger">
+                                <span>Order Discount{{ (($order->discount_type ?? '') === 'PERCENT' && ($order->discount_percentage ?? 0) > 0) ? ' (' . ($order->discount_percentage) . '%)' : '' }}:</span>
+                                <span class="fw-semibold">- ₹{{ number_format($displayDiscount, 2) }}</span>
+                            </div>
+                            @endif
+
                             <div class="inv-calc-row">
                                 <span class="text-muted">Net Taxable:</span>
                                 <span class="fw-semibold">₹{{ number_format($displayTaxable, 2) }}</span>
                             </div>
-
-                            @if($displayDiscount > 0 || ($order->discount_percentage ?? 0) > 0)
-                            <div class="inv-calc-row text-danger">
-                                <span>Order Discount ({{ $order->discount_percentage ?? 0 }}%):</span>
-                                <span class="fw-semibold">- ₹{{ number_format($displayDiscount, 2) }}</span>
-                            </div>
-                            @endif
 
                             @if($order->is_gst_bill == 'YES' && $displayGst > 0)
                             <div class="inv-calc-row text-primary">
@@ -1793,7 +1819,11 @@ function generateWhatsappMessage() {
     msg += `📋 *Ordered Items:*\n`;
     @if($order->orderItems && count($order->orderItems) > 0)
         @foreach($order->orderItems as $item)
-            msg += `• {{ $item->quantity }}x {{ addslashes($item->subcategory->name ?? 'Item') }} - {{ number_format($item->total_amount ?? ($item->price * $item->quantity), 2) }}\n`;
+            @if($item->is_raw_dish || !empty($item->formatted_weight))
+                msg += `• {{ addslashes($item->subcategory->name ?? 'Item') }} [{{ $item->formatted_weight }}] - ₹{{ number_format($item->total_amount ?? ($item->price * $item->quantity), 2) }}\n`;
+            @else
+                msg += `• {{ $item->quantity }}x {{ addslashes($item->subcategory->name ?? 'Item') }} - ₹{{ number_format($item->total_amount ?? ($item->price * $item->quantity), 2) }}\n`;
+            @endif
             @if(!empty($item->addons_list) && !empty($item->subcategory_id))
                 @foreach($item->addons_list as $a)
                     @php

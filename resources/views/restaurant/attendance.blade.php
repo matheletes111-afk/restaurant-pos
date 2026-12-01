@@ -10,7 +10,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('admin_template/css/restaurant-staff.css') }}">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 <style>
+    #geofenceMap {
+        height: 350px;
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid #cbd5e1;
+        z-index: 1;
+    }
     .att-stat-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -186,6 +194,13 @@
                     <i class="fas fa-file-excel me-1"></i> Download Excel
                 </a>
 
+                {{-- Outlet Geofence & Location Setup --}}
+                @if(isset($activeRestaurant))
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#outletGeofenceModal" style="font-weight: 600;">
+                    <i class="fas fa-map-marked-alt me-1"></i> Outlet Geofence ({{ $activeRestaurant->geofence_radius_meters ?? 50 }}m)
+                </button>
+                @endif
+
                 {{-- Manage Staff --}}
                 <a href="{{ route('restaurant.staff.index', array_filter(['restaurant_id' => request('restaurant_id', $selectedOutletId ?? null)])) }}" class="btn-staff-secondary btn-sm">
                     <i class="fas fa-users me-1"></i> Manage Staff
@@ -276,7 +291,7 @@
 
                 <div class="row g-3">
                     {{-- 1. Select Staff Member --}}
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label fw-bold text-dark small mb-1">
                             Select Staff Member <span class="text-danger">*</span>
                         </label>
@@ -285,8 +300,10 @@
                             @forelse($staffList as $staff)
                                 @php
                                     $alreadyMarked = in_array($staff->id, $markedUserIds);
+                                    $isHourly = ($staff->salary && ($staff->salary->employment_type === 'hourly' || (float)$staff->salary->hourly_wage > 0));
                                 @endphp
                                 <option value="{{ $staff->id }}" 
+                                        data-employee-type="{{ $isHourly ? 'hourly' : 'permanent' }}"
                                         {{ $alreadyMarked ? 'disabled' : '' }} 
                                         {{ old('user_id') == $staff->id ? 'selected' : '' }}>
                                     {{ $staff->name }} ({{ $staff->role_type }}){{ (isset($availableOutlets) && $availableOutlets->count() > 1 && $staff->restaurant) ? ' — [' . $staff->restaurant->name . ']' : '' }}{{ $alreadyMarked ? ' — [Already Marked Today]' : '' }}
@@ -300,12 +317,24 @@
                                 <i class="fas fa-exclamation-circle me-1"></i> No staff found for this restaurant. <a href="{{ route('restaurant.staff.index', array_filter(['restaurant_id' => request('restaurant_id', $selectedOutletId ?? null)])) }}" class="fw-bold text-decoration-underline">Manage / Add Staff here</a>.
                             </div>
                         @else
-                            <small class="text-muted" style="font-size: 0.76rem;">Staff already marked for this date are disabled.</small>
+                            <small class="text-muted" style="font-size: 0.76rem;">Staff marked today are disabled.</small>
                         @endif
                     </div>
 
-                    {{-- 2. Login Time --}}
-                    <div class="col-md-4">
+                    {{-- 2. Employee Wage Type --}}
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold text-dark small mb-1">
+                            Employee Wage Type <span class="text-danger">*</span>
+                        </label>
+                        <select name="employee_type" id="employee_type" class="form-select fw-semibold" required>
+                            <option value="permanent" {{ old('employee_type', 'permanent') === 'permanent' ? 'selected' : '' }}>Permanent (Monthly)</option>
+                            <option value="hourly" {{ old('employee_type') === 'hourly' ? 'selected' : '' }}>Hourly Wage (Duty)</option>
+                        </select>
+                        <small class="text-muted" style="font-size: 0.76rem;">Determines wage calculation.</small>
+                    </div>
+
+                    {{-- 3. Login Time --}}
+                    <div class="col-md-3">
                         <label class="form-label fw-bold text-dark small mb-1">
                             Login Time <span class="text-danger">*</span>
                         </label>
@@ -313,16 +342,16 @@
                         <small class="text-muted" style="font-size: 0.76rem;">Start time of staff shift.</small>
                     </div>
 
-                    {{-- 3. Logout Time (Optional) --}}
-                    <div class="col-md-4">
+                    {{-- 4. Logout Time (Optional) --}}
+                    <div class="col-md-3">
                         <label class="form-label fw-bold text-dark small mb-1">
                             Logout Time <span class="text-muted fw-normal">(Optional)</span>
                         </label>
                         <input type="time" name="logout_time" id="logout_time" class="form-control" value="{{ old('logout_time') }}">
-                        <small class="text-muted" style="font-size: 0.76rem;">Optional. Can be updated later at shift end.</small>
+                        <small class="text-muted" style="font-size: 0.76rem;">Optional. Set at shift end.</small>
                     </div>
 
-                    {{-- 4. Attendance Type Radio Selection --}}
+                    {{-- 5. Attendance Type Radio Selection --}}
                     <div class="col-12">
                         <label class="form-label fw-bold text-dark small mb-2">
                             Attendance Classification <span class="text-danger">*</span>
@@ -429,13 +458,14 @@
                         <thead class="table-light">
                             <tr>
                                 <th style="width: 45px;" class="text-center">#</th>
-                                <th style="min-width: 200px;">Staff Member</th>
+                                <th style="min-width: 190px;">Staff Member</th>
+                                <th style="min-width: 130px;">Wage Type</th>
                                 <th style="min-width: 150px;">Classification</th>
-                                <th style="min-width: 120px;">Login Time</th>
-                                <th style="min-width: 140px;">Logout Time</th>
-                                <th style="min-width: 110px;">Duration</th>
-                                <th style="min-width: 180px;">Notes</th>
-                                <th style="width: 130px;" class="text-end">Actions</th>
+                                <th style="min-width: 110px;">Login Time</th>
+                                <th style="min-width: 130px;">Logout Time</th>
+                                <th style="min-width: 100px;">Duration</th>
+                                <th style="min-width: 160px;">Notes</th>
+                                <th style="width: 120px;" class="text-end">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -470,6 +500,17 @@
                                                 </div>
                                             </div>
                                         </div>
+                                    </td>
+                                    <td>
+                                        @if($att->employee_type === 'hourly')
+                                            <span class="badge px-2 py-1 fw-bold" style="background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; font-size: 0.74rem;">
+                                                <i class="fas fa-stopwatch me-1"></i> Hourly Wage
+                                            </span>
+                                        @else
+                                            <span class="badge px-2 py-1 fw-bold" style="background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; font-size: 0.74rem;">
+                                                <i class="fas fa-calendar-alt me-1"></i> Permanent
+                                            </span>
+                                        @endif
                                     </td>
                                     <td>
                                         @if($att->attendance_type === 'P')
@@ -531,6 +572,7 @@
                                                     data-id="{{ $att->id }}"
                                                     data-staff="{{ $staff ? $staff->name : '' }}"
                                                     data-type="{{ $att->attendance_type }}"
+                                                    data-employee-type="{{ $att->employee_type ?: 'permanent' }}"
                                                     data-login="{{ $att->login_time }}"
                                                     data-logout="{{ $att->logout_time }}"
                                                     data-notes="{{ $att->notes }}">
@@ -574,6 +616,14 @@
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
+                        <label class="form-label fw-bold small">Employee Wage Type</label>
+                        <select name="employee_type" id="modalEmployeeType" class="form-select fw-semibold">
+                            <option value="permanent">Permanent (Monthly)</option>
+                            <option value="hourly">Hourly Wage (Duty)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label fw-bold small">Attendance Classification</label>
                         <select name="attendance_type" id="modalAttendanceType" class="form-select">
                             <option value="P">Full Day Present (P)</option>
@@ -610,11 +660,216 @@
     </div>
 </div>
 
+@if(isset($activeRestaurant))
+{{-- 5. Outlet Geofence & Location Modal --}}
+<div class="modal fade" id="outletGeofenceModal" tabindex="-1" aria-labelledby="outletGeofenceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <form action="{{ route('restaurant.attendance.save-geofence') }}" method="POST" id="outletGeofenceForm">
+                @csrf
+                <input type="hidden" name="restaurant_id" value="{{ $activeRestaurant->id }}">
+
+                <div class="modal-header bg-dark text-white py-3 px-4">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-map-marked-alt text-primary fs-5"></i>
+                        <div>
+                            <h5 class="modal-title fw-bold text-white mb-0" id="outletGeofenceModalLabel">Outlet Geofence &amp; GPS Location</h5>
+                            <small class="text-white-50">{{ $activeRestaurant->name }} &bull; Staff can only clock in within allowed radius</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                        <button type="button" class="btn btn-primary rounded-pill px-3 fw-bold" id="btnAutoCaptureLocation">
+                            <i class="fas fa-crosshairs me-1"></i> Auto Capture Current Location
+                        </button>
+                        <span id="geofenceStatusPill" class="badge bg-light text-secondary border px-3 py-2">
+                            <i class="fas fa-info-circle me-1"></i> Drag pin or click button to capture GPS
+                        </span>
+                    </div>
+
+                    {{-- Leaflet Interactive Map Container --}}
+                    <div id="geofenceMap" class="mb-3"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-dark small mb-1">Latitude <span class="text-danger">*</span></label>
+                            <input type="number" step="any" name="latitude" id="geo_latitude" class="form-control fw-bold" value="{{ $activeRestaurant->latitude ?? '22.5726' }}" required placeholder="e.g. 22.5726">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-dark small mb-1">Longitude <span class="text-danger">*</span></label>
+                            <input type="number" step="any" name="longitude" id="geo_longitude" class="form-control fw-bold" value="{{ $activeRestaurant->longitude ?? '88.3639' }}" required placeholder="e.g. 88.3639">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-dark small mb-1">Allowed Radius (Meters) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" name="geofence_radius_meters" id="geo_radius" class="form-control fw-bold" value="{{ $activeRestaurant->geofence_radius_meters ?? 50 }}" min="10" max="1000" required>
+                                <span class="input-group-text bg-light text-muted">meters</span>
+                            </div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="geofence_enabled" id="geo_enabled" value="1" {{ ($activeRestaurant->geofence_enabled ?? true) ? 'checked' : '' }}>
+                                <label class="form-check-label fw-bold text-dark small" for="geo_enabled">
+                                    Enforce Geofence Verification (reject attendance if staff device is beyond allowed radius)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light px-4 py-3">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                        <i class="fas fa-save me-1"></i> Save Geofence Location
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
+
 @endsection
 
 @section('script')
 @include('includes.script')
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
+    // Leaflet Geofence Map Logic
+    let geofenceMap = null;
+    let geofenceMarker = null;
+    let geofenceCircle = null;
+
+    function initGeofenceMap() {
+        const latInput = document.getElementById('geo_latitude');
+        const lngInput = document.getElementById('geo_longitude');
+        const radiusInput = document.getElementById('geo_radius');
+        if (!latInput || !lngInput) return;
+
+        let lat = parseFloat(latInput.value) || 22.5726;
+        let lng = parseFloat(lngInput.value) || 88.3639;
+        let radius = parseInt(radiusInput.value) || 50;
+
+        if (!geofenceMap) {
+            geofenceMap = L.map('geofenceMap').setView([lat, lng], 17);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(geofenceMap);
+
+            // Draggable Marker
+            geofenceMarker = L.marker([lat, lng], { draggable: true }).addTo(geofenceMap);
+            geofenceMarker.bindPopup('<b>{{ $activeRestaurant->name ?? "Restaurant" }}</b><br>Drag to fine-tune location.').openPopup();
+
+            // 50m Circle
+            geofenceCircle = L.circle([lat, lng], {
+                radius: radius,
+                color: '#16a34a',
+                fillColor: '#22c55e',
+                fillOpacity: 0.25,
+                weight: 2
+            }).addTo(geofenceMap);
+
+            // When marker is dragged
+            geofenceMarker.on('dragend', function(e) {
+                const pos = e.target.getLatLng();
+                latInput.value = pos.lat.toFixed(8);
+                lngInput.value = pos.lng.toFixed(8);
+                geofenceCircle.setLatLng(pos);
+                updatePillText('Custom location pinned: ' + pos.lat.toFixed(5) + ', ' + pos.lng.toFixed(5), 'success');
+            });
+
+            // When map is clicked
+            geofenceMap.on('click', function(e) {
+                geofenceMarker.setLatLng(e.latlng);
+                geofenceCircle.setLatLng(e.latlng);
+                latInput.value = e.latlng.lat.toFixed(8);
+                lngInput.value = e.latlng.lng.toFixed(8);
+                updatePillText('Location updated by map click', 'success');
+            });
+
+            // When radius input changes
+            radiusInput.addEventListener('input', function() {
+                const r = parseInt(this.value) || 50;
+                geofenceCircle.setRadius(r);
+            });
+        } else {
+            geofenceMap.invalidateSize();
+        }
+    }
+
+    function updatePillText(text, type) {
+        const pill = document.getElementById('geofenceStatusPill');
+        if (pill) {
+            pill.innerHTML = `<i class="fas fa-check-circle me-1"></i> ${text}`;
+            pill.className = `badge bg-${type}-subtle text-${type} border border-${type}-subtle px-3 py-2`;
+        }
+    }
+
+    // Auto capture via HTML5 Geolocation API
+    document.addEventListener('DOMContentLoaded', function() {
+        const btnAutoCapture = document.getElementById('btnAutoCaptureLocation');
+        if (btnAutoCapture) {
+            btnAutoCapture.addEventListener('click', function() {
+                if (!navigator.geolocation) {
+                    alert('Geolocation is not supported by your browser.');
+                    return;
+                }
+
+                btnAutoCapture.disabled = true;
+                btnAutoCapture.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Detecting GPS...';
+                updatePillText('Querying browser GPS hardware...', 'info');
+
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        btnAutoCapture.disabled = false;
+                        btnAutoCapture.innerHTML = '<i class="fas fa-crosshairs me-1"></i> Auto Capture Current Location';
+
+                        const userLat = position.coords.latitude;
+                        const userLng = position.coords.longitude;
+                        const accuracy = position.coords.accuracy ? Math.round(position.coords.accuracy) : null;
+
+                        document.getElementById('geo_latitude').value = userLat.toFixed(8);
+                        document.getElementById('geo_longitude').value = userLng.toFixed(8);
+
+                        if (geofenceMap && geofenceMarker && geofenceCircle) {
+                            geofenceMap.flyTo([userLat, userLng], 18);
+                            geofenceMarker.setLatLng([userLat, userLng]);
+                            geofenceCircle.setLatLng([userLat, userLng]);
+                        }
+
+                        updatePillText(`GPS Captured! Lat: ${userLat.toFixed(5)}, Lng: ${userLng.toFixed(5)} (${accuracy ? '±' + accuracy + 'm' : 'Exact'})`, 'success');
+                    },
+                    function(error) {
+                        btnAutoCapture.disabled = false;
+                        btnAutoCapture.innerHTML = '<i class="fas fa-crosshairs me-1"></i> Auto Capture Current Location';
+                        let msg = 'Unable to retrieve location.';
+                        if (error.code === error.PERMISSION_DENIED) {
+                            msg = 'Location access denied. Please allow location access in your browser.';
+                        } else if (error.code === error.POSITION_UNAVAILABLE) {
+                            msg = 'Location information is unavailable.';
+                        } else if (error.code === error.TIMEOUT) {
+                            msg = 'Location request timed out.';
+                        }
+                        alert(msg);
+                        updatePillText(msg, 'danger');
+                    },
+                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                );
+            });
+        }
+
+        const geofenceModal = document.getElementById('outletGeofenceModal');
+        if (geofenceModal) {
+            geofenceModal.addEventListener('shown.bs.modal', function () {
+                setTimeout(initGeofenceMap, 200);
+            });
+        }
+    });
+
     function updateTypeSelection(type) {
         document.querySelectorAll('.att-type-card').forEach(c => c.classList.remove('selected'));
         const card = document.getElementById('card_type_' + type);
@@ -628,6 +883,25 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        // Auto-detect employee wage type when staff member is selected
+        const userSelect = document.getElementById('user_id');
+        const empTypeSelect = document.getElementById('employee_type');
+        if (userSelect && empTypeSelect) {
+            userSelect.addEventListener('change', function() {
+                const opt = this.options[this.selectedIndex];
+                if (opt && opt.dataset.employeeType) {
+                    empTypeSelect.value = opt.dataset.employeeType;
+                }
+            });
+            // If already preselected on load
+            if (userSelect.selectedIndex > 0) {
+                const opt = userSelect.options[userSelect.selectedIndex];
+                if (opt && opt.dataset.employeeType && !empTypeSelect.value) {
+                    empTypeSelect.value = opt.dataset.employeeType;
+                }
+            }
+        }
+
         // Initial sync of login_time required attribute
         const checkedType = document.querySelector('input[name="attendance_type"]:checked');
         if (checkedType) {
@@ -656,12 +930,16 @@
                 const id = this.dataset.id;
                 const staffName = this.dataset.staff;
                 const type = this.dataset.type;
+                const empType = this.dataset.employeeType || 'permanent';
                 const login = this.dataset.login;
                 const logout = this.dataset.logout;
                 const notes = this.dataset.notes;
 
                 document.getElementById('modalStaffName').textContent = staffName;
                 document.getElementById('modalAttendanceType').value = type;
+                if (document.getElementById('modalEmployeeType')) {
+                    document.getElementById('modalEmployeeType').value = empType;
+                }
                 document.getElementById('modalLoginTime').value = login || '';
                 document.getElementById('modalLogoutTime').value = logout || '';
                 document.getElementById('modalNotes').value = notes || '';

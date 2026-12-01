@@ -426,10 +426,27 @@
             <div class="pub-meta-item">
                 <span class="label">Order Type</span>
                 <span class="val">
-                    @if($order->order_type == 'DINE_IN')
+                    @php
+                        $pubType = strtoupper($order->order_type ?? 'DINE_IN');
+                    @endphp
+                    @if($pubType == 'DINE_IN')
                         <i class="fa-solid fa-chair text-primary me-1"></i> Dine In ({{ @$order->table->name ?? 'Table' }})
+                    @elseif($pubType == 'DELIVERY')
+                        <i class="fa-solid fa-motorcycle text-warning me-1"></i> Home Delivery
                     @else
                         <i class="fa-solid fa-bag-shopping text-info me-1"></i> Takeaway
+                    @endif
+                </span>
+            </div>
+            @if(!empty($order->delivery_address))
+            <div class="pub-meta-item" style="grid-column: 1 / -1;">
+                <span class="label">Delivery Address</span>
+                <span class="val text-dark fw-bold">
+                    <i class="fa-solid fa-location-dot text-danger me-1"></i> {{ $order->delivery_address }}
+                    @if($order->delivery_latitude && $order->delivery_longitude)
+                        <a href="https://maps.google.com/?q={{ $order->delivery_latitude }},{{ $order->delivery_longitude }}" target="_blank" class="badge bg-light text-primary border ms-1" style="text-decoration:none;">
+                            Map <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
                     @endif
                 </span>
             </div>
@@ -527,6 +544,11 @@
                                     @endif
                                     <div>
                                         <strong class="text-dark">{{ $item->subcategory->name ?? 'Dish Item' }}</strong>
+                                        @if($item->is_raw_dish || !empty($item->formatted_weight))
+                                            <span class="badge bg-light text-primary border border-primary-subtle ms-1" style="font-size: 0.72rem; font-weight: 600;">
+                                                <i class="fa-solid fa-weight-scale me-1"></i>{{ $item->formatted_weight }}
+                                            </span>
+                                        @endif
                                         @if($item->item_discount_percentage > 0)
                                             <span class="badge bg-success-subtle text-success ms-1 small">{{ $item->item_discount_percentage }}% off</span>
                                         @endif
@@ -644,12 +666,12 @@
 
             <!-- Calculation Box -->
             @php
-                $pubDisplaySubtotal = ($order->total_amount > 0 && abs($order->total_amount - $pubOriginalSubtotal) < 0.01) ? $order->total_amount : $pubOriginalSubtotal;
-                $pubDisplayTaxable = ($order->taxable_amount > 0 && abs($order->taxable_amount - $pubTaxableTotal) < 0.01) ? $order->taxable_amount : $pubTaxableTotal;
-                $pubDisplayGst = ($order->gst_amount > 0 && abs($order->gst_amount - $pubGstTotal) < 0.01) ? $order->gst_amount : $pubGstTotal;
+                $pubDisplaySubtotal = ($order->total_amount > 0) ? $order->total_amount : $pubOriginalSubtotal;
+                $pubDisplayDiscount = (float)($order->discount ?? 0);
+                $pubDisplayTaxable = ($order->taxable_amount > 0) ? $order->taxable_amount : max(0, $pubTaxableTotal - $pubDisplayDiscount);
+                $pubDisplayGst = (float)($order->gst_amount ?? $pubGstTotal);
                 $pubDisplayVat = ($order->vat_amount > 0) ? (float)$order->vat_amount : (float)$pubVatTotal;
-                $pubDisplayDiscount = $order->discount ?? (($pubDisplayTaxable + $pubDisplayGst + $pubDisplayVat) * ($order->discount_percentage ?? 0) / 100);
-                $pubDisplayGrandTotal = $order->grand_total ?? ($pubDisplayTaxable + $pubDisplayGst + $pubDisplayVat - $pubDisplayDiscount);
+                $pubDisplayGrandTotal = (float)($order->grand_total ?? ($pubDisplayTaxable + $pubDisplayGst + $pubDisplayVat));
             @endphp
             <div class="pub-calc-box">
                 <div class="pub-calc-row">
@@ -661,6 +683,13 @@
                     <div class="pub-calc-row text-success">
                         <span>Item Discounts:</span>
                         <span>- ₹{{ number_format($pubItemDiscountTotal, 2) }}</span>
+                    </div>
+                @endif
+
+                @if($pubDisplayDiscount > 0 || ($order->discount_percentage ?? 0) > 0)
+                    <div class="pub-calc-row text-danger">
+                        <span>Order Discount{{ (($order->discount_type ?? '') === 'PERCENT' && ($order->discount_percentage ?? 0) > 0) ? ' (' . ($order->discount_percentage) . '%)' : '' }}:</span>
+                        <span>- ₹{{ number_format($pubDisplayDiscount, 2) }}</span>
                     </div>
                 @endif
 
@@ -680,13 +709,6 @@
                     <div class="pub-calc-row" style="color: #047857;">
                         <span><i class="fa-solid fa-wine-glass me-1"></i> State VAT (Liquor) @if(!empty($order->restaurant->vatin))<small class="text-muted">({{ $order->restaurant->vatin }})</small>@endif:</span>
                         <span class="fw-semibold">+ ₹{{ number_format($pubDisplayVat, 2) }}</span>
-                    </div>
-                @endif
-
-                @if($pubDisplayDiscount > 0 || ($order->discount_percentage ?? 0) > 0)
-                    <div class="pub-calc-row text-danger">
-                        <span>Order Discount ({{ $order->discount_percentage ?? 0 }}%):</span>
-                        <span>- ₹{{ number_format($pubDisplayDiscount, 2) }}</span>
                     </div>
                 @endif
 

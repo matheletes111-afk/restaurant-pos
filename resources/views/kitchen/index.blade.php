@@ -305,13 +305,20 @@
               </span>
 
               <span class="kds-table-pill">
-                @if(!$kot->is_takeaway)
+                @if(!empty($kot->is_delivery))
+                  <i class="fa-solid fa-motorcycle" style="color: #ea580c;"></i> Home Delivery
+                @elseif(!$kot->is_takeaway)
                   <i class="fa-solid fa-chair text-primary"></i> {{ $tableName }}
                 @else
                   <i class="fa-solid fa-bag-shopping text-success"></i> Take Away
                 @endif
               </span>
             </div>
+            @if(!empty($kot->is_delivery) && !empty($kot->delivery_address))
+              <div style="font-size: 0.74rem; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 5px 8px; margin-top: 6px; line-height: 1.3; word-break: break-word;">
+                <i class="fa-solid fa-location-dot text-danger me-1"></i>{{ \Illuminate\Support\Str::limit($kot->delivery_address, 80) }}
+              </div>
+            @endif
           </div>
 
           <!-- Card Body: Contains All Dishes in this KOT -->
@@ -326,7 +333,14 @@
               <div class="kds-dish-block" id="item_{{ $item->id }}">
                 <div class="kds-dish-title-row">
                   <div>
-                    <h3 class="kds-dish-name">{{ $dishName }}</h3>
+                    <h3 class="kds-dish-name">
+                      {{ $dishName }}
+                      @if($item->is_raw_dish || !empty($item->formatted_weight))
+                        <span class="badge bg-light text-primary border border-primary-subtle" style="font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 4px;">
+                          <i class="fa-solid fa-weight-scale me-1"></i>{{ $item->formatted_weight }}
+                        </span>
+                      @endif
+                    </h3>
                     <span class="kds-food-type-tag {{ $foodType }}">
                       <span class="kds-type-dot"></span>
                       {{ $foodType }}

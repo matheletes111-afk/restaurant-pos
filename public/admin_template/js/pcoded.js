@@ -7,7 +7,8 @@ document.addEventListener('DOMContentLoaded', function () {
   
   // remove pre-loader start
   setTimeout(function () {
-    document.querySelector('.loader-bg').remove();
+    var loader = document.querySelector('.loader-bg');
+    if (loader) loader.remove();
   }, 400);
 
   // remove pre-loader end
@@ -237,8 +238,11 @@ function rm_menu() {
     document.querySelector('.topbar').classList.remove('mob-sidebar-active');
   }
 
-  document.querySelector('.pc-sidebar .pc-menu-overlay').remove();
-  if(document.querySelector('.topbar .pc-menu-overlay')){
+  var sidebarOverlay = document.querySelector('.pc-sidebar .pc-menu-overlay');
+  if (sidebarOverlay) {
+    sidebarOverlay.remove();
+  }
+  if (document.querySelector('.topbar .pc-menu-overlay')) {
     document.querySelector('.topbar .pc-menu-overlay').remove();
   }
 }

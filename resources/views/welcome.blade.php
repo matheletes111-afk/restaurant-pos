@@ -172,9 +172,9 @@
                     <p>Accept multiple payments and generate invoices in seconds.</p>
                 </div>
                 <div class="feature-card">
-                    <div class="feature-icon"><i class="ph ph-moped"></i></div>
-                    <h3>Delivery Management</h3>
-                    <p>Track delivery agents, live status and ensure timely deliveries.</p>
+                    <div class="feature-icon"><i class="ph ph-identification-badge"></i></div>
+                    <h3>HRM Management</h3>
+                    <p>Manage location-wise GPS attendance, leave policies, advances, and automated payroll effortlessly.</p>
                 </div>
                 <div class="feature-card">
                     <div class="feature-icon"><i class="ph ph-chart-line-up"></i></div>
@@ -516,6 +516,9 @@
             </div>
         </div>
     </section>
+
+    {{-- Newly Launched Features: HRM, Dine-In/Takeaway/Home Delivery with Google Maps, & Weight-Wise Ordering --}}
+    @include('includes.landing_new_features', ['context' => 'restaurant'])
 
     <!-- Pricing / Packages Section -->
     <section class="pricing" id="pricing" style="padding: 80px 0; background-color: #f9fafb;">

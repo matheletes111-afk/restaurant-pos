@@ -18,7 +18,9 @@ yarn-error.log
 public/*
 !public/admin_template/
 !public/admin_template/**
+!public/firebase-messaging-sw.js
 
 public/firebase/firebase-credentials.json
 storage/app/firebase/*.json
 storage/firebase/*.json
+storage/firebase/service-account.json

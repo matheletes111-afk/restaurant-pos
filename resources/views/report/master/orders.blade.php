@@ -183,7 +183,21 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="badge bg-light text-dark border">{{ ucfirst(str_replace('_', ' ', $order->order_type ?? 'Dine In')) }}</span>
+                                    @php
+                                        $isMasterDelivery = strtoupper($order->order_type ?? '') === 'DELIVERY' || !empty($order->delivery_address);
+                                    @endphp
+                                    @if($isMasterDelivery)
+                                        <span class="badge" style="background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa;">
+                                            <i class="fas fa-motorcycle me-1"></i> Home Delivery
+                                        </span>
+                                        @if(!empty($order->delivery_address))
+                                            <div class="text-muted small mt-1" style="max-width: 200px; line-height: 1.3; word-break: break-word;" title="{{ $order->delivery_address }}">
+                                                <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ \Illuminate\Support\Str::limit($order->delivery_address, 65) }}
+                                            </div>
+                                        @endif
+                                    @else
+                                        <span class="badge bg-light text-dark border">{{ ucfirst(str_replace('_', ' ', $order->order_type ?? 'Dine In')) }}</span>
+                                    @endif
                                 </td>
                                 <td class="font-weight-bold text-dark">₹{{ number_format($order->grand_total, 2) }}</td>
                                 <td class="text-success font-weight-bold">₹{{ number_format($order->amount_paid ?? 0, 2) }}</td>

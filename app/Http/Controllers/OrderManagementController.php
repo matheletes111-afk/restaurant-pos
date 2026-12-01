@@ -15,7 +15,6 @@ use App\Models\DishAddon;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
-use App\Services\FirebasePushService;
 use App\Services\CashDrawerService;
 
 class OrderManagementController extends Controller
@@ -25,7 +24,9 @@ class OrderManagementController extends Controller
      */
     public function index()
     {
-        $data['data'] = TableManage::where('restaurant_id', auth()->user()->restaurant_id)
+        $restaurantId = auth()->user()->restaurant_id;
+
+        $data['data'] = TableManage::where('restaurant_id', $restaurantId)
             ->where('status', 'A')
             ->with([
                 'category',
@@ -34,6 +35,20 @@ class OrderManagementController extends Controller
                 }
             ])
             ->get();
+
+        $data['activeDeliveryOrders'] = OrderManage::where('restaurant_id', $restaurantId)
+            ->where(function ($q) {
+                $q->where('order_type', 'DELIVERY')
+                  ->orWhereNotNull('delivery_address');
+            })
+            ->where(function ($q) {
+                $q->whereNull('order_complete')
+                  ->orWhere('order_complete', '!=', 'DONE');
+            })
+            ->whereNotIn('order_status', ['CANCELLED', 'REJECTED', 'COMPLETED'])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
         return view('order.index', $data);
     }
 
@@ -150,6 +165,7 @@ class OrderManagementController extends Controller
         
         $totalVat = 0;
         
+        $calcItems = [];
         foreach ($order->orderItems as $item) {
             // Get item discount percentage (from database if exists, otherwise 0)
             $itemDiscount = $item->item_discount_percentage ?? 0;
@@ -165,36 +181,43 @@ class OrderManagementController extends Controller
             
             $vatRate = floatval($item->vat_rate ?? 0);
             $vatAmount = floatval($item->vat_amount ?? (($taxableAmount * $vatRate) / 100));
-            $totalVat += $vatAmount;
 
-            // Use restaurant GST percentage if GST registered and not a bar item (liquor is GST exempt)
-            if ($vatRate > 0) {
-                $gstRate = 0;
-                $gstAmount = 0;
-            } else {
-                $gstRate = $is_gst_registered ? ($item->gst_rate ?? $restaurant_gst_percentage) : 0;
-                $gstAmount = $item->gst_amount ?? (($taxableAmount * $gstRate) / 100);
-            }
-            
-            $lineOriginal = $isAddonItem ? ($item->price * $item->quantity) : (($item->price * $item->quantity) + $addonsCost);
-            $originalSubtotal += $lineOriginal;
-            $totalTaxable += $taxableAmount;
-            if ($is_gst_registered && $vatRate <= 0) {
-                $totalGst += $gstAmount;
-                // Split GST (50-50 for CGST/SGST)
-                $halfGstRate = $gstRate / 2;
-                $totalCgst += $item->cgst_amount ?? (($taxableAmount * $halfGstRate) / 100);
-                $totalSgst += $item->sgst_amount ?? (($taxableAmount * $halfGstRate) / 100);
-            }
+            $calcItems[] = [
+                'original_price' => floatval($item->price),
+                'quantity' => intval($item->quantity),
+                'addons_cost' => $addonsCost,
+                'taxable_amount' => $taxableAmount,
+                'vat_rate' => $vatRate,
+                'vat_amount' => $vatAmount,
+            ];
         }
 
-        // Apply order level discount
-        $discountPercent = $order->discount_percentage ?? 0;
-        $totalBeforeDiscount = $totalTaxable + $totalGst + $totalVat;
-        $discountAmount = ($totalBeforeDiscount * $discountPercent) / 100;
-        $grandTotal = $totalBeforeDiscount - $discountAmount;
-        $finalTotal = round($grandTotal);
-        $roundOff = $finalTotal - $grandTotal;
+        // Apply order level discount on taxable amount before GST/VAT
+        $orderDiscountType = strtoupper(trim($order->discount_type ?? 'FIXED'));
+        $orderDiscountValue = $orderDiscountType === 'PERCENT'
+            ? floatval($order->discount_percentage ?? 0)
+            : floatval($order->discount ?? 0);
+
+        $totals = $this->calculateOrderTotals(
+            $calcItems,
+            $orderDiscountValue,
+            $orderDiscountType,
+            $is_gst_registered,
+            $restaurant_gst_percentage
+        );
+
+        $originalSubtotal = $totals['original_subtotal'];
+        $totalTaxable = $totals['total_taxable'];
+        $totalGst = $totals['total_gst'];
+        $totalCgst = $totals['total_cgst'];
+        $totalSgst = $totals['total_sgst'];
+        $totalIgst = $totals['total_igst'];
+        $totalVat = $totals['total_vat'];
+        $discountAmount = $totals['order_discount_amount'];
+        $discountPercent = $totals['order_discount_percentage'];
+        $grandTotal = $totals['grand_total'];
+        $finalTotal = $totals['final_total'];
+        $roundOff = $totals['round_off'];
 
         // Get all payments for this order
         $payments = OrderToPayment::where('order_id', $order_id)
@@ -274,6 +297,7 @@ class OrderManagementController extends Controller
         $data['total_sgst'] = $totalSgst;
         $data['total_igst'] = $totalIgst;
         $data['total_vat'] = $totalVat;
+        $data['discount_type'] = $orderDiscountType;
         $data['discount_percent'] = $discountPercent;
         $data['discount_amount'] = $discountAmount;
         $data['grand_total'] = $grandTotal;
@@ -340,53 +364,87 @@ class OrderManagementController extends Controller
     }
 
     /**
-     * Calculate order totals
+     * Calculate order totals with overall order discount applied on taxable amount before GST/VAT
      */
-    private function calculateOrderTotals($items, $orderDiscountPercent = 0, $isGstRegistered = false)
+    private function calculateOrderTotals($items, $orderDiscountValue = 0, $orderDiscountType = 'FIXED', $isGstRegistered = false, $restaurantGstPercentage = 0)
     {
         $originalSubtotal = 0;
-        $totalTaxable = 0;
-        $totalGst = 0;
-        $totalCgst = 0;
-        $totalSgst = 0;
-        $totalIgst = 0;
-        $totalVat = 0;
+        $foodTaxable = 0;
+        $liquorTaxable = 0;
+        $rawVatSum = 0;
         
         foreach ($items as $item) {
             $quantity = isset($item['quantity']) ? $item['quantity'] : (isset($item['qty']) ? $item['qty'] : 0);
             $addonsCost = floatval($item['addons_cost'] ?? 0);
             $originalSubtotal += ($item['original_price'] * $quantity) + $addonsCost;
-            $totalTaxable += $item['taxable_amount'];
-            $totalVat += floatval($item['vat_amount'] ?? 0);
-            if ($isGstRegistered) {
-                $totalGst += $item['gst_amount'];
-                $totalCgst += $item['cgst_amount'];
-                $totalSgst += $item['sgst_amount'];
-                $totalIgst += $item['igst_amount'];
+            
+            $vatRate = floatval($item['vat_rate'] ?? 0);
+            if ($vatRate > 0) {
+                $liquorTaxable += $item['taxable_amount'];
+                $rawVatSum += floatval($item['vat_amount'] ?? (($item['taxable_amount'] * $vatRate) / 100));
+            } else {
+                $foodTaxable += $item['taxable_amount'];
             }
         }
         
-        // Make sure orderDiscountPercent is properly converted
-        $orderDiscountPercent = floatval($orderDiscountPercent);
+        $totalTaxableBeforeDiscount = $foodTaxable + $liquorTaxable;
         
-        // Apply order discount on total (taxable + GST + VAT)
-        $totalBeforeDiscount = $totalTaxable + $totalGst + $totalVat;
-        $orderDiscountAmount = ($totalBeforeDiscount * $orderDiscountPercent) / 100;
+        // Compute overall order discount
+        $orderDiscountType = strtoupper(trim($orderDiscountType ?: 'FIXED'));
+        if (!in_array($orderDiscountType, ['PERCENT', 'FIXED'])) {
+            $orderDiscountType = 'FIXED';
+        }
+        $orderDiscountValue = floatval($orderDiscountValue);
+
+        if ($orderDiscountType === 'PERCENT') {
+            $orderDiscountPercent = max(0, min(100, $orderDiscountValue));
+            $orderDiscountAmount = ($totalTaxableBeforeDiscount * $orderDiscountPercent) / 100;
+        } else {
+            $orderDiscountAmount = max(0, min($totalTaxableBeforeDiscount, $orderDiscountValue));
+            $orderDiscountPercent = $totalTaxableBeforeDiscount > 0 ? round(($orderDiscountAmount / $totalTaxableBeforeDiscount) * 100, 2) : 0;
+        }
         
-        $grandTotal = $totalBeforeDiscount - $orderDiscountAmount;
-        
-        // Round off
+        // Apply overall discount on taxable amounts before taxes
+        $foodRatio = $totalTaxableBeforeDiscount > 0 ? ($foodTaxable / $totalTaxableBeforeDiscount) : 1;
+        $foodDiscount = $orderDiscountAmount * $foodRatio;
+        $liquorDiscount = $orderDiscountAmount - $foodDiscount;
+
+        $netFoodTaxable = max(0, $foodTaxable - $foodDiscount);
+        $netLiquorTaxable = max(0, $liquorTaxable - $liquorDiscount);
+        $netTotalTaxable = $netFoodTaxable + $netLiquorTaxable;
+
+        // Apply GST on post-discount food taxable amount
+        $totalGst = 0;
+        $totalCgst = 0;
+        $totalSgst = 0;
+        $totalIgst = 0;
+        if ($isGstRegistered && $netFoodTaxable > 0 && $restaurantGstPercentage > 0) {
+            $totalGst = ($netFoodTaxable * $restaurantGstPercentage) / 100;
+            $totalCgst = $totalGst / 2;
+            $totalSgst = $totalGst / 2;
+        }
+
+        // Apply VAT on post-discount liquor taxable amount
+        $totalVat = 0;
+        if ($netLiquorTaxable > 0 && $liquorTaxable > 0) {
+            $effectiveVatRate = $rawVatSum / $liquorTaxable;
+            $totalVat = $netLiquorTaxable * $effectiveVatRate;
+        }
+
+        $grandTotal = $netTotalTaxable + $totalGst + $totalVat;
         $finalTotal = round($grandTotal);
         $roundOff = $finalTotal - $grandTotal;
         
         return [
             'original_subtotal' => $originalSubtotal,
-            'total_taxable' => $totalTaxable,
+            'total_taxable' => $netTotalTaxable,
+            'taxable_before_discount' => $totalTaxableBeforeDiscount,
             'total_vat' => $totalVat,
             'total_gst' => $totalGst,
             'total_cgst' => $totalCgst,
             'total_sgst' => $totalSgst,
             'total_igst' => $totalIgst,
+            'order_discount_type' => $orderDiscountType,
             'order_discount_percentage' => $orderDiscountPercent,
             'order_discount_amount' => $orderDiscountAmount,
             'grand_total' => $grandTotal,
@@ -404,10 +462,24 @@ class OrderManagementController extends Controller
             'customer_name' => 'required|string|max:255',
             'customer_phone' => 'nullable|string|max:20',
             'order_items' => 'required|array|min:1',
-            'discount' => 'nullable|numeric|min:0|max:100',
+            'discount' => 'nullable|numeric|min:0',
+            'discount_type' => 'nullable|string|in:FIXED,PERCENT,fixed,percent',
         ]);
 
-        $isTakeaway = empty($request->table_id);
+        $requestedOrderType = strtoupper(trim($request->order_type ?? ''));
+        if (in_array($requestedOrderType, ['DELIVERY', 'HOME_DELIVERY', 'HOMEDELIVERY'])) {
+            $orderType = 'DELIVERY';
+            $isTakeaway = true;
+        } elseif ($requestedOrderType === 'TAKEAWAY') {
+            $orderType = 'TAKEAWAY';
+            $isTakeaway = true;
+        } elseif ($requestedOrderType === 'DINE_IN' || !empty($request->table_id)) {
+            $orderType = 'DINE_IN';
+            $isTakeaway = false;
+        } else {
+            $isTakeaway = empty($request->table_id);
+            $orderType = $isTakeaway ? 'TAKEAWAY' : 'DINE_IN';
+        }
         
         // Get restaurant GST info
         $restaurant = RestaurantMaster::find(auth()->user()->restaurant_id);
@@ -415,8 +487,12 @@ class OrderManagementController extends Controller
         $restaurantGstPercentage = $restaurant->gst_percentage ?? 0;
         $isGstRegistered = !empty($restaurantGstin);
         
-        // Get discount percentage from request (this is the order level discount)
-        $orderDiscountPercent = floatval($request->discount ?? 0);
+        // Get discount value and type from request
+        $orderDiscountValue = floatval($request->discount ?? $request->order_discount ?? 0);
+        $orderDiscountType = strtoupper(trim($request->discount_type ?? $request->order_discount_type ?? 'FIXED'));
+        if (!in_array($orderDiscountType, ['PERCENT', 'FIXED'])) {
+            $orderDiscountType = 'FIXED';
+        }
         
         // Calculate GST for each item using restaurant GST percentage (including addons)
         $calculatedItems = [];
@@ -489,11 +565,30 @@ class OrderManagementController extends Controller
             $itemCalc['bar_variation_id'] = $item['bar_variation_id'] ?? null;
             $itemCalc['bar_variation_name'] = $item['bar_variation_name'] ?? null;
             $itemCalc['bar_variation_ml'] = $item['bar_variation_ml'] ?? null;
+
+            $isRawDish = !empty($item['is_raw_dish']);
+            $weightInKg = isset($item['weight_in_kg']) ? floatval($item['weight_in_kg']) : null;
+            $weightGram = isset($item['weight_gram']) ? intval($item['weight_gram']) : null;
+            $perKgPrice = isset($item['per_kg_price']) ? floatval($item['per_kg_price']) : null;
+            if (!$isRawDish && is_numeric($item['id'] ?? null)) {
+                $checkSubc = SubCategory::find($item['id']);
+                if ($checkSubc && $checkSubc->is_raw_dish) {
+                    $isRawDish = true;
+                    if ($perKgPrice === null || $perKgPrice <= 0) {
+                        $perKgPrice = floatval($checkSubc->price ?? 0);
+                    }
+                }
+            }
+            $itemCalc['is_raw_dish'] = $isRawDish;
+            $itemCalc['weight_in_kg'] = $weightInKg;
+            $itemCalc['weight_gram'] = $weightGram;
+            $itemCalc['per_kg_price'] = $perKgPrice;
+
             $calculatedItems[] = $itemCalc;
         }
         
         // Calculate order totals
-        $totals = $this->calculateOrderTotals($calculatedItems, $orderDiscountPercent, $isGstRegistered);
+        $totals = $this->calculateOrderTotals($calculatedItems, $orderDiscountValue, $orderDiscountType, $isGstRegistered, $restaurantGstPercentage);
         
         // Generate order number
         $restaurantId = auth()->user()->restaurant_id;
@@ -512,8 +607,11 @@ class OrderManagementController extends Controller
             $order->customer_name = $request->customer_name;
             $order->customer_phone = $request->customer_phone;
             $order->order_id = $orderNo;
-            $order->table_id = $request->table_id;
-            $order->order_type = $isTakeaway ? 'TAKEAWAY' : 'DINE_IN';
+            $order->table_id = $orderType === 'DELIVERY' ? null : $request->table_id;
+            $order->order_type = $orderType;
+            $order->delivery_address = $request->delivery_address ?? null;
+            $order->delivery_latitude = !empty($request->delivery_latitude) ? floatval($request->delivery_latitude) : null;
+            $order->delivery_longitude = !empty($request->delivery_longitude) ? floatval($request->delivery_longitude) : null;
             
             // Store amounts
             $order->total_amount = $totals['original_subtotal'];
@@ -524,9 +622,10 @@ class OrderManagementController extends Controller
             $order->sgst_amount = $totals['total_sgst'];
             $order->igst_amount = $totals['total_igst'];
             
-            // Store discount - IMPORTANT FIX
+            // Store discount
             $order->discount = $totals['order_discount_amount']; // Discount amount in rupees
-            $order->discount_percentage = $orderDiscountPercent; // Discount percentage
+            $order->discount_percentage = $totals['order_discount_percentage']; // Discount percentage
+            $order->discount_type = $totals['order_discount_type']; // Discount type (FIXED or PERCENT)
             
             $order->grand_total = $totals['final_total'];
             $order->round_off = $totals['round_off'];
@@ -647,6 +746,10 @@ class OrderManagementController extends Controller
                 $orderItem->igst_amount = $calc['igst_amount'];
                 $orderItem->total_amount = $calc['total_amount'];
                 $orderItem->addons = !empty($calc['addons']) ? $calc['addons'] : null;
+                $orderItem->is_raw_dish = !empty($calc['is_raw_dish']);
+                $orderItem->weight_in_kg = $calc['weight_in_kg'] ?? null;
+                $orderItem->weight_gram = $calc['weight_gram'] ?? null;
+                $orderItem->per_kg_price = $calc['per_kg_price'] ?? null;
 
                 $isBarItem = !empty($orderItem->bar_variation_id) || $orderItem->vat_rate > 0;
                 if (!$isBarItem && $isNumericSubcat) {
@@ -692,7 +795,8 @@ class OrderManagementController extends Controller
                 'success' => true,
                 'final_total' => $totals['final_total'],
                 'discount_amount' => $totals['order_discount_amount'],
-                'discount_percentage' => $orderDiscountPercent,
+                'discount_percentage' => $totals['order_discount_percentage'],
+                'discount_type' => $totals['order_discount_type'],
                 'order_id' => $order->id,
                 'order_type' => $isTakeaway ? 'TAKEAWAY' : 'DINE_IN',
                 'redirect_url' => $redirectUrl,
@@ -722,6 +826,23 @@ class OrderManagementController extends Controller
             $order->remarks = $request->remarks ?? $order->remarks;
             $order->payment_method = $request->payment_method ?? $order->payment_method;
             $order->payment_status = $request->payment_status ?? $order->payment_status;
+            if ($request->filled('delivery_address')) {
+                $order->delivery_address = $request->delivery_address;
+            }
+            if ($request->filled('delivery_latitude')) {
+                $order->delivery_latitude = floatval($request->delivery_latitude);
+            }
+            if ($request->filled('delivery_longitude')) {
+                $order->delivery_longitude = floatval($request->delivery_longitude);
+            }
+            if ($request->filled('order_type')) {
+                $upOrderType = strtoupper(trim($request->order_type));
+                if (in_array($upOrderType, ['DELIVERY', 'HOME_DELIVERY', 'HOMEDELIVERY'])) {
+                    $order->order_type = 'DELIVERY';
+                } elseif (in_array($upOrderType, ['DINE_IN', 'TAKEAWAY'])) {
+                    $order->order_type = $upOrderType;
+                }
+            }
             
             // Update amount paid if provided
             if ($request->has('amount_paid') && $request->amount_paid !== null) {
@@ -733,9 +854,17 @@ class OrderManagementController extends Controller
                 $order->order_complete = $request->order_complete;
             }
             
-            // Update discount percentage
-            $orderDiscountPercent = floatval($request->discount ?? $order->discount_percentage);
-            $order->discount_percentage = $orderDiscountPercent;
+            // Update discount settings
+            $orderDiscountType = strtoupper(trim($request->discount_type ?? $request->order_discount_type ?? $order->discount_type ?? 'FIXED'));
+            if (!in_array($orderDiscountType, ['PERCENT', 'FIXED'])) {
+                $orderDiscountType = 'FIXED';
+            }
+            $orderDiscountValue = $request->has('discount')
+                ? floatval($request->discount)
+                : ($request->has('order_discount')
+                    ? floatval($request->order_discount)
+                    : ($orderDiscountType === 'PERCENT' ? floatval($order->discount_percentage ?? 0) : floatval($order->discount ?? 0)));
+            $order->discount_type = $orderDiscountType;
             
             $order->save();
 
@@ -873,6 +1002,20 @@ class OrderManagementController extends Controller
                         }
                     }
 
+                    $isRawDish = !empty($item['is_raw_dish']);
+                    $weightInKg = isset($item['weight_in_kg']) ? floatval($item['weight_in_kg']) : null;
+                    $weightGram = isset($item['weight_gram']) ? intval($item['weight_gram']) : null;
+                    $perKgPrice = isset($item['per_kg_price']) ? floatval($item['per_kg_price']) : null;
+                    if (!$isRawDish && $isNumericSubcat) {
+                        $checkSubc = SubCategory::find(intval($item['id']));
+                        if ($checkSubc && $checkSubc->is_raw_dish) {
+                            $isRawDish = true;
+                            if ($perKgPrice === null || $perKgPrice <= 0) {
+                                $perKgPrice = floatval($checkSubc->price ?? 0);
+                            }
+                        }
+                    }
+
                     $isDoneOrPaid = ($order->order_complete === 'DONE' || $order->payment_status === 'PAID');
                     
                     $newItem = OrderItems::create([
@@ -894,6 +1037,10 @@ class OrderManagementController extends Controller
                         'sgst_amount' => $calc['sgst_amount'],
                         'igst_amount' => $calc['igst_amount'],
                         'total_amount' => $calc['total_amount'],
+                        'is_raw_dish' => $isRawDish,
+                        'weight_in_kg' => $weightInKg,
+                        'weight_gram' => $weightGram,
+                        'per_kg_price' => $perKgPrice,
                         'restaurant_id' => auth()->user()->restaurant_id,
                         'user_id' => auth()->user()->id,
                         'order_status' => $isDoneOrPaid ? ($isBarItem ? 'SERVED' : 'DONE') : 'PENDING',
@@ -912,16 +1059,9 @@ class OrderManagementController extends Controller
                 OrderItems::where('id', $request->delete_item_id)->delete();
             }
 
-            // Recalculate all totals from existing items
+            // Recalculate all totals from items with overall discount on taxable amount before GST/VAT
             $items = OrderItems::where('order_id', $id)->get();
-            $originalSubtotal = 0;
-            $totalTaxable = 0;
-            $totalGst = 0;
-            $totalCgst = 0;
-            $totalSgst = 0;
-            $totalIgst = 0;
-            $totalVat = 0;
-            
+            $calcItems = [];
             foreach ($items as $item) {
                 $addonsCost = 0;
                 if (!empty($item->addons_list) && is_array($item->addons_list)) {
@@ -929,41 +1069,44 @@ class OrderManagementController extends Controller
                         $addonsCost += (floatval($a['price'] ?? 0) * intval($a['qty'] ?? $a['quantity'] ?? 1));
                     }
                 }
-                $isAddon = empty($item->subcategory_id);
-                if ($isAddon) {
-                    $originalSubtotal += $item->price * $item->quantity;
-                } else {
-                    $originalSubtotal += ($item->price * $item->quantity) + $addonsCost;
-                }
-                $totalTaxable += $item->taxable_amount;
-                $totalVat += floatval($item->vat_amount ?? 0);
-                $totalGst += $item->gst_amount;
-                $totalCgst += $item->cgst_amount;
-                $totalSgst += $item->sgst_amount;
-                $totalIgst += $item->igst_amount;
+                $vatRate = floatval($item->vat_rate ?? 0);
+                $calcItems[] = [
+                    'original_price' => floatval($item->price),
+                    'quantity' => intval($item->quantity),
+                    'addons_cost' => $addonsCost,
+                    'taxable_amount' => floatval($item->taxable_amount),
+                    'vat_rate' => $vatRate,
+                    'vat_amount' => floatval($item->vat_amount ?? (($item->taxable_amount * $vatRate) / 100)),
+                ];
             }
-            
-            // Apply order discount
-            $totalBeforeDiscount = $totalTaxable + $totalGst + $totalVat;
-            $discountAmount = ($totalBeforeDiscount * $orderDiscountPercent) / 100;
-            $grandTotal = $totalBeforeDiscount - $discountAmount;
-            $finalTotal = round($grandTotal);
-            $roundOff = $finalTotal - $grandTotal;
+
+            $totals = $this->calculateOrderTotals(
+                $calcItems,
+                $orderDiscountValue,
+                $orderDiscountType,
+                $isGstRegistered,
+                $restaurantGstPercentage
+            );
+
+            $finalTotal = $totals['final_total'];
+            $grandTotal = $totals['grand_total'];
+            $roundOff = $totals['round_off'];
 
             // Update order with recalculated totals
-            $order->total_amount = $originalSubtotal;
-            $order->taxable_amount = $totalTaxable;
-            $order->vat_amount = $totalVat;
-            $order->gst_amount = $totalGst;
-            $order->cgst_amount = $totalCgst;
-            $order->sgst_amount = $totalSgst;
-            $order->igst_amount = $totalIgst;
+            $order->total_amount = $totals['original_subtotal'];
+            $order->taxable_amount = $totals['total_taxable'];
+            $order->vat_amount = $totals['total_vat'];
+            $order->gst_amount = $totals['total_gst'];
+            $order->cgst_amount = $totals['total_cgst'];
+            $order->sgst_amount = $totals['total_sgst'];
+            $order->igst_amount = $totals['total_igst'];
             $order->grand_total = $finalTotal;
             $order->round_off = $roundOff;
             
-            // Store discount - IMPORTANT FIX
-            $order->discount = $discountAmount; // Discount amount in rupees
-            $order->discount_percentage = $orderDiscountPercent; // Discount percentage
+            // Store discount
+            $order->discount = $totals['order_discount_amount']; // Discount amount in rupees
+            $order->discount_percentage = $totals['order_discount_percentage']; // Discount percentage
+            $order->discount_type = $totals['order_discount_type']; // Discount type (FIXED or PERCENT)
             
             // Process new Cash & UPI payments if provided
             $cashAmount = floatval($request->cash_amount ?? 0);
@@ -1093,15 +1236,16 @@ class OrderManagementController extends Controller
                     'success' => true,
                     'final_total' => number_format($finalTotal, 2),
                     'amount_paid' => $order->amount_paid ? number_format($order->amount_paid, 2) : '0.00',
-                    'round_off' => number_format($roundOff, 2),
-                    'subtotal' => $originalSubtotal,
-                    'total_taxable' => $totalTaxable,
-                    'total_gst' => $totalGst,
-                    'total_cgst' => $totalCgst,
-                    'total_sgst' => $totalSgst,
-                    'total_igst' => $totalIgst,
-                    'discount_amount' => $discountAmount,
-                    'discount_percentage' => $orderDiscountPercent,
+                    'round_off' => number_format($totals['round_off'], 2),
+                    'subtotal' => $totals['original_subtotal'],
+                    'total_taxable' => $totals['total_taxable'],
+                    'total_gst' => $totals['total_gst'],
+                    'total_cgst' => $totals['total_cgst'],
+                    'total_sgst' => $totals['total_sgst'],
+                    'total_igst' => $totals['total_igst'],
+                    'discount_amount' => $totals['order_discount_amount'],
+                    'discount_percentage' => $totals['order_discount_percentage'],
+                    'discount_type' => $totals['order_discount_type'],
                     'redirect_url' => $isDoneOrPaid 
                         ? route('order.invoice', $order->id) . '?autoprint=1' 
                         : null
@@ -1527,11 +1671,18 @@ public function deletePayment($payment_id)
         $order = OrderManage::with(['orderItems.subcategory', 'table', 'restaurant'])->findOrFail($order_id);
         $data = $this->prepareReceiptData($order);
 
+        $restaurant = $data['restaurant_details'] ?? $order->restaurant;
+        $printSize = $restaurant->thermal_print_size ?? '80mm';
+        $is58mm = ($printSize === '58mm');
+
+        $data['thermal_print_size'] = $printSize;
+
         $itemCount = count($order->orderItems ?? []);
-        $paperHeight = max(680, 440 + ($itemCount * 45));
+        $paperWidth = $is58mm ? 164 : 226;
+        $paperHeight = max($is58mm ? 560 : 680, ($is58mm ? 360 : 440) + ($itemCount * ($is58mm ? 40 : 45)));
 
         $pdf = Pdf::loadView('receipt', $data)
-            ->setPaper([0, 0, 226, $paperHeight]);
+            ->setPaper([0, 0, $paperWidth, $paperHeight]);
 
         return $pdf->stream('receipt_' . ($order->order_id ?? $order->id) . '.pdf');
     }
@@ -1553,17 +1704,22 @@ public function deletePayment($payment_id)
                 ->get();
         }
 
+        $printSize = $restaurant_details->thermal_print_size ?? '80mm';
+        $is58mm = ($printSize === '58mm');
+
         $data = [
             'item' => $item,
             'items' => $kotItems,
             'restaurant_details' => $restaurant_details,
+            'thermal_print_size' => $printSize,
         ];
 
         $itemCount = $kotItems ? $kotItems->count() : 1;
-        $paperHeight = max(350, 200 + ($itemCount * 45));
+        $paperWidth = $is58mm ? 164 : 226;
+        $paperHeight = max($is58mm ? 300 : 350, ($is58mm ? 160 : 200) + ($itemCount * ($is58mm ? 38 : 45)));
 
         $pdf = Pdf::loadView('invoice_kot', $data)
-            ->setPaper([0, 0, 226, $paperHeight]);
+            ->setPaper([0, 0, $paperWidth, $paperHeight]);
 
         return $pdf->stream('kot_' . ($item->kot_no ?? $item->id) . '.pdf');
     }
@@ -1735,13 +1891,17 @@ public function deletePayment($payment_id)
                 $overallStatus = 'DONE';
             }
 
+            $isDeliveryKot = strtoupper(@$first->order->order_type ?? '') === 'DELIVERY' || !empty(@$first->order->delivery_address);
+
             return (object) [
                 'card_id' => 'kot_' . ($first->kot_no ? preg_replace('/[^a-zA-Z0-9_-]/', '_', $first->kot_no) : $first->id) . '_' . ($first->order_id ?? 0),
                 'order_id' => $first->order_id,
                 'order_no' => @$first->order->order_id ?? $first->order_id,
                 'kot_no' => $first->kot_no,
-                'table_name' => @$first->order->table->name ?? 'Take Away',
-                'is_takeaway' => empty(@$first->order->table),
+                'table_name' => $isDeliveryKot ? 'Home Delivery' : (@$first->order->table->name ?? 'Take Away'),
+                'is_takeaway' => !$isDeliveryKot && empty(@$first->order->table),
+                'is_delivery' => $isDeliveryKot,
+                'delivery_address' => @$first->order->delivery_address,
                 'created_at' => $first->created_at,
                 'status' => $overallStatus,
                 'items' => $items,

@@ -11,7 +11,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
+  <!-- Leaflet Map CSS for Delivery Location Pin -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
   <style>
+    .pac-container {
+      z-index: 99999999 !important;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .custom-map-pin {
+      background: transparent !important;
+      border: none !important;
+    }
     :root {
       --primary: #ff5e14;
       --primary-hover: #e04b08;
@@ -298,6 +310,100 @@
       box-shadow: var(--shadow-sm);
       border: 1px solid var(--border);
       position: relative;
+      max-width: 100%;
+    }
+
+    /* Dining Preference Switcher (Dine In vs Home Delivery) */
+    .order-type-switch-container {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .order-type-option {
+      border: 2px solid var(--border);
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s ease;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .order-type-option.active {
+      border-color: var(--primary);
+      background: rgba(255, 94, 20, 0.06);
+    }
+
+    .order-type-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .order-type-text-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .order-type-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .order-type-subtitle {
+      display: block;
+      font-size: 0.78rem;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .qr-type-check {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      .order-type-switch-container {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .order-type-option {
+        padding: 11px 14px;
+        gap: 10px;
+      }
+
+      .order-type-icon-wrap {
+        width: 36px;
+        height: 36px;
+        font-size: 1rem;
+      }
+
+      .order-type-title {
+        font-size: 0.9rem;
+      }
+
+      .order-type-subtitle {
+        font-size: 0.75rem;
+      }
     }
 
     .card-heading-clean {
@@ -2616,6 +2722,36 @@
       @endif
     </div>
     <div class="row mt-3">
+      <div class="col-12 mb-3">
+        <label class="input-label-clean d-flex align-items-center justify-content-between flex-wrap" style="gap: 8px;">
+          <span><i class="fas fa-concierge-bell text-primary me-1"></i> Dining Preference <span class="text-danger">*</span></span>
+          <span class="badge badge-light text-muted border px-2 py-1" id="orderTypeBadgeText" style="font-size: 0.75rem;">Dine In Table</span>
+        </label>
+        <div class="order-type-switch-container">
+          <div class="order-type-option active" id="qrOptDineIn" onclick="selectQrOrderType('DINE_IN')">
+            <div class="order-type-icon-wrap" style="background: var(--gradient-primary);">
+              <i class="fas fa-chair"></i>
+            </div>
+            <div class="order-type-text-wrap">
+              <div class="order-type-title">Dine In</div>
+              <small class="text-muted order-type-subtitle">Serving at {{ $table_details->name ?? 'Table' }}</small>
+            </div>
+            <i class="fas fa-check-circle text-primary qr-type-check"></i>
+          </div>
+
+          <div class="order-type-option" id="qrOptDelivery" onclick="selectQrOrderType('DELIVERY')">
+            <div class="order-type-icon-wrap" style="background: #64748b;" id="qrDeliveryIconWrap">
+              <i class="fas fa-motorcycle"></i>
+            </div>
+            <div class="order-type-text-wrap">
+              <div class="order-type-title">Home Delivery</div>
+              <small class="text-muted order-type-subtitle">Deliver to doorstep</small>
+            </div>
+            <i class="fas fa-check-circle text-muted qr-type-check" style="opacity: 0.3;"></i>
+          </div>
+        </div>
+      </div>
+
       <div class="col-md-6 mb-3 mb-md-0">
         <label class="input-label-clean">Full Name <span class="text-danger">*</span></label>
         <div class="input-icon-group">
@@ -2635,6 +2771,46 @@
             oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);"
             value="{{ $activeOrder->customer_phone ?? (session('customer_phone') ?? '') }}" @if(isset($activeOrder) && $activeOrder) readonly style="background: #f1f5f9; cursor: not-allowed;" @endif>
           <i class="fas fa-phone-alt"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Home Delivery Address & Interactive Google Map Section -->
+    <div id="qrDeliverySection" style="display: none; margin-top: 20px; padding-top: 18px; border-top: 1.5px dashed var(--border);">
+      <div class="d-flex align-items-center justify-content-between flex-wrap mb-2" style="gap: 8px;">
+        <label class="input-label-clean mb-0"><i class="fas fa-map-marker-alt text-danger me-1"></i> Delivery Address &amp; Location <span class="text-danger">*</span></label>
+        <button type="button" class="btn btn-sm btn-outline-primary" id="btnDetectQrLocation" style="border-radius: 9999px; font-size: 0.76rem; font-weight: 700; padding: 4px 12px;">
+          <i class="fas fa-crosshairs me-1"></i> Locate Me (GPS)
+        </button>
+      </div>
+
+      <div class="mb-3">
+        <div class="input-group">
+          <input type="text" id="qr_address_input" class="form-control" placeholder="Search locality, street or landmark..." style="border-radius: 12px 0 0 12px; height: 44px; font-size: 0.9rem;" autocomplete="off">
+          <button type="button" class="btn btn-secondary px-3" id="btnSearchQrAddress" title="Locate on map" style="border-radius: 0 12px 12px 0;">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+        <small class="text-muted mt-1 d-block" style="font-size: 0.78rem;">
+          <i class="fas fa-info-circle text-primary"></i> Press Enter or click <i class="fas fa-search"></i> to locate. You can also drag the pin on the map.
+        </small>
+      </div>
+
+      <!-- Google Map Container -->
+      <div id="qrDeliveryMap" style="height: 260px; width: 100%; border-radius: 14px; border: 1.5px solid var(--border); box-shadow: 0 4px 14px rgba(0,0,0,0.06); margin-bottom: 12px;"></div>
+
+      <div class="row g-2">
+        <div class="col-md-6">
+          <label class="small text-muted fw-bold mb-1">House / Flat / Street Details</label>
+          <input type="text" id="qr_address_details" class="form-control form-control-sm" placeholder="e.g. Flat 3B, Sunshine Tower, MG Road" style="border-radius: 8px;">
+        </div>
+        <div class="col-md-3 col-6">
+          <label class="small text-muted fw-bold mb-1">Latitude</label>
+          <input type="text" id="qr_delivery_lat" class="form-control form-control-sm font-monospace bg-light" readonly style="border-radius: 8px;">
+        </div>
+        <div class="col-md-3 col-6">
+          <label class="small text-muted fw-bold mb-1">Longitude</label>
+          <input type="text" id="qr_delivery_lng" class="form-control form-control-sm font-monospace bg-light" readonly style="border-radius: 8px;">
         </div>
       </div>
     </div>
@@ -2821,20 +2997,33 @@
                       @endif
                       <p class="food-item-desc">{{ $item->description ?? 'Expertly crafted dish prepared with the freshest authentic ingredients.' }}</p>
 
+                      @php
+                        $isRawDish = !empty($item->is_raw_dish);
+                      @endphp
                       <div class="food-card-footer">
                         <div class="price-block">
                           @if($hasDiscount)
                             <span class="cross-price-label">₹{{ number_format($item->price, 2) }}</span>
                           @endif
-                          <span class="active-price-label">₹{{ number_format($discountedPrice, 2) }}</span>
+                          <span class="active-price-label">
+                            ₹{{ number_format($discountedPrice, 2) }}
+                            @if($isRawDish)
+                              <small style="font-size: 0.72rem; color: #64748b; font-weight: 700;">/Kg</small>
+                            @endif
+                          </span>
+                          @if($isRawDish)
+                            <span class="badge ms-1" style="background:#fef3c7; color:#92400e; font-size:0.65rem; font-weight:800; border-radius:6px; border:1px solid #fde68a;">
+                              <i class="fas fa-balance-scale me-1"></i>Raw / Kg
+                            </span>
+                          @endif
                           @if(!empty($restaurant_details?->gstin))
                             <span class="gst-tax-note">+ {{ $restaurant_details->gst_percentage ?? 0 }}% GST</span>
                           @endif
                         </div>
 
                         <div class="card-stepper-wrap">
-                          <button type="button" class="btn-add-tray addItemBtn initial-dish-actions" data-id="{{ $item->id }}" data-name="{{ $item->name }}" data-price="{{ $item->price }}" data-discounted-price="{{ $discountedPrice }}" data-discount="{{ $item->discount_percentage ?? 0 }}" data-food-type="{{ $isVeg ? 'Veg' : 'Non-Veg' }}" data-addons='@json($availableDishAddons)'>
-                            <i class="fas fa-plus"></i> Add
+                          <button type="button" class="btn-add-tray addItemBtn initial-dish-actions" data-id="{{ $item->id }}" data-name="{{ $item->name }}" data-price="{{ $item->price }}" data-discounted-price="{{ $discountedPrice }}" data-discount="{{ $item->discount_percentage ?? 0 }}" data-food-type="{{ $isVeg ? 'Veg' : 'Non-Veg' }}" data-is-raw="{{ $isRawDish ? '1' : '0' }}" data-addons='@json($availableDishAddons)'>
+                            <i class="fas {{ $isRawDish ? 'fa-balance-scale' : 'fa-plus' }}"></i> {{ $isRawDish ? 'Weigh & Add' : 'Add' }}
                           </button>
                           @if($hasAddons)
                             <span class="dish-customise-badge openAddonCustomiseBtn" data-id="{{ $item->id }}" data-name="{{ $item->name }}" data-price="{{ $item->price }}" data-discounted-price="{{ $discountedPrice }}" data-discount="{{ $item->discount_percentage ?? 0 }}" data-food-type="{{ $isVeg ? 'Veg' : 'Non-Veg' }}" data-addons='@json($availableDishAddons)'>
@@ -2844,7 +3033,7 @@
                           <div class="card-active-counter" data-card-id="{{ $item->id }}">
                             <button type="button" class="card-counter-btn decreaseCardQty" data-id="{{ $item->id }}">−</button>
                             <span class="card-counter-val">1</span>
-                            <button type="button" class="card-counter-btn increaseCardQty" data-id="{{ $item->id }}" data-name="{{ $item->name }}" data-price="{{ $item->price }}" data-discounted-price="{{ $discountedPrice }}" data-discount="{{ $item->discount_percentage ?? 0 }}" data-food-type="{{ $isVeg ? 'Veg' : 'Non-Veg' }}" data-addons='@json($availableDishAddons)'>+</button>
+                            <button type="button" class="card-counter-btn increaseCardQty" data-id="{{ $item->id }}" data-name="{{ $item->name }}" data-price="{{ $item->price }}" data-discounted-price="{{ $discountedPrice }}" data-discount="{{ $item->discount_percentage ?? 0 }}" data-food-type="{{ $isVeg ? 'Veg' : 'Non-Veg' }}" data-is-raw="{{ $isRawDish ? '1' : '0' }}" data-addons='@json($availableDishAddons)'>+</button>
                           </div>
                         </div>
                       </div>
@@ -3306,6 +3495,76 @@
         <i class="fas fa-plus-circle"></i>
         <span id="confirmBarBtnText">Add Variations to Tray</span>
       </button>
+    </div>
+  </div>
+</div>
+
+<!-- Customer Raw Dish Weight Entry Modal (Kg & Grams) -->
+<div class="customer-addon-modal-overlay" id="customerRawWeightModal" style="display: none; z-index: 100000;">
+  <div class="customer-addon-modal-card" style="width: 95%; max-width: 460px; margin: auto !important;">
+    <div class="customer-addon-modal-header" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #fff;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span class="badge" style="background:#fef3c7; color:#92400e; font-weight: 800; font-size: 0.72rem; padding: 3px 8px; border-radius: 6px;">
+          <i class="fas fa-balance-scale me-1"></i> Raw Dish (By Weight)
+        </span>
+        <div>
+          <h4 class="cust-addon-modal-title" id="custRawDishTitle" style="color: #fff; margin: 0; font-size: 1.15rem;">Dish Name</h4>
+          <span class="cust-addon-modal-base" id="custRawRateText" style="color: #94a3b8; font-size: 0.82rem;">Rate: ₹0.00 / Kg</span>
+        </div>
+      </div>
+      <button type="button" class="btn-close-addon-modal text-white" id="btnCloseCustRawModal" style="color: #fff !important;">&times;</button>
+    </div>
+
+    <div class="customer-addon-modal-body" style="padding: 20px;">
+      <div class="mb-3 text-center">
+        <label style="font-size: 0.8rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 8px;">Select Quantity / Weight:</label>
+        <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <div style="display: flex; align-items: center; border: 1.5px solid #cbd5e1; border-radius: 12px; overflow: hidden; background: #fff;">
+            <input type="number" id="custRawKgInput" min="0" step="1" value="1" style="width: 70px; text-align: center; border: none; font-size: 1.3rem; font-weight: 800; padding: 8px 4px; outline: none; font-family: 'Outfit', sans-serif;">
+            <span style="background: #f1f5f9; padding: 8px 12px; font-weight: 800; color: #475569; font-size: 0.88rem; border-left: 1px solid #cbd5e1;">Kg</span>
+          </div>
+          <span style="font-size: 1.3rem; font-weight: 800; color: #94a3b8;">+</span>
+          <div style="display: flex; align-items: center; border: 1.5px solid #cbd5e1; border-radius: 12px; overflow: hidden; background: #fff;">
+            <input type="number" id="custRawGramInput" min="0" max="999" step="50" value="0" style="width: 75px; text-align: center; border: none; font-size: 1.3rem; font-weight: 800; padding: 8px 4px; outline: none; font-family: 'Outfit', sans-serif;">
+            <span style="background: #f1f5f9; padding: 8px 12px; font-weight: 800; color: #475569; font-size: 0.88rem; border-left: 1px solid #cbd5e1;">Grams</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Stepper Chips -->
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px;">
+        <button type="button" class="btn-cust-quick-raw" data-kg="0" data-g="100" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; color: #334155; cursor: pointer;">+100g</button>
+        <button type="button" class="btn-cust-quick-raw" data-kg="0" data-g="250" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; color: #334155; cursor: pointer;">+250g</button>
+        <button type="button" class="btn-cust-quick-raw" data-kg="0" data-g="500" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; color: #334155; cursor: pointer;">+500g</button>
+        <button type="button" class="btn-cust-quick-raw" data-kg="1" data-g="0" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; color: #334155; cursor: pointer;">+1 Kg</button>
+        <button type="button" class="btn-cust-quick-raw" data-kg="2" data-g="0" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; color: #334155; cursor: pointer;">+2 Kg</button>
+        <button type="button" class="btn-cust-quick-raw-reset" style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; color: #dc2626; cursor: pointer;">Reset</button>
+      </div>
+
+      <!-- Calculation Card -->
+      <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 14px 16px;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #64748b; margin-bottom: 5px;">
+          <span>Selected Weight:</span>
+          <strong style="color: #0f172a;" id="custRawTotalWeightDisplay">1 Kg 0 g (1.000 Kg)</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #64748b; margin-bottom: 6px;">
+          <span>Rate:</span>
+          <strong style="color: #0f172a; font-family: monospace;" id="custRawPerKgDisplay">₹0.00 / Kg</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 800; padding-top: 8px; border-top: 1px solid #e2e8f0; color: #0f172a;">
+          <span>Calculated Price:</span>
+          <span style="color: #ff5e14; font-size: 1.3rem; font-family: 'Outfit', sans-serif;" id="custRawCalculatedPrice">₹0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="customer-addon-modal-footer" style="padding: 16px 20px;">
+      <div style="display: flex; gap: 10px; width: 100%;">
+        <button type="button" class="btn-skip-addons" id="btnCancelCustRawModal" style="flex: 1;">Cancel</button>
+        <button type="button" class="btn-apply-cust-addons" id="btnConfirmCustRawWeight" style="flex: 2;">
+          <i class="fas fa-plus-circle me-1"></i> Add to Tray
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -3794,6 +4053,14 @@ function refreshTable() {
             barBadge = `<span class="badge" style="background: linear-gradient(135deg, #1e293b, #334155); color: #f8fafc; font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; font-weight: 600; margin-left: 6px; display: inline-flex; align-items: center; gap: 4px;"><i class="fas fa-wine-glass-alt text-warning"></i> ${escapeHtml(item.bar_variation_name || (item.bar_variation_ml + ' ml'))}</span>`;
         }
 
+        let rawBadge = '';
+        if (item.is_raw_dish) {
+            let weightStr = `${item.weight_kg ? item.weight_kg + ' Kg ' : ''}${item.weight_gram ? item.weight_gram + ' g' : ''}`.trim();
+            if (!weightStr) weightStr = (item.weight_in_kg || 0) + ' Kg';
+            let perKg = parseFloat(item.per_kg_price || item.price);
+            rawBadge = `<div class="mt-1"><span class="badge" style="background:#fef3c7; color:#92400e; font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;"><i class="fas fa-balance-scale me-1"></i>${weightStr}</span></div>`;
+        }
+
         let taxCell = '';
         if (details.vatRate > 0) {
             taxCell = `<td style="color:#0284c7;font-weight:600;">₹${details.vatAmount.toFixed(2)} <small style="font-size:0.72rem;">(VAT ${details.vatRate}%)</small></td>`;
@@ -3808,6 +4075,7 @@ function refreshTable() {
                 <td>
                     <span class="tray-item-title">${escapeHtml(item.name)}</span>
                     ${barBadge}
+                    ${rawBadge}
                     ${addonsHtml}
                 </td>
                 <td style="text-align:center;">
@@ -3964,11 +4232,124 @@ $(document).on('click', '.addStandaloneAddonBtn, .increaseStandaloneAddonQty', f
     refreshTable();
 });
 
+/* Customer Raw Dish Weight Entry Modal Logic */
+let currentCustRawDish = null;
+
+function openCustRawModal(dish) {
+    currentCustRawDish = dish;
+    $('#custRawDishTitle').text(dish.name);
+    let perKg = parseFloat(dish.price) || 0;
+    $('#custRawRateText').text('Rate: ₹' + perKg.toFixed(2) + ' / Kg');
+    $('#custRawPerKgDisplay').text('₹' + perKg.toFixed(2) + ' / Kg');
+
+    $('#custRawKgInput').val(1);
+    $('#custRawGramInput').val(0);
+    recalculateCustRawModal();
+    $('#customerRawWeightModal').css('display', 'flex').hide().fadeIn(180);
+}
+
+function recalculateCustRawModal() {
+    if (!currentCustRawDish) return;
+    let kg = parseInt($('#custRawKgInput').val()) || 0;
+    let gram = parseInt($('#custRawGramInput').val()) || 0;
+    if (kg < 0) { kg = 0; $('#custRawKgInput').val(0); }
+    if (gram < 0) { gram = 0; $('#custRawGramInput').val(0); }
+
+    let totalKg = kg + (gram / 1000);
+    let perKg = parseFloat(currentCustRawDish.price) || 0;
+    let calculated = Math.round(totalKg * perKg * 100) / 100;
+
+    let weightText = `${kg > 0 ? kg + ' Kg ' : ''}${gram > 0 ? gram + ' g' : ''}`.trim();
+    if (!weightText) weightText = '0 g';
+    $('#custRawTotalWeightDisplay').text(`${weightText} (${totalKg.toFixed(3)} Kg)`);
+    $('#custRawCalculatedPrice').text('₹' + calculated.toFixed(2));
+}
+
+$(document).on('input change', '#custRawKgInput, #custRawGramInput', function() {
+    recalculateCustRawModal();
+});
+
+$(document).on('click', '.btn-cust-quick-raw', function(e) {
+    e.preventDefault();
+    let addKg = parseInt($(this).data('kg')) || 0;
+    let addG = parseInt($(this).data('g')) || 0;
+    let curKg = parseInt($('#custRawKgInput').val()) || 0;
+    let curG = parseInt($('#custRawGramInput').val()) || 0;
+
+    let newG = curG + addG;
+    let carryKg = Math.floor(newG / 1000);
+    newG = newG % 1000;
+    let newKg = curKg + addKg + carryKg;
+
+    $('#custRawKgInput').val(newKg);
+    $('#custRawGramInput').val(newG);
+    recalculateCustRawModal();
+});
+
+$(document).on('click', '.btn-cust-quick-raw-reset', function(e) {
+    e.preventDefault();
+    $('#custRawKgInput').val(0);
+    $('#custRawGramInput').val(0);
+    recalculateCustRawModal();
+});
+
+$(document).on('click', '#btnCloseCustRawModal, #btnCancelCustRawModal', function(e) {
+    e.preventDefault();
+    $('#customerRawWeightModal').fadeOut(120);
+    currentCustRawDish = null;
+});
+
+$(document).on('click', '#customerRawWeightModal', function(e) {
+    if (e.target === this) {
+        $('#customerRawWeightModal').fadeOut(120);
+        currentCustRawDish = null;
+    }
+});
+
+$(document).on('click', '#btnConfirmCustRawWeight', function(e) {
+    e.preventDefault();
+    if (!currentCustRawDish) return;
+    let kg = parseInt($('#custRawKgInput').val()) || 0;
+    let gram = parseInt($('#custRawGramInput').val()) || 0;
+    let totalKg = kg + (gram / 1000);
+
+    if (totalKg <= 0) {
+        alert('Please enter a weight greater than 0.');
+        return;
+    }
+
+    let perKg = parseFloat(currentCustRawDish.price) || 0;
+    let calculatedPrice = Math.round(totalKg * perKg * 100) / 100;
+
+    cart.push({
+        id: currentCustRawDish.id,
+        name: currentCustRawDish.name,
+        price: calculatedPrice,
+        base_price: calculatedPrice,
+        qty: 1,
+        is_raw_dish: true,
+        weight_in_kg: totalKg,
+        weight_kg: kg,
+        weight_gram: gram,
+        per_kg_price: perKg,
+        discount: currentCustRawDish.discount || 0,
+        food_type: currentCustRawDish.foodType || 'Veg',
+        available_addons: currentCustRawDish.addons || [],
+        addons: []
+    });
+
+    $('#customerRawWeightModal').fadeOut(120);
+    showTempToast(`Added ${currentCustRawDish.name} (${totalKg.toFixed(3)} Kg) to tray!`, true);
+    currentCustRawDish = null;
+    refreshTable();
+});
+
 /* Add to cart from dish card */
 $(document).on('click', '.addItemBtn', function(e) {
     e.preventDefault();
     e.stopPropagation();
     let itemId       = $(this).data('id');
+    let isRaw        = parseInt($(this).data('is-raw')) === 1;
     let rawAddons    = $(this).data('addons');
     let addons       = (typeof rawAddons === 'string') ? JSON.parse(rawAddons || '[]') : (rawAddons || []);
     let basePrice    = parseFloat($(this).data('price'));
@@ -3976,6 +4357,19 @@ $(document).on('click', '.addItemBtn', function(e) {
     let discount     = parseFloat($(this).data('discount')) || 0;
     let name         = $(this).data('name');
     let foodType     = $(this).data('food-type') || 'Veg';
+
+    if (isRaw) {
+        openCustRawModal({
+            id: itemId,
+            name: name,
+            price: basePrice,
+            discountedPrice: discPrice,
+            discount: discount,
+            foodType: foodType,
+            addons: addons
+        });
+        return;
+    }
 
     let existing = cart.find(i => String(i.id) === String(itemId) && (!i.addons || i.addons.length === 0));
     if (existing) {
@@ -4670,6 +5064,17 @@ $(document).on('click', '#placeOrderBtn', function() {
         return;
     }
 
+    if (currentQrOrderType === 'DELIVERY') {
+        let addr = $('#qr_address_input').val().trim();
+        let details = $('#qr_address_details').val().trim();
+        if (!addr && !details) {
+            alert('Please enter your delivery address or pinpoint it on the map.');
+            $('html, body').animate({ scrollTop: $('#qrDeliverySection').offset().top - 100 }, 400);
+            $('#qr_address_input').focus();
+            return;
+        }
+    }
+
     let orderItems = cart.map(item => ({
         id: item.id,
         name: item.name,
@@ -4681,18 +5086,33 @@ $(document).on('click', '#placeOrderBtn', function() {
         bar_variation_id: item.bar_variation_id || null,
         bar_variation_name: item.bar_variation_name || null,
         bar_variation_ml: item.bar_variation_ml || null,
-        vat_rate: item.vat_rate || 0
+        vat_rate: item.vat_rate || 0,
+        is_raw_dish: item.is_raw_dish ? 1 : 0,
+        weight_in_kg: item.weight_in_kg || null,
+        weight_gram: item.weight_gram || null,
+        per_kg_price: item.per_kg_price || null
     }));
 
     let $btn = $(this);
     $btn.html(isAddOrder ? '<i class="fas fa-spinner fa-spin"></i> Saving &amp; Ordering...' : '<i class="fas fa-spinner fa-spin"></i> Processing Order...').prop('disabled', true);
 
     let submitUrl = isAddOrder ? "{{ route('temp.order.add_items') }}" : "{{ route('temp.order.store') }}";
+    let finalDeliveryAddress = '';
+    if (currentQrOrderType === 'DELIVERY') {
+        let part1 = $('#qr_address_details').val().trim();
+        let part2 = $('#qr_address_input').val().trim();
+        finalDeliveryAddress = [part1, part2].filter(Boolean).join(', ');
+    }
+
     let postData = {
         _token:          "{{ csrf_token() }}",
         customer_name:   name,
         customer_phone:  phone,
-        table_id:        $('#table_id').val(),
+        table_id:        currentQrOrderType === 'DELIVERY' ? '' : $('#table_id').val(),
+        order_type:      currentQrOrderType,
+        delivery_address: finalDeliveryAddress,
+        delivery_latitude: $('#qr_delivery_lat').val() || null,
+        delivery_longitude: $('#qr_delivery_lng').val() || null,
         restaurant_id:   $('#restaurant_id').val(),
         order_items:     orderItems
     };
@@ -4796,6 +5216,353 @@ $(document).ready(function() {
     updateEmptyState();
     applyFilters();
 });
+
+/* =========================================================
+ * QR Order Mode: DINE IN vs HOME DELIVERY + GOOGLE MAPS
+ * ========================================================= */
+let currentQrOrderType = 'DINE_IN';
+let qrGoogleMap = null;
+let qrMarker = null;
+let qrGeocoder = null;
+let qrAutocomplete = null;
+let isGoogleMapsLoaded = false;
+
+function selectQrOrderType(type) {
+    currentQrOrderType = type;
+    if (type === 'DELIVERY') {
+        $('#qrOptDelivery').css({
+            'border-color': 'var(--primary)',
+            'background': 'rgba(255, 94, 20, 0.06)'
+        }).addClass('active');
+        $('#qrDeliveryIconWrap').css('background', 'var(--gradient-primary)');
+        $('#qrOptDelivery .qr-type-check').removeClass('text-muted').addClass('text-primary').css('opacity', '1');
+
+        $('#qrOptDineIn').css({
+            'border-color': 'var(--border)',
+            'background': '#ffffff'
+        }).removeClass('active');
+        $('#qrOptDineIn .qr-type-check').removeClass('text-primary').addClass('text-muted').css('opacity', '0.3');
+
+        $('#orderTypeBadgeText').text('Home Delivery');
+        $('#qrDeliverySection').slideDown(220, function() {
+            initQrDeliveryMap();
+        });
+    } else {
+        $('#qrOptDineIn').css({
+            'border-color': 'var(--primary)',
+            'background': 'rgba(255, 94, 20, 0.06)'
+        }).addClass('active');
+        $('#qrOptDineIn .qr-type-check').removeClass('text-muted').addClass('text-primary').css('opacity', '1');
+
+        $('#qrOptDelivery').css({
+            'border-color': 'var(--border)',
+            'background': '#ffffff'
+        }).removeClass('active');
+        $('#qrDeliveryIconWrap').css('background', '#64748b');
+        $('#qrOptDelivery .qr-type-check').removeClass('text-primary').addClass('text-muted').css('opacity', '0.3');
+
+        $('#orderTypeBadgeText').text('Dine In Table');
+        $('#qrDeliverySection').slideUp(200);
+    }
+}
+
+function initQrDeliveryMap() {
+    if (!window.google || !window.google.maps) {
+        loadGoogleMapsScript(function() {
+            setupQrGoogleMap();
+        });
+    } else {
+        setupQrGoogleMap();
+    }
+}
+
+function loadGoogleMapsScript(callback) {
+    if (isGoogleMapsLoaded || window.googleMapsScriptLoading) {
+        if (callback) {
+            let checkTimer = setInterval(function() {
+                if (window.google && window.google.maps) {
+                    clearInterval(checkTimer);
+                    callback();
+                }
+            }, 100);
+        }
+        return;
+    }
+    window.googleMapsScriptLoading = true;
+    let script = document.createElement('script');
+    script.src = "https://maps.googleapis.com/maps/api/js?key=AIzaSyBZjbObdj2LqX-_hIE6Y6NJB5e5CBD-e8w&libraries=places";
+    script.async = true;
+    script.defer = true;
+    script.onload = function() {
+        isGoogleMapsLoaded = true;
+        window.googleMapsScriptLoading = false;
+        if (callback) callback();
+    };
+    script.onerror = function() {
+        window.googleMapsScriptLoading = false;
+        console.warn("Google Maps script failed to load. Initializing Leaflet map fallback.");
+        setupQrLeafletMap();
+    };
+    document.head.appendChild(script);
+}
+
+function setupQrGoogleMap() {
+    let mapEl = document.getElementById('qrDeliveryMap');
+    if (!mapEl) return;
+
+    let defaultLat = parseFloat("{{ $restaurant_details->latitude ?? 22.5726 }}") || 22.5726;
+    let defaultLng = parseFloat("{{ $restaurant_details->longitude ?? 88.3639 }}") || 88.3639;
+
+    let initialPos = { lat: defaultLat, lng: defaultLng };
+
+    if (!qrGoogleMap) {
+        qrGeocoder = new google.maps.Geocoder();
+        qrGoogleMap = new google.maps.Map(mapEl, {
+            center: initialPos,
+            zoom: 16,
+            mapTypeControl: false,
+            streetViewControl: false,
+            fullscreenControl: true
+        });
+
+        qrMarker = new google.maps.Marker({
+            position: initialPos,
+            map: qrGoogleMap,
+            draggable: true,
+            title: "Your Delivery Location",
+            animation: google.maps.Animation.DROP
+        });
+
+        // Set initial coordinates
+        updateQrCoordinates(defaultLat, defaultLng, true);
+
+        // Marker drag end event: automatically update address via reverse geocode
+        qrMarker.addListener('dragend', function(e) {
+            let lat = e.latLng.lat();
+            let lng = e.latLng.lng();
+            updateQrCoordinates(lat, lng, true);
+        });
+
+        // Map click event: reposition marker and update address
+        qrGoogleMap.addListener('click', function(e) {
+            let lat = e.latLng.lat();
+            let lng = e.latLng.lng();
+            qrMarker.setPosition(e.latLng);
+            updateQrCoordinates(lat, lng, true);
+        });
+
+        // Places autocomplete on address input
+        let inputEl = document.getElementById('qr_address_input');
+        if (inputEl) {
+            qrAutocomplete = new google.maps.places.Autocomplete(inputEl);
+            qrAutocomplete.bindTo('bounds', qrGoogleMap);
+            qrAutocomplete.addListener('place_changed', function() {
+                let place = qrAutocomplete.getPlace();
+                if (place && place.geometry && place.geometry.location) {
+                    qrGoogleMap.setCenter(place.geometry.location);
+                    qrGoogleMap.setZoom(17);
+                    qrMarker.setPosition(place.geometry.location);
+                    updateQrCoordinates(place.geometry.location.lat(), place.geometry.location.lng(), false);
+                } else {
+                    geocodeQrAddress();
+                }
+            });
+        }
+    } else {
+        google.maps.event.trigger(qrGoogleMap, 'resize');
+        if (qrMarker) {
+            qrGoogleMap.setCenter(qrMarker.getPosition());
+        }
+    }
+}
+
+function geocodeQrAddress(query) {
+    query = (query || $('#qr_address_input').val() || '').trim();
+    if (!query || query.length < 2) return;
+
+    let $btn = $('#btnSearchQrAddress');
+    let orig = $btn.html();
+    $btn.html('<i class="fas fa-spinner fa-spin"></i>').prop('disabled', true);
+
+    function applyQrLocation(lat, lng, formattedAddr) {
+        let nLat = parseFloat(lat);
+        let nLng = parseFloat(lng);
+
+        if (qrGoogleMap && qrMarker) {
+            let latLng = new google.maps.LatLng(nLat, nLng);
+            qrGoogleMap.setCenter(latLng);
+            qrGoogleMap.setZoom(17);
+            qrMarker.setPosition(latLng);
+        } else if (qrLeafletMap && qrLeafletMarker) {
+            qrLeafletMap.setView([nLat, nLng], 17);
+            qrLeafletMarker.setLatLng([nLat, nLng]);
+        }
+
+        $('#qr_delivery_lat').val(nLat.toFixed(6));
+        $('#qr_delivery_lng').val(nLng.toFixed(6));
+        if (formattedAddr) {
+            $('#qr_address_input').val(formattedAddr);
+        }
+        $btn.html(orig).prop('disabled', false);
+    }
+
+    if (qrGeocoder && window.google) {
+        qrGeocoder.geocode({ address: query }, function(results, status) {
+            if (status === 'OK' && results[0] && results[0].geometry) {
+                let loc = results[0].geometry.location;
+                applyQrLocation(loc.lat(), loc.lng(), results[0].formatted_address);
+            } else {
+                $.getJSON('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(query), function(data) {
+                    if (data && data.length > 0) {
+                        applyQrLocation(data[0].lat, data[0].lon, data[0].display_name);
+                    } else {
+                        $btn.html(orig).prop('disabled', false);
+                        alert('Location not found. Please try entering a different landmark or area, or drag the map pin.');
+                    }
+                }).fail(function() {
+                    $btn.html(orig).prop('disabled', false);
+                    alert('Location search failed. Please drag the pin on the map.');
+                });
+            }
+        });
+    } else {
+        $.getJSON('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(query), function(data) {
+            if (data && data.length > 0) {
+                applyQrLocation(data[0].lat, data[0].lon, data[0].display_name);
+            } else {
+                $btn.html(orig).prop('disabled', false);
+                alert('Location not found. Please try entering a different landmark or area, or drag the map pin.');
+            }
+        }).fail(function() {
+            $btn.html(orig).prop('disabled', false);
+            alert('Location search failed. Please drag the pin on the map.');
+        });
+    }
+}
+
+// Enter key on address input
+$(document).on('keydown', '#qr_address_input', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        geocodeQrAddress();
+    }
+});
+
+// Search button click
+$(document).on('click', '#btnSearchQrAddress', function(e) {
+    e.preventDefault();
+    geocodeQrAddress();
+});
+
+// Change event fallback
+$(document).on('change', '#qr_address_input', function() {
+    if (!$('#qr_delivery_lat').val() || !$('#qr_delivery_lng').val()) {
+        geocodeQrAddress();
+    }
+});
+
+function updateQrCoordinates(lat, lng, shouldReverseGeocode) {
+    $('#qr_delivery_lat').val(parseFloat(lat).toFixed(6));
+    $('#qr_delivery_lng').val(parseFloat(lng).toFixed(6));
+
+    if (shouldReverseGeocode) {
+        if (qrGeocoder) {
+            qrGeocoder.geocode({ location: { lat: lat, lng: lng } }, function(results, status) {
+                if (status === 'OK' && results[0]) {
+                    $('#qr_address_input').val(results[0].formatted_address);
+                }
+            });
+        } else {
+            // Leaflet Nominatim reverse geocode fallback
+            $.getJSON('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng, function(data) {
+                if (data && data.display_name && !$('#qr_address_input').is(':focus')) {
+                    $('#qr_address_input').val(data.display_name);
+                }
+            });
+        }
+    }
+}
+
+// Locate Me button handler
+$(document).on('click', '#btnDetectQrLocation', function(e) {
+    e.preventDefault();
+    if (!navigator.geolocation) {
+        alert('Geolocation is not supported by your browser.');
+        return;
+    }
+    let $b = $(this);
+    let origText = $b.html();
+    $b.html('<i class="fas fa-spinner fa-spin me-1"></i> Locating...').prop('disabled', true);
+
+    navigator.geolocation.getCurrentPosition(function(pos) {
+        let lat = pos.coords.latitude;
+        let lng = pos.coords.longitude;
+        if (qrGoogleMap && qrMarker) {
+            let latLng = new google.maps.LatLng(lat, lng);
+            qrGoogleMap.setCenter(latLng);
+            qrGoogleMap.setZoom(17);
+            qrMarker.setPosition(latLng);
+            updateQrCoordinates(lat, lng, true);
+        } else if (qrLeafletMap && qrLeafletMarker) {
+            qrLeafletMap.setView([lat, lng], 17);
+            qrLeafletMarker.setLatLng([lat, lng]);
+            updateQrCoordinates(lat, lng, true);
+        }
+        $b.html(origText).prop('disabled', false);
+    }, function(err) {
+        $b.html(origText).prop('disabled', false);
+        alert('Could not retrieve your GPS location: ' + err.message);
+    }, {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+    });
+});
+</script>
+<!-- Leaflet Map JS Fallback -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+let qrLeafletMap = null;
+let qrLeafletMarker = null;
+
+function setupQrLeafletMap() {
+    let mapEl = document.getElementById('qrDeliveryMap');
+    if (!mapEl) return;
+
+    let defaultLat = parseFloat("{{ $restaurant_details->latitude ?? 22.5726 }}") || 22.5726;
+    let defaultLng = parseFloat("{{ $restaurant_details->longitude ?? 88.3639 }}") || 88.3639;
+
+    let pinIcon = L.divIcon({
+        className: 'custom-map-pin',
+        html: '<div style="color: #ef4444; font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));"><i class="fas fa-map-marker-alt"></i></div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 28],
+        popupAnchor: [0, -28]
+    });
+
+    if (!qrLeafletMap) {
+        qrLeafletMap = L.map('qrDeliveryMap').setView([defaultLat, defaultLng], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(qrLeafletMap);
+
+        qrLeafletMarker = L.marker([defaultLat, defaultLng], { draggable: true, icon: pinIcon }).addTo(qrLeafletMap);
+
+        qrLeafletMarker.on('dragend', function() {
+            let pos = qrLeafletMarker.getLatLng();
+            updateQrCoordinates(pos.lat, pos.lng, true);
+        });
+
+        qrLeafletMap.on('click', function(e) {
+            qrLeafletMarker.setLatLng(e.latlng);
+            updateQrCoordinates(e.latlng.lat, e.latlng.lng, true);
+        });
+    } else {
+        setTimeout(function() { qrLeafletMap.invalidateSize(); }, 120);
+    }
+}
 </script>
 </body>
 </html>

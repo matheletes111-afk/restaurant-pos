@@ -154,4 +154,28 @@ class BarLandingPageTest extends TestCase
         $response->assertSee('Restaurant Login', false);
         $response->assertSee('© 2026 Bill & Bite. All rights reserved.', false);
     }
+
+    public function test_homepage_and_bar_landing_show_hrm_delivery_and_weight_wise_sections()
+    {
+        foreach (['/', '/bar'] as $url) {
+            $response = $this->get($url);
+            $response->assertStatus(200);
+
+            // 1. HRM Salary & Attendance section
+            $response->assertSeeText('Worried About Salary & Attendance Management?');
+            $response->assertSeeText('No Need to Panic!');
+            $response->assertSeeText('Location-Wise GPS Attendance');
+            $response->assertSeeText('Automated Payroll & Payslips');
+
+            // 2. Dine-In, Takeaway & Home Delivery with Google Maps section
+            $response->assertSeeText('Dine-In Table Service');
+            $response->assertSeeText('Express Takeaway / Parcel');
+            $response->assertSeeText('Home Delivery with Google Maps');
+            $response->assertSeeText('Google Maps Address Search');
+
+            // 3. Weight-Wise Food Ordering section
+            $response->assertSeeText('Weight-Wise Food Ordering');
+            $response->assertSeeText('Flexible Kilogram & Gram Selection');
+        }
+    }
 }

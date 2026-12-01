@@ -17,6 +17,9 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="{{ asset('admin_template/css/order-terminal.css') }}?v={{ time() }}">
 
+  <!-- Leaflet Map CSS for Delivery Location Picking -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
   <style>
     :root {
       --rp-primary: #ff5e14;
@@ -630,7 +633,27 @@
       min-width: 0;
       width: 100%;
       box-sizing: border-box;
-      overflow: hidden;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    .bill-checkout-panel::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .bill-checkout-panel::-webkit-scrollbar-track {
+      background: #f8fafc;
+      border-radius: 4px;
+    }
+
+    .bill-checkout-panel::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+
+    .bill-checkout-panel::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
     }
 
     .checkout-header {
@@ -641,6 +664,9 @@
       align-items: center;
       justify-content: space-between;
       flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
 
     .checkout-title {
@@ -708,8 +734,19 @@
 
     .dining-type-selector {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 6px;
+    }
+
+    .pac-container {
+      z-index: 99999999 !important;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    .custom-map-pin {
+      background: transparent !important;
+      border: none !important;
     }
 
     .dining-btn {
@@ -1424,6 +1461,11 @@
       padding: 10px 14px;
       background: #ffffff;
       flex-shrink: 0;
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      border-top: 1.5px solid var(--rp-border);
+      box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
     }
 
     .print-toggle-wrap {
@@ -1481,25 +1523,43 @@
       position: fixed;
       top: 0;
       left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(15, 23, 42, 0.7);
-      backdrop-filter: blur(4px);
-      z-index: 1050;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 100000;
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      overflow-y: auto;
+      box-sizing: border-box;
+    }
+
+    /* Force center-aligned flex layout even if jQuery sets display: block */
+    .modal-backdrop-custom[style*="display: block"],
+    .modal-backdrop-custom[style*="display:block"] {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
     }
 
     .modal-box-custom {
       background: #ffffff;
       width: 100%;
       max-width: 460px;
+      margin: auto !important;
       border-radius: var(--rp-radius-lg);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
       overflow: hidden;
       animation: modalSlideIn 0.25s ease-out;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
     }
 
     @keyframes modalSlideIn {
@@ -1740,8 +1800,16 @@
       }
       .modal-box-custom {
         max-width: 95% !important;
-        margin: 10px auto;
-        border-radius: 12px;
+        width: 95% !important;
+        margin: auto !important;
+        border-radius: 14px !important;
+      }
+      .raw-weight-input-box {
+        font-size: 1.15rem !important;
+      }
+      .raw-weight-stepper-btn {
+        font-size: 0.74rem !important;
+        padding: 4px 7px !important;
       }
     }
   </style>
@@ -1868,14 +1936,16 @@
                 $dishDiscount = floatval($dish->discount_percentage ?? $dish->discount ?? 0);
                 $dishFinalPrice = $dishDiscount > 0 ? ($dishPrice - ($dishPrice * $dishDiscount / 100)) : $dishPrice;
                 $dishAddons = ($dish->addons && $dish->addons->count() > 0) ? $dish->addons->where('status', '!=', 'D')->where('status', '!=', 'I')->values() : collect([]);
+                $isRawDish = !empty($dish->is_raw_dish);
               @endphp
-              <div class="dish-card" 
+              <div class="dish-card {{ $isRawDish ? 'raw-dish-card' : '' }}" 
                    data-id="{{ $dish->id }}"
                    data-name="{{ $dish->name }}"
                    data-price="{{ $dishPrice }}"
                    data-category-id="{{ $category->id }}"
                    data-food-type="{{ $dishFoodType }}"
                    data-discount="{{ $dishDiscount }}"
+                   data-is-raw="{{ $isRawDish ? '1' : '0' }}"
                    data-addons='@json($dishAddons)'
                    data-search-terms="{{ strtolower($dish->name . ' ' . $category->name . ' ' . ($dish->code ?? '')) }}">
                 
@@ -1883,6 +1953,11 @@
                   <div class="dish-top-meta">
                     <span class="food-symbol {{ $dishFoodType === 'non-veg' || $dishFoodType === 'nonveg' ? 'nonveg' : 'veg' }}"></span>
                     <div class="d-flex align-items-center gap-1">
+                      @if($isRawDish)
+                      <span class="badge ms-1" style="background: #fef3c7; color: #92400e; font-size: 0.65rem; font-weight: 800; border-radius: 6px; border: 1px solid #fde68a;" title="Raw Dish sold by weight (Kg/Grams)">
+                        <i class="fa-solid fa-weight-scale me-1"></i>/Kg
+                      </span>
+                      @endif
                       @if($dishAddons->count() > 0)
                       <span class="dish-addon-pill" title="{{ $dishAddons->count() }} Addon(s) Available">
                         <i class="fa-solid fa-puzzle-piece"></i> {{ $dishAddons->count() }} Addon{{ $dishAddons->count() > 1 ? 's' : '' }}
@@ -1908,9 +1983,12 @@
                     @else
                       ₹{{ number_format($dishPrice, 2) }}
                     @endif
+                    @if($isRawDish)
+                      <small class="text-muted fw-bold" style="font-size: 0.72rem;">/Kg</small>
+                    @endif
                   </div>
                   <div class="dish-add-btn">
-                    <i class="fa-solid fa-plus"></i>
+                    <i class="fa-solid {{ $isRawDish ? 'fa-scale-balanced' : 'fa-plus' }}"></i>
                   </div>
                 </div>
               </div>
@@ -2092,10 +2170,13 @@
 
           <div class="dining-type-selector">
             <button type="button" class="dining-btn active" data-type="takeaway" id="btnTakeaway">
-              <i class="fa-solid fa-bag-shopping"></i> Takeaway / Express
+              <i class="fa-solid fa-bag-shopping"></i> Takeaway
+            </button>
+            <button type="button" class="dining-btn" data-type="delivery" id="btnDelivery">
+              <i class="fa-solid fa-motorcycle"></i> Delivery
             </button>
             <button type="button" class="dining-btn" data-type="dine_in" id="btnDineIn">
-              <i class="fa-solid fa-chair"></i> Dine-In Table
+              <i class="fa-solid fa-chair"></i> Dine-In
             </button>
           </div>
 
@@ -2106,6 +2187,36 @@
                 <option value="{{ $t->id }}">Table {{ $t->name }} ({{ $t->seating_capacity ?? '4' }} seats)</option>
               @endforeach
             </select>
+          </div>
+
+          <div id="rapidDeliveryWrap" style="display: none; margin-top: 8px; background: #fff; border: 1.5px solid var(--rp-border); border-radius: 10px; padding: 10px;">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <span class="small fw-bold text-dark"><i class="fa-solid fa-motorcycle text-success me-1"></i> Delivery Location</span>
+              <button type="button" class="btn btn-xs btn-outline-primary" id="btnDetectRapidGps" style="border-radius: 999px; font-size: 0.7rem; padding: 2px 8px;">
+                <i class="fa-solid fa-crosshairs me-1"></i> Current GPS
+              </button>
+            </div>
+            <div class="mb-2">
+              <div class="input-group input-group-sm">
+                <input type="text" id="rapidDeliveryAddress" class="c-input form-control" placeholder="Enter address, locality or landmark..." style="font-size: 0.82rem; height: 34px;" autocomplete="off">
+                <button type="button" class="btn btn-secondary px-2" id="btnSearchRapidAddress" title="Locate address on map">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+              </div>
+              <small class="text-muted d-block mt-1" style="font-size: 0.70rem;">
+                <i class="fa-solid fa-circle-info text-primary me-1"></i> Type address &amp; press Enter or <i class="fa-solid fa-magnifying-glass"></i> to locate. You can also drag the red pin.
+              </small>
+            </div>
+            <!-- Map Container -->
+            <div id="rapidDeliveryMap" style="height: 165px; width: 100%; border-radius: 8px; border: 1.5px solid var(--rp-border); margin-bottom: 6px; background: #e2e8f0; position: relative;"></div>
+            <div class="row g-1">
+              <div class="col-6">
+                <input type="text" id="rapid_delivery_lat" class="c-input font-monospace bg-light" readonly placeholder="Latitude" style="font-size: 0.72rem; height: 28px;">
+              </div>
+              <div class="col-6">
+                <input type="text" id="rapid_delivery_lng" class="c-input font-monospace bg-light" readonly placeholder="Longitude" style="font-size: 0.72rem; height: 28px;">
+              </div>
+            </div>
           </div>
         </div>
 
@@ -2130,9 +2241,30 @@
             <span class="fw-bold" id="lblItemDiscounts">-₹0.00</span>
           </div>
 
+          <!-- Overall Order Discount Input -->
+          <div class="order-discount-deck my-2 p-2 rounded" style="background: #f8fafc; border: 1px dashed #cbd5e1;">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <span class="small fw-bold text-dark"><i class="fa-solid fa-tags text-primary me-1"></i> Order Discount:</span>
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-sm btn-outline-primary active btn-rapid-disc-type py-0 px-2" data-type="FIXED" id="btnRapidDiscFixed" style="font-size: 0.72rem; height: 22px;">₹ Fixed</button>
+                <button type="button" class="btn btn-sm btn-outline-primary btn-rapid-disc-type py-0 px-2" data-type="PERCENT" id="btnRapidDiscPercent" style="font-size: 0.72rem; height: 22px;">% Percent</button>
+              </div>
+            </div>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white px-2 py-0" id="lblRapidDiscSymbol" style="font-size: 0.75rem; font-weight: 700;">₹</span>
+              <input type="number" step="any" min="0" class="form-control form-control-sm py-0" id="txtOrderDiscount" placeholder="0" value="0" style="font-weight: 600; font-size: 0.85rem; height: 28px;">
+              <input type="hidden" id="selOrderDiscountType" value="FIXED">
+            </div>
+          </div>
+
+          <div class="summary-row" id="rowOrderDiscount" style="display: none; color: #dc2626;">
+            <span id="lblOrderDiscountTitle">Order Discount:</span>
+            <span class="fw-bold" id="lblOrderDiscountAmount">-₹0.00</span>
+          </div>
+
           @if($isGstEnabled)
             <div class="summary-row" id="rowFoodTaxable">
-              <span>Taxable Subtotal (Food):</span>
+              <span>Taxable Amount (Food):</span>
               <span id="lblTaxable">₹0.00</span>
             </div>
             <div class="summary-row" id="rowGst">
@@ -2396,6 +2528,86 @@
   </div>
 </div>
 
+<!-- ===================================================
+     MODAL: RAW DISH WEIGHT ENTRY (KG & GRAMS)
+     =================================================== -->
+<div class="modal-backdrop-custom" id="rapidRawWeightModal" style="display: none; z-index: 100000;">
+  <div class="modal-box-custom" style="width: 95%; max-width: 460px; margin: auto !important; border-radius: 18px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.35);">
+    <div class="modal-header-custom" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 16px 20px;">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge" style="background:#fef3c7; color:#92400e; font-weight: 800; font-size: 0.72rem; padding: 2px 7px; border-radius: 6px;">
+            <i class="fa-solid fa-weight-scale me-1"></i> Raw Dish (By Weight)
+          </span>
+          <span class="food-symbol-micro veg" id="rawModalFoodSymbol"></span>
+        </div>
+        <h5 class="m-0 text-white fw-bold" id="rawModalDishTitle" style="font-size: 1.15rem;">Dish Name</h5>
+        <small class="text-white-50" id="rawModalRateText" style="font-size: 0.82rem;">Rate: ₹0.00 / Kg</small>
+      </div>
+      <button type="button" class="btn-close btn-close-white" id="btnCloseRawModal"></button>
+    </div>
+
+    <div class="p-3 p-sm-4" style="background: #ffffff; overflow-y: auto;">
+      <div class="mb-3 text-center">
+        <label class="form-label text-muted fw-bold small text-uppercase mb-2" style="letter-spacing: 0.05em;">Enter Item Weight:</label>
+        
+        <div class="row g-2 align-items-center justify-content-center">
+          <div class="col-5">
+            <div class="input-group shadow-sm" style="border-radius: 12px; overflow: hidden; border: 1.5px solid #cbd5e1;">
+              <input type="number" id="rawModalKgInput" min="0" step="1" value="0" class="form-control text-center fw-bold border-0 px-1 py-2 raw-weight-input-box" style="font-size: 1.3rem; font-family: 'Outfit', sans-serif;">
+              <span class="input-group-text fw-bold bg-light border-0 px-2 text-dark" style="font-size: 0.88rem;">Kg</span>
+            </div>
+            <div class="text-center mt-1"><small class="text-muted fw-semibold" style="font-size: 0.72rem;">Kilograms</small></div>
+          </div>
+          <div class="col-2 text-center fw-bold text-muted" style="font-size: 1.3rem;">+</div>
+          <div class="col-5">
+            <div class="input-group shadow-sm" style="border-radius: 12px; overflow: hidden; border: 1.5px solid #cbd5e1;">
+              <input type="number" id="rawModalGramInput" min="0" max="999" step="50" value="0" class="form-control text-center fw-bold border-0 px-1 py-2 raw-weight-input-box" style="font-size: 1.3rem; font-family: 'Outfit', sans-serif;">
+              <span class="input-group-text fw-bold bg-light border-0 px-2 text-dark" style="font-size: 0.88rem;">Grams</span>
+            </div>
+            <div class="text-center mt-1"><small class="text-muted fw-semibold" style="font-size: 0.72rem;">Grams (0-999)</small></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Weight Stepper Buttons -->
+      <div class="d-flex flex-wrap gap-1.5 justify-content-center mb-3">
+        <button type="button" class="btn btn-sm btn-outline-secondary btn-quick-raw-add raw-weight-stepper-btn px-2.5 py-1 fw-semibold" data-kg="0" data-g="100" style="font-size: 0.8rem; border-radius: 8px;">+100g</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary btn-quick-raw-add raw-weight-stepper-btn px-2.5 py-1 fw-semibold" data-kg="0" data-g="250" style="font-size: 0.8rem; border-radius: 8px;">+250g</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary btn-quick-raw-add raw-weight-stepper-btn px-2.5 py-1 fw-semibold" data-kg="0" data-g="500" style="font-size: 0.8rem; border-radius: 8px;">+500g</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary btn-quick-raw-add raw-weight-stepper-btn px-2.5 py-1 fw-semibold" data-kg="1" data-g="0" style="font-size: 0.8rem; border-radius: 8px;">+1 Kg</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary btn-quick-raw-add raw-weight-stepper-btn px-2.5 py-1 fw-semibold" data-kg="2" data-g="0" style="font-size: 0.8rem; border-radius: 8px;">+2 Kg</button>
+        <button type="button" class="btn btn-sm btn-outline-danger btn-quick-raw-reset raw-weight-stepper-btn px-2.5 py-1 fw-semibold" style="font-size: 0.8rem; border-radius: 8px;" title="Reset Weight"><i class="fa-solid fa-rotate-left me-1"></i>Reset</button>
+      </div>
+
+      <!-- Live Calculation Display Card -->
+      <div class="p-3 rounded-3 mb-3 shadow-sm" style="background: #f8fafc; border: 1.5px solid #e2e8f0;">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="text-muted small fw-bold">Total Weight:</span>
+          <span class="fw-bold text-dark" id="rawModalTotalWeightDisplay" style="font-size: 0.95rem;">0 Kg 0 g (0.000 Kg)</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="text-muted small fw-bold">Base Price / Kg:</span>
+          <span class="text-dark font-monospace fw-bold" id="rawModalPerKgDisplay">₹0.00 / Kg</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: #cbd5e1 !important;">
+          <span class="text-dark fw-bold">Calculated Price:</span>
+          <span class="text-primary fw-bold font-monospace" id="rawModalCalculatedPrice" style="font-size: 1.35rem; font-family: 'Outfit', sans-serif;">₹0.00</span>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-light fw-bold border text-muted px-3 py-2" id="btnCancelRawModal" style="border-radius: 10px;">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary fw-bold text-white flex-grow-1 py-2" id="btnConfirmRawWeight" style="border-radius: 10px; background: linear-gradient(135deg, #ff5e14 0%, #ff8c42 100%); border: none; box-shadow: 0 4px 12px rgba(255, 94, 20, 0.3);">
+          <i class="fa-solid fa-cart-plus me-1"></i> Add to Bill
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 @include('includes.footer')
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -2531,8 +2743,23 @@ $(document).ready(function() {
     orderType = $(this).data('type');
     if (orderType === 'dine_in') {
       $('#tableSelectWrap').slideDown(150);
+      $('#rapidDeliveryWrap').slideUp(150);
+    } else if (orderType === 'delivery') {
+      $('#tableSelectWrap').slideUp(150);
+      $('#tableIdSelect').val('');
+      $('#rapidDeliveryWrap').slideDown(200, function() {
+        if (typeof initRapidDeliveryMap === 'function') {
+          initRapidDeliveryMap();
+        }
+      });
+      setTimeout(function() {
+        if (typeof initRapidDeliveryMap === 'function') {
+          initRapidDeliveryMap();
+        }
+      }, 250);
     } else {
       $('#tableSelectWrap').slideUp(150);
+      $('#rapidDeliveryWrap').slideUp(150);
       $('#tableIdSelect').val('');
     }
   });
@@ -2868,6 +3095,122 @@ $(document).ready(function() {
     }
   });
 
+  // Raw Dish Weight Modal Logic
+  let currentRapidRawDish = null;
+
+  function openRapidRawModal(dish) {
+    currentRapidRawDish = dish;
+    $('#rawModalDishTitle').text(dish.name);
+    let isNonVeg = (dish.food_type === 'non-veg' || dish.food_type === 'nonveg');
+    $('#rawModalFoodSymbol').removeClass('veg nonveg').addClass(isNonVeg ? 'nonveg' : 'veg');
+    let perKg = parseFloat(dish.price) || 0;
+    $('#rawModalRateText').text('Rate: ₹' + perKg.toFixed(2) + ' / Kg');
+    $('#rawModalPerKgDisplay').text('₹' + perKg.toFixed(2) + ' / Kg');
+    
+    // Default 1 kg 0 grams
+    $('#rawModalKgInput').val(1);
+    $('#rawModalGramInput').val(0);
+    recalculateRawModal();
+    $('#rapidRawWeightModal').css('display', 'flex').hide().fadeIn(150);
+  }
+
+  function recalculateRawModal() {
+    if (!currentRapidRawDish) return;
+    let kg = parseInt($('#rawModalKgInput').val()) || 0;
+    let gram = parseInt($('#rawModalGramInput').val()) || 0;
+    if (kg < 0) { kg = 0; $('#rawModalKgInput').val(0); }
+    if (gram < 0) { gram = 0; $('#rawModalGramInput').val(0); }
+    
+    let totalKg = kg + (gram / 1000);
+    let perKg = parseFloat(currentRapidRawDish.price) || 0;
+    let calculated = Math.round(totalKg * perKg * 100) / 100;
+
+    let weightText = `${kg > 0 ? kg + ' Kg ' : ''}${gram > 0 ? gram + ' g' : ''}`.trim();
+    if (!weightText) weightText = '0 g';
+    $('#rawModalTotalWeightDisplay').text(`${weightText} (${totalKg.toFixed(3)} Kg)`);
+    $('#rawModalCalculatedPrice').text('₹' + calculated.toFixed(2));
+  }
+
+  $(document).on('input change', '#rawModalKgInput, #rawModalGramInput', function() {
+    recalculateRawModal();
+  });
+
+  $(document).on('click', '.btn-quick-raw-add', function(e) {
+    e.preventDefault();
+    let addKg = parseInt($(this).data('kg')) || 0;
+    let addG = parseInt($(this).data('g')) || 0;
+    let curKg = parseInt($('#rawModalKgInput').val()) || 0;
+    let curG = parseInt($('#rawModalGramInput').val()) || 0;
+
+    let newG = curG + addG;
+    let carryKg = Math.floor(newG / 1000);
+    newG = newG % 1000;
+    let newKg = curKg + addKg + carryKg;
+
+    $('#rawModalKgInput').val(newKg);
+    $('#rawModalGramInput').val(newG);
+    recalculateRawModal();
+  });
+
+  $(document).on('click', '.btn-quick-raw-reset', function(e) {
+    e.preventDefault();
+    $('#rawModalKgInput').val(0);
+    $('#rawModalGramInput').val(0);
+    recalculateRawModal();
+  });
+
+  $(document).on('click', '#btnCloseRawModal, #btnCancelRawModal', function(e) {
+    e.preventDefault();
+    $('#rapidRawWeightModal').fadeOut(120);
+    currentRapidRawDish = null;
+  });
+
+  $(document).on('click', '#rapidRawWeightModal', function(e) {
+    if ($(e.target).is('#rapidRawWeightModal')) {
+      $('#rapidRawWeightModal').fadeOut(120);
+      currentRapidRawDish = null;
+    }
+  });
+
+  $(document).on('click', '#btnConfirmRawWeight', function(e) {
+    e.preventDefault();
+    if (!currentRapidRawDish) return;
+    let kg = parseInt($('#rawModalKgInput').val()) || 0;
+    let gram = parseInt($('#rawModalGramInput').val()) || 0;
+    let totalKg = kg + (gram / 1000);
+
+    if (totalKg <= 0) {
+      alert('Please enter a weight greater than 0.');
+      return;
+    }
+
+    let perKg = parseFloat(currentRapidRawDish.price) || 0;
+    let calculatedPrice = Math.round(totalKg * perKg * 100) / 100;
+    let cartKey = 'raw_' + currentRapidRawDish.id + '_' + Date.now();
+
+    cart[cartKey] = {
+      id: currentRapidRawDish.id,
+      cart_key: cartKey,
+      name: currentRapidRawDish.name,
+      base_price: calculatedPrice,
+      price: calculatedPrice,
+      qty: 1,
+      is_raw_dish: true,
+      weight_in_kg: totalKg,
+      weight_kg: kg,
+      weight_gram: gram,
+      per_kg_price: perKg,
+      discount_percent: currentRapidRawDish.discount || 0,
+      food_type: currentRapidRawDish.food_type,
+      available_addons: currentRapidRawDish.addons || [],
+      addons: []
+    };
+
+    $('#rapidRawWeightModal').fadeOut(120);
+    currentRapidRawDish = null;
+    renderCart();
+  });
+
   // Add Dish or Map Add-on to Cart
   $(document).on('click', '.dish-card', function(e) {
     if ($(this).hasClass('bar-dish-card')) {
@@ -2914,6 +3257,7 @@ $(document).ready(function() {
       return;
     }
 
+    let isRaw = parseInt($(this).data('is-raw')) === 1;
     let dishId = $(this).data('id');
     let dishName = $(this).data('name');
     let dishPrice = parseFloat($(this).data('price')) || 0;
@@ -2926,6 +3270,18 @@ $(document).ready(function() {
       try { availableAddons = JSON.parse(rawAddons); } catch (err) { availableAddons = []; }
     } else if (Array.isArray(rawAddons)) {
       availableAddons = rawAddons;
+    }
+
+    if (isRaw) {
+      openRapidRawModal({
+        id: dishId,
+        name: dishName,
+        price: dishPrice,
+        discount: dishDiscount,
+        food_type: foodType,
+        addons: availableAddons
+      });
+      return;
     }
 
     if (cart[dishId]) {
@@ -3483,11 +3839,14 @@ $(document).ready(function() {
 
     let html = '';
     items.forEach(function(item) {
+      let cartKey = item.cart_key || item.id;
+
       // Highlight card
       let card = $(`.dish-card[data-id="${item.id}"]`);
       if (card.length) {
         card.addClass('in-cart');
-        card.find('.dish-cart-badge').text(item.qty).show();
+        let currentBadgeVal = parseInt(card.find('.dish-cart-badge').text()) || 0;
+        card.find('.dish-cart-badge').text(currentBadgeVal + item.qty).show();
       }
 
       let basePrice = item.base_price !== undefined ? parseFloat(item.base_price) : parseFloat(item.price);
@@ -3524,7 +3883,7 @@ $(document).ready(function() {
       if (hasAvailableAddons) {
         let btnClass = totalAddonsQtyCount > 0 ? 'btn-customize-addons active' : 'btn-customize-addons';
         let btnText = totalAddonsQtyCount > 0 ? `<i class="fa-solid fa-sliders"></i> ${totalAddonsQtyCount} Add-on${totalAddonsQtyCount > 1 ? 's' : ''}` : `<i class="fa-solid fa-plus"></i> Add-ons`;
-        customizeBtnHtml = `<button type="button" class="${btnClass}" data-id="${item.id}" title="Customize Add-ons">${btnText}</button>`;
+        customizeBtnHtml = `<button type="button" class="${btnClass}" data-id="${cartKey}" title="Customize Add-ons">${btnText}</button>`;
       }
 
       let addonsSubTableHtml = '';
@@ -3545,14 +3904,14 @@ $(document).ready(function() {
               <td class="addon-td-rate">₹${aPrice.toFixed(0)}</td>
               <td class="addon-td-qty">
                 <div class="nested-addon-qty-ctrl">
-                  <button type="button" class="btn-addon-chip-dec" data-dish-id="${item.id}" data-addon-id="${a.id}" title="Decrease quantity">-</button>
+                  <button type="button" class="btn-addon-chip-dec" data-dish-id="${cartKey}" data-addon-id="${a.id}" title="Decrease quantity">-</button>
                   <span class="nested-addon-qty-num">${aQty}</span>
-                  <button type="button" class="btn-addon-chip-inc" data-dish-id="${item.id}" data-addon-id="${a.id}" title="Increase quantity">+</button>
+                  <button type="button" class="btn-addon-chip-inc" data-dish-id="${cartKey}" data-addon-id="${a.id}" title="Increase quantity">+</button>
                 </div>
               </td>
               <td class="addon-td-total">₹${aTotal.toFixed(2)}</td>
               <td class="addon-td-del">
-                <button type="button" class="btn-remove-addon" data-dish-id="${item.id}" data-addon-id="${a.id}" title="Remove ${a.name}">
+                <button type="button" class="btn-remove-addon" data-dish-id="${cartKey}" data-addon-id="${a.id}" title="Remove ${a.name}">
                   <i class="fa-solid fa-xmark"></i>
                 </button>
               </td>
@@ -3566,7 +3925,7 @@ $(document).ready(function() {
               <span class="addons-panel-title">
                 <i class="fa-solid fa-puzzle-piece"></i> Mapped Add-ons
               </span>
-              <button type="button" class="btn-clear-all-addons" data-dish-id="${item.id}" title="Clear all add-ons from this dish">
+              <button type="button" class="btn-clear-all-addons" data-dish-id="${cartKey}" title="Clear all add-ons from this dish">
                 Clear all
               </button>
             </div>
@@ -3606,6 +3965,23 @@ $(document).ready(function() {
             Rate: ₹${basePrice.toFixed(2)} / portion
           </div>
         `;
+      } else if (item.is_raw_dish) {
+        let weightParts = [];
+        if (item.weight_kg && item.weight_kg > 0) weightParts.push(item.weight_kg + ' kg');
+        if (item.weight_gram && item.weight_gram > 0) weightParts.push(item.weight_gram + ' gm');
+        let weightStr = weightParts.join(' ');
+        if (!weightStr) weightStr = (item.weight_in_kg ? item.weight_in_kg + ' kg' : 'Raw Weight');
+        itemHeaderHtml = `
+          <div class="d-flex align-items-center gap-1 min-w-0" style="min-width: 0;">
+            <span class="food-symbol-micro ${foodTypeDot}"></span>
+            <span class="cart-item-title text-truncate" title="${item.name}">${item.name}</span>
+            <span class="badge ms-1" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size: 0.6rem; font-weight: 800; padding: 1px 4px; border-radius: 4px; flex-shrink: 0;"><i class="fa-solid fa-weight-scale me-1"></i>${weightStr}</span>
+            ${customizeBtnHtml}
+          </div>
+          <div class="cart-item-price-meta">
+            <span class="badge bg-light text-dark border me-1"><i class="fa-solid fa-scale-balanced me-1 text-warning"></i>${weightStr}</span>
+          </div>
+        `;
       } else {
         itemHeaderHtml = `
           <div class="d-flex align-items-center gap-1 min-w-0" style="min-width: 0;">
@@ -3620,7 +3996,7 @@ $(document).ready(function() {
       }
 
       html += `
-        <div class="cart-item-card" data-id="${item.id}">
+        <div class="cart-item-card" data-id="${cartKey}">
           <div class="cart-item-main-row">
             <div class="cart-item-info">
               ${itemHeaderHtml}
@@ -3628,14 +4004,14 @@ $(document).ready(function() {
             
             <div class="cart-item-actions-wrap">
               <div class="qty-control">
-                <button type="button" class="btn-qty btn-dec-qty" data-id="${item.id}">-</button>
+                <button type="button" class="btn-qty btn-dec-qty" data-id="${cartKey}">-</button>
                 <div class="qty-display">${item.qty}</div>
-                <button type="button" class="btn-qty btn-inc-qty" data-id="${item.id}">+</button>
+                <button type="button" class="btn-qty btn-inc-qty" data-id="${cartKey}">+</button>
               </div>
 
               <div class="item-disc-wrap" title="Discount % for this item">
                 <span class="item-disc-label">Disc</span>
-                <input type="number" class="item-disc-input" data-id="${item.id}" min="0" max="100" step="any" value="${discPercent}" placeholder="0" inputmode="decimal" onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();">
+                <input type="number" class="item-disc-input" data-id="${cartKey}" min="0" max="100" step="any" value="${discPercent}" placeholder="0" inputmode="decimal" onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();">
                 <span class="item-disc-unit">%</span>
               </div>
 
@@ -3645,7 +4021,7 @@ $(document).ready(function() {
                 <div class="item-disc-tag" style="${discAmt > 0 ? '' : 'display: none;'}">-₹${discAmt.toFixed(2)}</div>
               </div>
 
-              <button type="button" class="btn-remove-item" data-id="${item.id}" title="Remove item">
+              <button type="button" class="btn-remove-item" data-id="${cartKey}" title="Remove item">
                 <i class="fa-solid fa-xmark"></i>
               </button>
             </div>
@@ -3664,7 +4040,7 @@ $(document).ready(function() {
     let items = Object.values(cart);
     let foodTaxable = 0;
     let liquorVatable = 0;
-    let totalVat = 0;
+    let rawVatSum = 0;
 
     items.forEach(function(i) {
       let base = i.base_price !== undefined ? parseFloat(i.base_price) : parseFloat(i.price);
@@ -3690,19 +4066,44 @@ $(document).ready(function() {
       if (isLiquor) {
         liquorVatable += lineTaxable;
         if (vatRate > 0) {
-          totalVat += (lineTaxable * vatRate) / 100;
+          rawVatSum += (lineTaxable * vatRate) / 100;
         }
       } else {
         foodTaxable += lineTaxable;
       }
     });
 
-    let gstAmount = 0;
-    if (IS_GST_ENABLED && RESTAURANT_GST_PERCENT > 0) {
-      gstAmount = (foodTaxable * RESTAURANT_GST_PERCENT) / 100;
+    let totalTaxableBeforeOrderDiscount = foodTaxable + liquorVatable;
+    let orderDiscountInput = parseFloat($('#txtOrderDiscount').val()) || 0;
+    let orderDiscountType = $('#selOrderDiscountType').val() || 'FIXED';
+    let overallDiscountAmt = 0;
+
+    if (orderDiscountType === 'PERCENT') {
+      let discPercent = Math.max(0, Math.min(100, orderDiscountInput));
+      overallDiscountAmt = (totalTaxableBeforeOrderDiscount * discPercent) / 100;
+    } else {
+      overallDiscountAmt = Math.max(0, Math.min(totalTaxableBeforeOrderDiscount, orderDiscountInput));
     }
 
-    let exactTotal = foodTaxable + gstAmount + liquorVatable + totalVat;
+    let foodRatio = totalTaxableBeforeOrderDiscount > 0 ? (foodTaxable / totalTaxableBeforeOrderDiscount) : 1;
+    let foodDiscount = overallDiscountAmt * foodRatio;
+    let liquorDiscount = overallDiscountAmt - foodDiscount;
+
+    let netFoodTaxable = Math.max(0, foodTaxable - foodDiscount);
+    let netLiquorTaxable = Math.max(0, liquorVatable - liquorDiscount);
+
+    let gstAmount = 0;
+    if (IS_GST_ENABLED && RESTAURANT_GST_PERCENT > 0 && netFoodTaxable > 0) {
+      gstAmount = (netFoodTaxable * RESTAURANT_GST_PERCENT) / 100;
+    }
+
+    let totalVat = 0;
+    if (netLiquorTaxable > 0 && liquorVatable > 0) {
+      let effectiveVatRate = rawVatSum / liquorVatable;
+      totalVat = netLiquorTaxable * effectiveVatRate;
+    }
+
+    let exactTotal = netFoodTaxable + gstAmount + netLiquorTaxable + totalVat;
     return Math.round(exactTotal);
   }
 
@@ -3712,7 +4113,7 @@ $(document).ready(function() {
     let totalDiscountAmount = 0;
     let foodTaxable = 0;
     let liquorVatable = 0;
-    let totalVat = 0;
+    let rawVatSum = 0;
 
     items.forEach(function(i) {
       let base = i.base_price !== undefined ? parseFloat(i.base_price) : parseFloat(i.price);
@@ -3743,19 +4144,51 @@ $(document).ready(function() {
       if (isLiquor) {
         liquorVatable += lineTaxable;
         if (vatRate > 0) {
-          totalVat += (lineTaxable * vatRate) / 100;
+          rawVatSum += (lineTaxable * vatRate) / 100;
         }
       } else {
         foodTaxable += lineTaxable;
       }
     });
 
-    let gstAmount = 0;
-    if (IS_GST_ENABLED && RESTAURANT_GST_PERCENT > 0) {
-      gstAmount = (foodTaxable * RESTAURANT_GST_PERCENT) / 100;
+    let totalTaxableBeforeOrderDiscount = foodTaxable + liquorVatable;
+
+    // Overall Order Discount Calculation (Percentage or Fixed)
+    let orderDiscountInput = parseFloat($('#txtOrderDiscount').val()) || 0;
+    let orderDiscountType = $('#selOrderDiscountType').val() || 'FIXED';
+    let overallDiscountAmt = 0;
+    let overallDiscountPercent = 0;
+
+    if (orderDiscountType === 'PERCENT') {
+      overallDiscountPercent = Math.max(0, Math.min(100, orderDiscountInput));
+      overallDiscountAmt = (totalTaxableBeforeOrderDiscount * overallDiscountPercent) / 100;
+    } else {
+      overallDiscountAmt = Math.max(0, Math.min(totalTaxableBeforeOrderDiscount, orderDiscountInput));
+      overallDiscountPercent = totalTaxableBeforeOrderDiscount > 0 ? ((overallDiscountAmt / totalTaxableBeforeOrderDiscount) * 100) : 0;
     }
 
-    let exactTotal = foodTaxable + gstAmount + liquorVatable + totalVat;
+    // Apply overall discount to taxable amounts before tax
+    let foodRatio = totalTaxableBeforeOrderDiscount > 0 ? (foodTaxable / totalTaxableBeforeOrderDiscount) : 1;
+    let foodDiscount = overallDiscountAmt * foodRatio;
+    let liquorDiscount = overallDiscountAmt - foodDiscount;
+
+    let netFoodTaxable = Math.max(0, foodTaxable - foodDiscount);
+    let netLiquorTaxable = Math.max(0, liquorVatable - liquorDiscount);
+
+    // Apply GST on post-discount food taxable amount
+    let gstAmount = 0;
+    if (IS_GST_ENABLED && RESTAURANT_GST_PERCENT > 0 && netFoodTaxable > 0) {
+      gstAmount = (netFoodTaxable * RESTAURANT_GST_PERCENT) / 100;
+    }
+
+    // Apply VAT on post-discount liquor taxable amount
+    let totalVat = 0;
+    if (netLiquorTaxable > 0 && liquorVatable > 0) {
+      let effectiveVatRate = rawVatSum / liquorVatable;
+      totalVat = netLiquorTaxable * effectiveVatRate;
+    }
+
+    let exactTotal = netFoodTaxable + gstAmount + netLiquorTaxable + totalVat;
     let grandTotal = Math.round(exactTotal);
     let roundOff = grandTotal - exactTotal;
 
@@ -3768,11 +4201,20 @@ $(document).ready(function() {
       $('#rowItemDiscounts').hide();
     }
 
+    if (overallDiscountAmt > 0) {
+      $('#rowOrderDiscount').show();
+      let discLabel = orderDiscountType === 'PERCENT' ? `Order Disc (${overallDiscountPercent.toFixed(1)}%):` : 'Order Disc (Fixed):';
+      $('#lblOrderDiscountTitle').text(discLabel);
+      $('#lblOrderDiscountAmount').text('-₹' + overallDiscountAmt.toFixed(2));
+    } else {
+      $('#rowOrderDiscount').hide();
+    }
+
     if (IS_GST_ENABLED) {
-      if (foodTaxable > 0 || liquorVatable === 0) {
+      if (netFoodTaxable > 0 || netLiquorTaxable === 0) {
         $('#rowFoodTaxable').show();
         $('#rowGst').show();
-        $('#lblTaxable').text('₹' + foodTaxable.toFixed(2));
+        $('#lblTaxable').text('₹' + netFoodTaxable.toFixed(2));
         $('#lblGst').text('₹' + gstAmount.toFixed(2));
       } else {
         // Only liquor items in cart: hide food GST rows
@@ -3781,9 +4223,9 @@ $(document).ready(function() {
       }
     }
 
-    if (liquorVatable > 0) {
+    if (netLiquorTaxable > 0) {
       $('#rowTotalVatable').show();
-      $('#lblTotalVatable').text('₹' + liquorVatable.toFixed(2));
+      $('#lblTotalVatable').text('₹' + netLiquorTaxable.toFixed(2));
       $('#rowTotalVat').show();
       $('#lblTotalVat').text('+₹' + totalVat.toFixed(2));
     } else {
@@ -3878,6 +4320,20 @@ $(document).ready(function() {
     }
   });
 
+  // Order-level Discount Event Handlers
+  $(document).on('click', '.btn-rapid-disc-type', function() {
+    $('.btn-rapid-disc-type').removeClass('active');
+    $(this).addClass('active');
+    let type = $(this).data('type');
+    $('#selOrderDiscountType').val(type);
+    $('#lblRapidDiscSymbol').text(type === 'PERCENT' ? '%' : '₹');
+    recalculateTotals();
+  });
+
+  $(document).on('input change', '#txtOrderDiscount', function() {
+    recalculateTotals();
+  });
+
   // Submit Rapid Bill
   $('#btnSubmitBill').on('click', function() {
     let items = Object.values(cart);
@@ -3908,7 +4364,12 @@ $(document).ready(function() {
       customer_name: $('#custName').val().trim(),
       customer_phone: $('#custPhone').val().trim(),
       order_type: orderType,
+      delivery_address: $('#rapidDeliveryAddress').val() ? $('#rapidDeliveryAddress').val().trim() : null,
+      delivery_latitude: $('#rapid_delivery_lat').val() || null,
+      delivery_longitude: $('#rapid_delivery_lng').val() || null,
       table_id: $('#tableIdSelect').val() || null,
+      order_discount: parseFloat($('#txtOrderDiscount').val()) || 0,
+      order_discount_type: $('#selOrderDiscountType').val() || 'FIXED',
       cash_amount: cash,
       upi_amount: upi,
       print_bill: $('#chkPrintBill').is(':checked') ? 1 : 0,
@@ -3924,6 +4385,10 @@ $(document).ready(function() {
           bar_variation_name: i.bar_variation_name || null,
           bar_variation_ml: i.bar_variation_ml || null,
           is_bar: i.is_bar ? 1 : 0,
+          is_raw_dish: i.is_raw_dish ? 1 : 0,
+          weight_in_kg: i.weight_in_kg || null,
+          weight_gram: i.weight_gram || null,
+          per_kg_price: i.per_kg_price || null,
           addons: (i.addons || []).map(function(a) {
             return {
               id: a.id,
@@ -4001,6 +4466,339 @@ $(document).ready(function() {
   });
 
 });
+</script>
+
+<!-- Google Maps SDK with Places library -->
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBZjbObdj2LqX-_hIE6Y6NJB5e5CBD-e8w&libraries=places"></script>
+<!-- Leaflet Map JS Fallback -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<script>
+let rapidCurrentLat = parseFloat("{{ $restaurant->latitude ?? 22.5726 }}") || 22.5726;
+let rapidCurrentLng = parseFloat("{{ $restaurant->longitude ?? 88.3639 }}") || 88.3639;
+let rapidGoogleMap = null;
+let rapidGoogleMarker = null;
+let rapidGoogleGeocoder = null;
+let rapidGoogleAutocomplete = null;
+let rapidLeafletMap = null;
+let rapidLeafletMarker = null;
+let rapidActiveMapType = null;
+
+function initRapidDeliveryMap() {
+  let mapEl = document.getElementById('rapidDeliveryMap');
+  if (!mapEl) return;
+
+  if (window.google && window.google.maps && typeof google.maps.Map === 'function') {
+    setupRapidGoogleMap();
+  } else {
+    setupRapidLeafletMap();
+  }
+}
+
+function setupRapidGoogleMap() {
+  let mapEl = document.getElementById('rapidDeliveryMap');
+  if (!mapEl) return;
+  rapidActiveMapType = 'google';
+
+  let initialPos = { lat: rapidCurrentLat, lng: rapidCurrentLng };
+
+  if (!rapidGoogleMap) {
+    try {
+      rapidGoogleGeocoder = new google.maps.Geocoder();
+      rapidGoogleMap = new google.maps.Map(mapEl, {
+        center: initialPos,
+        zoom: 16,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false
+      });
+
+      rapidGoogleMarker = new google.maps.Marker({
+        position: initialPos,
+        map: rapidGoogleMap,
+        draggable: true,
+        title: "Delivery Pin"
+      });
+
+      updateRapidCoords(rapidCurrentLat, rapidCurrentLng, false);
+
+      // Drag listener: updates coordinates and reverse geocodes address
+      rapidGoogleMarker.addListener('dragend', function(e) {
+        rapidCurrentLat = e.latLng.lat();
+        rapidCurrentLng = e.latLng.lng();
+        updateRapidCoords(rapidCurrentLat, rapidCurrentLng, true);
+      });
+
+      // Click listener: moves pin and reverse geocodes
+      rapidGoogleMap.addListener('click', function(e) {
+        rapidCurrentLat = e.latLng.lat();
+        rapidCurrentLng = e.latLng.lng();
+        rapidGoogleMarker.setPosition(e.latLng);
+        updateRapidCoords(rapidCurrentLat, rapidCurrentLng, true);
+      });
+
+      // Google Places Autocomplete
+      let inputEl = document.getElementById('rapidDeliveryAddress');
+      if (inputEl) {
+        rapidGoogleAutocomplete = new google.maps.places.Autocomplete(inputEl);
+        rapidGoogleAutocomplete.bindTo('bounds', rapidGoogleMap);
+        rapidGoogleAutocomplete.addListener('place_changed', function() {
+          let place = rapidGoogleAutocomplete.getPlace();
+          if (place && place.geometry && place.geometry.location) {
+            rapidCurrentLat = place.geometry.location.lat();
+            rapidCurrentLng = place.geometry.location.lng();
+            rapidGoogleMap.setCenter(place.geometry.location);
+            rapidGoogleMap.setZoom(17);
+            rapidGoogleMarker.setPosition(place.geometry.location);
+            updateRapidCoords(rapidCurrentLat, rapidCurrentLng, false);
+          } else {
+            geocodeRapidAddress();
+          }
+        });
+      }
+    } catch(err) {
+      console.warn("Google Maps init error, falling back to Leaflet:", err);
+      setupRapidLeafletMap();
+      return;
+    }
+  }
+
+  setTimeout(function() {
+    if (rapidGoogleMap) {
+      google.maps.event.trigger(rapidGoogleMap, 'resize');
+      rapidGoogleMap.setCenter({ lat: rapidCurrentLat, lng: rapidCurrentLng });
+    }
+  }, 120);
+}
+
+function setupRapidLeafletMap() {
+  let mapEl = document.getElementById('rapidDeliveryMap');
+  if (!mapEl) return;
+  rapidActiveMapType = 'leaflet';
+
+  let pinIcon = L.divIcon({
+    className: 'custom-map-pin',
+    html: '<div style="color: #ef4444; font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));"><i class="fa-solid fa-location-dot"></i></div>',
+    iconSize: [28, 28],
+    iconAnchor: [14, 28],
+    popupAnchor: [0, -28]
+  });
+
+  if (!rapidLeafletMap) {
+    rapidLeafletMap = L.map('rapidDeliveryMap').setView([rapidCurrentLat, rapidCurrentLng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(rapidLeafletMap);
+
+    rapidLeafletMarker = L.marker([rapidCurrentLat, rapidCurrentLng], {
+      draggable: true,
+      icon: pinIcon
+    }).addTo(rapidLeafletMap);
+
+    updateRapidCoords(rapidCurrentLat, rapidCurrentLng, false);
+
+    rapidLeafletMarker.on('dragend', function() {
+      let pos = rapidLeafletMarker.getLatLng();
+      rapidCurrentLat = pos.lat;
+      rapidCurrentLng = pos.lng;
+      updateRapidCoords(rapidCurrentLat, rapidCurrentLng, true);
+    });
+
+    rapidLeafletMap.on('click', function(e) {
+      rapidCurrentLat = e.latlng.lat;
+      rapidCurrentLng = e.latlng.lng;
+      rapidLeafletMarker.setLatLng(e.latlng);
+      updateRapidCoords(rapidCurrentLat, rapidCurrentLng, true);
+    });
+  }
+
+  setTimeout(function() {
+    if (rapidLeafletMap) {
+      rapidLeafletMap.invalidateSize();
+      rapidLeafletMap.setView([rapidCurrentLat, rapidCurrentLng], 15);
+    }
+  }, 120);
+}
+
+function geocodeRapidAddress(query) {
+  query = (query || $('#rapidDeliveryAddress').val() || '').trim();
+  if (!query || query.length < 2) return;
+
+  let $btn = $('#btnSearchRapidAddress');
+  let origBtn = $btn.html();
+  $btn.html('<i class="fa-solid fa-spinner fa-spin"></i>').prop('disabled', true);
+
+  function applyPos(lat, lng, formattedAddr) {
+    rapidCurrentLat = parseFloat(lat);
+    rapidCurrentLng = parseFloat(lng);
+
+    if (rapidActiveMapType === 'google' && rapidGoogleMap && rapidGoogleMarker) {
+      let latLng = new google.maps.LatLng(rapidCurrentLat, rapidCurrentLng);
+      rapidGoogleMap.setCenter(latLng);
+      rapidGoogleMap.setZoom(17);
+      rapidGoogleMarker.setPosition(latLng);
+    } else if (rapidLeafletMap && rapidLeafletMarker) {
+      rapidLeafletMap.setView([rapidCurrentLat, rapidCurrentLng], 17);
+      rapidLeafletMarker.setLatLng([rapidCurrentLat, rapidCurrentLng]);
+    }
+
+    $('#rapid_delivery_lat').val(rapidCurrentLat.toFixed(6));
+    $('#rapid_delivery_lng').val(rapidCurrentLng.toFixed(6));
+    if (formattedAddr) {
+      $('#rapidDeliveryAddress').val(formattedAddr);
+    }
+    $btn.html(origBtn).prop('disabled', false);
+  }
+
+  if (rapidGoogleGeocoder && window.google) {
+    rapidGoogleGeocoder.geocode({ address: query }, function(results, status) {
+      if (status === 'OK' && results[0] && results[0].geometry) {
+        let loc = results[0].geometry.location;
+        applyPos(loc.lat(), loc.lng(), results[0].formatted_address);
+      } else {
+        searchNominatim(query, function(lat, lng, displayName) {
+          if (lat && lng) {
+            applyPos(lat, lng, displayName);
+          } else {
+            $btn.html(origBtn).prop('disabled', false);
+            alert('Location could not be found. Please check spelling or drag the map pin.');
+          }
+        });
+      }
+    });
+  } else {
+    searchNominatim(query, function(lat, lng, displayName) {
+      if (lat && lng) {
+        applyPos(lat, lng, displayName);
+      } else {
+        $btn.html(origBtn).prop('disabled', false);
+        alert('Location could not be found. Please check spelling or drag the map pin.');
+      }
+    });
+  }
+}
+
+function updateRapidCoords(lat, lng, reverse) {
+  $('#rapid_delivery_lat').val(parseFloat(lat).toFixed(6));
+  $('#rapid_delivery_lng').val(parseFloat(lng).toFixed(6));
+  if (reverse) {
+    if (rapidGoogleGeocoder && window.google) {
+      rapidGoogleGeocoder.geocode({ location: { lat: parseFloat(lat), lng: parseFloat(lng) } }, function(results, status) {
+        if (status === 'OK' && results[0]) {
+          $('#rapidDeliveryAddress').val(results[0].formatted_address);
+        } else {
+          reverseGeocodeNominatim(lat, lng, function(addr) {
+            if (addr && !$('#rapidDeliveryAddress').is(':focus')) {
+              $('#rapidDeliveryAddress').val(addr);
+            }
+          });
+        }
+      });
+    } else {
+      reverseGeocodeNominatim(lat, lng, function(addr) {
+        if (addr && !$('#rapidDeliveryAddress').is(':focus')) {
+          $('#rapidDeliveryAddress').val(addr);
+        }
+      });
+    }
+  }
+}
+
+function searchNominatim(query, cb) {
+  $.ajax({
+    url: 'https://nominatim.openstreetmap.org/search',
+    data: { format: 'json', limit: 1, q: query },
+    dataType: 'json',
+    timeout: 8000
+  }).done(function(data) {
+    if (data && data.length > 0) {
+      cb(data[0].lat, data[0].lon, data[0].display_name);
+    } else {
+      cb(null, null, null);
+    }
+  }).fail(function() {
+    cb(null, null, null);
+  });
+}
+
+function reverseGeocodeNominatim(lat, lng, cb) {
+  $.ajax({
+    url: 'https://nominatim.openstreetmap.org/reverse',
+    data: { format: 'json', lat: lat, lon: lng },
+    dataType: 'json',
+    timeout: 8000
+  }).done(function(data) {
+    if (data && data.display_name) {
+      cb(data.display_name);
+    } else {
+      cb(null);
+    }
+  }).fail(function() {
+    cb(null);
+  });
+}
+
+// Enter key in address input -> geocode immediately
+$(document).on('keydown', '#rapidDeliveryAddress', function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    e.stopPropagation();
+    geocodeRapidAddress();
+  }
+});
+
+// Search button click
+$(document).on('click', '#btnSearchRapidAddress', function(e) {
+  e.preventDefault();
+  geocodeRapidAddress();
+});
+
+// Change event fallback
+$(document).on('change', '#rapidDeliveryAddress', function() {
+  if (!$('#rapid_delivery_lat').val() || !$('#rapid_delivery_lng').val()) {
+    geocodeRapidAddress();
+  }
+});
+
+// GPS Locate Me
+$(document).on('click', '#btnDetectRapidGps', function(e) {
+  e.preventDefault();
+  if (!navigator.geolocation) {
+    alert('Geolocation not supported by browser.');
+    return;
+  }
+  let $b = $(this);
+  let orig = $b.html();
+  $b.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i>');
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    let lat = pos.coords.latitude;
+    let lng = pos.coords.longitude;
+    rapidCurrentLat = lat;
+    rapidCurrentLng = lng;
+    if (rapidActiveMapType === 'google' && rapidGoogleMap && rapidGoogleMarker) {
+      let latLng = new google.maps.LatLng(lat, lng);
+      rapidGoogleMap.setCenter(latLng);
+      rapidGoogleMap.setZoom(17);
+      rapidGoogleMarker.setPosition(latLng);
+      updateRapidCoords(lat, lng, true);
+    } else if (rapidLeafletMap && rapidLeafletMarker) {
+      rapidLeafletMap.setView([lat, lng], 17);
+      rapidLeafletMarker.setLatLng([lat, lng]);
+      updateRapidCoords(lat, lng, true);
+    }
+    $b.prop('disabled', false).html(orig);
+  }, function(err) {
+    $b.prop('disabled', false).html(orig);
+    alert('GPS Error: ' + err.message);
+  }, { enableHighAccuracy: true, timeout: 8000 });
+});
+
+// Fallback if Google Maps fails auth
+window.gm_authFailure = function() {
+  console.warn("Google Maps auth error. Switching to Leaflet map fallback.");
+  setupRapidLeafletMap();
+};
 </script>
 
 @include('includes.script')

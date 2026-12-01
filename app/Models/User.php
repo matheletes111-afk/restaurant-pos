@@ -29,6 +29,7 @@ class User extends Authenticatable implements JWTSubject
         'address',
         'status',
         'permissions',
+        'fcm_token',
     ];
 
     /**
@@ -81,6 +82,21 @@ class User extends Authenticatable implements JWTSubject
         return $this->hasMany(StaffLeave::class, 'user_id');
     }
 
+    public function extras()
+    {
+        return $this->hasMany(StaffExtra::class, 'user_id');
+    }
+
+    public function payrolls()
+    {
+        return $this->hasMany(StaffPayroll::class, 'user_id');
+    }
+
+    public function salaryPayments()
+    {
+        return $this->hasMany(StaffSalaryPayment::class, 'user_id');
+    }
+
     public function hasPermission($menuKey, $action = 'view')
     {
         // Restaurant ADMIN and Super Admin have all access by default
@@ -125,6 +141,25 @@ class User extends Authenticatable implements JWTSubject
     public function isOwner(): bool
     {
         return ($this->role === 'RES' && $this->role_type === 'ADMIN');
+    }
+
+    public function isStaff(): bool
+    {
+        return ($this->role === 'RES' && $this->role_type !== 'ADMIN');
+    }
+
+    public function hasAnyPermission(): bool
+    {
+        if ($this->role !== 'RES' || $this->role_type === 'ADMIN') {
+            return true;
+        }
+
+        $perms = $this->permissions;
+        if (!is_array($perms) || empty($perms)) {
+            return false;
+        }
+
+        return count($perms) > 0;
     }
 
     public function getSubscriptionRestaurantId(): ?int
@@ -278,5 +313,10 @@ class User extends Authenticatable implements JWTSubject
     public function franchiseMappings()
     {
         return $this->hasMany(\App\Models\FranchiseRestaurantMapping::class, 'user_id');
+    }
+
+    public function fcmTokens()
+    {
+        return $this->hasMany(\App\Models\UserFcmToken::class);
     }
 }

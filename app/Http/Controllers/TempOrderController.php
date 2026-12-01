@@ -293,10 +293,21 @@ public function store(Request $request)
         $barVariationMl = !empty($item['bar_variation_ml']) ? floatval($item['bar_variation_ml']) : null;
         $vatRate = isset($item['vat_rate']) ? floatval($item['vat_rate']) : 0;
 
-        if ($vatRate <= 0 && $subcatId) {
+        $isRawDish = !empty($item['is_raw_dish']);
+        $weightInKg = isset($item['weight_in_kg']) ? floatval($item['weight_in_kg']) : null;
+        $weightGram = isset($item['weight_gram']) ? intval($item['weight_gram']) : null;
+        $perKgPrice = isset($item['per_kg_price']) ? floatval($item['per_kg_price']) : null;
+
+        if ($subcatId) {
             $subcModel = SubCategory::find($subcatId);
             if ($subcModel && ($subcModel->food_type === 'BAR' || $subcModel->vat_rate > 0)) {
                 $vatRate = floatval($subcModel->vat_rate ?? 0);
+            }
+            if ($subcModel && $subcModel->is_raw_dish) {
+                $isRawDish = true;
+                if ($perKgPrice === null || $perKgPrice <= 0) {
+                    $perKgPrice = floatval($subcModel->price ?? 0);
+                }
             }
         }
 
@@ -397,6 +408,10 @@ public function store(Request $request)
             'sgst_amount' => $sgstAmount,
             'igst_amount' => 0,
             'total_amount' => $totalAmount,
+            'is_raw_dish' => $isRawDish,
+            'weight_in_kg' => $weightInKg,
+            'weight_gram' => $weightGram,
+            'per_kg_price' => $perKgPrice,
         ];
     }
 
@@ -411,13 +426,24 @@ public function store(Request $request)
     $dateStr = Carbon::now()->format('ymd');
     $orderNo = "{$prefix}-{$dateStr}-" . str_pad($todayCount, 3, '0', STR_PAD_LEFT);
 
+    $orderType = 'DINE_IN';
+    $rawOrderType = strtoupper(trim($request->order_type ?? ''));
+    if (in_array($rawOrderType, ['DELIVERY', 'HOME_DELIVERY', 'HOMEDELIVERY'])) {
+        $orderType = 'DELIVERY';
+    } elseif (in_array($rawOrderType, ['TAKEAWAY', 'DINE_IN'])) {
+        $orderType = $rawOrderType;
+    }
+
     $tempOrder = TempOrder::create([
-        'table_id' => $request->table_id,
+        'table_id' => $orderType === 'DELIVERY' ? null : $request->table_id,
         'order_id' => $orderNo,
         'restaurant_id' => $request->restaurant_id,
         'customer_name' => $request->customer_name,
         'customer_phone' => $request->customer_phone,
-        'order_type' => 'DINE_IN',
+        'order_type' => $orderType,
+        'delivery_address' => $request->delivery_address ?? null,
+        'delivery_latitude' => !empty($request->delivery_latitude) ? floatval($request->delivery_latitude) : null,
+        'delivery_longitude' => !empty($request->delivery_longitude) ? floatval($request->delivery_longitude) : null,
         'total_amount' => $originalSubtotal,
         'taxable_amount' => $totalTaxable,
         'gst_amount' => $totalGst,
@@ -459,6 +485,10 @@ public function store(Request $request)
             'sgst_amount' => $item['sgst_amount'],
             'igst_amount' => $item['igst_amount'],
             'total_amount' => $item['total_amount'],
+            'is_raw_dish' => !empty($item['is_raw_dish']),
+            'weight_in_kg' => $item['weight_in_kg'] ?? null,
+            'weight_gram' => $item['weight_gram'] ?? null,
+            'per_kg_price' => $item['per_kg_price'] ?? null,
             'order_status' => 'PENDING',
             'restaurant_id' => $request->restaurant_id,
         ]);
@@ -492,6 +522,29 @@ public function store(Request $request)
             'restaurant_id' => $request->restaurant_id,
             'trace' => $e->getTraceAsString(),
         ]);
+    }
+
+    // Order notification setup
+    try {
+        $tempOrder->loadMissing(['table_details', 'items']);
+        $tableName = $tempOrder->table_details ? $tempOrder->table_details->name : ($tempOrder->table_id ? ('Table ' . $tempOrder->table_id) : 'Dining');
+        $orderType = strtoupper($tempOrder->order_type ?? 'DINE_IN');
+        if ($orderType === 'DELIVERY') {
+            $tableName = 'Delivery';
+        } elseif ($orderType === 'TAKEAWAY') {
+            $tableName = 'Takeaway';
+        }
+
+        $customerName = $tempOrder->customer_name ?: 'Customer';
+        $itemsCount = $tempOrder->items ? $tempOrder->items->count() : count($request->order_items);
+        $grandTotal = number_format((float)$tempOrder->grand_total, 2);
+        $orderNo = $tempOrder->order_id ?: ('#' . $tempOrder->id);
+
+        $notifTitle = "🔔 New Order Arrived - {$tableName}";
+        $notifBody = "A new order arrived in pending orders from {$customerName} for {$tableName} ({$itemsCount} item" . ($itemsCount > 1 ? 's' : '') . ", ₹{$grandTotal}). Tap to approve.";
+        $clickUrl = route('temp.orders.view', $tempOrder->id);
+    } catch (\Throwable $e) {
+        // notification log
     }
 
     // Save order in customer session & cookie so this customer sees their own order
@@ -853,6 +906,8 @@ public function store(Request $request)
 
         if ($isCompleted) {
             $this->clearCustomerOrderSession($mainOrder->restaurant_id, $mainOrder->table_id);
+            // Retain read-only access so customer reload can view completion/cancellation details & reason
+            session(['customer_qr_allowed_orders' => [(int) $mainOrder->id]]);
         }
 
         return response()->json([
@@ -860,6 +915,7 @@ public function store(Request $request)
             'order_status' => strtoupper($mainOrder->order_status ?? 'ACCEPTED'),
             'order_id' => $mainOrder->order_id ?? ('#' . $mainOrder->id),
             'main_order_id' => $mainOrder->id,
+            'cancel_reason' => $mainOrder->cancel_reason ?? null,
             'is_completed' => $isCompleted,
             'items' => $mainOrder->orderItems->map(function($itm) {
                 $status = strtoupper($itm->order_status ?? 'PENDING');
@@ -912,6 +968,8 @@ public function store(Request $request)
         $isRejected = in_array(strtoupper($tempOrder->order_status ?? ''), ['REJECTED', 'CANCELLED']);
         if ($isRejected) {
             $this->clearCustomerOrderSession($tempOrder->restaurant_id, $tempOrder->table_id);
+            // Retain read-only access so customer reload can see the rejected status and cancellation reason
+            session(['customer_qr_allowed_orders' => [(int) $tempOrder->id]]);
         }
 
         return response()->json([
@@ -919,6 +977,7 @@ public function store(Request $request)
             'order_status' => strtoupper($tempOrder->order_status ?? 'PENDING'),
             'order_id' => $tempOrder->order_id ?? ('#' . $tempOrder->id),
             'main_order_id' => null,
+            'cancel_reason' => $tempOrder->cancel_reason ?? null,
             'is_completed' => $isRejected,
             'items' => $tempOrder->items->map(function($itm) {
                 return [
@@ -1212,6 +1271,20 @@ public function store(Request $request)
                     $totalAmount = $taxableAmount + $gstAmount;
                 }
 
+                $isRawDish = !empty($item['is_raw_dish']);
+                $weightInKg = isset($item['weight_in_kg']) ? floatval($item['weight_in_kg']) : null;
+                $weightGram = isset($item['weight_gram']) ? intval($item['weight_gram']) : null;
+                $perKgPrice = isset($item['per_kg_price']) ? floatval($item['per_kg_price']) : null;
+                if (!$isRawDish && $subcatId) {
+                    $checkSubc = SubCategory::find($subcatId);
+                    if ($checkSubc && $checkSubc->is_raw_dish) {
+                        $isRawDish = true;
+                        if ($perKgPrice === null || $perKgPrice <= 0) {
+                            $perKgPrice = floatval($checkSubc->price ?? 0);
+                        }
+                    }
+                }
+
                 OrderItems::create([
                     'order_id' => $order->id,
                     'subcategory_id' => $subcatId,
@@ -1232,6 +1305,10 @@ public function store(Request $request)
                     'bar_variation_name' => $barVariationName,
                     'bar_variation_ml' => $barVariationMl,
                     'total_amount' => $totalAmount,
+                    'is_raw_dish' => $isRawDish,
+                    'weight_in_kg' => $weightInKg,
+                    'weight_gram' => $weightGram,
+                    'per_kg_price' => $perKgPrice,
                     'order_status' => 'PENDING',
                     'is_new' => 1,
                     'restaurant_id' => $order->restaurant_id,
@@ -1247,27 +1324,20 @@ public function store(Request $request)
 
             // Notify kitchen staff and restaurant staff of new items
             try {
-                $webNotificationService = app(\App\Services\WebNotificationService::class);
                 $tableName = $order->table->name ?? ($order->table_id ? ('Table ' . $order->table_id) : 'Table');
                 $customerName = $order->customer_name ?: 'Customer';
                 $itemCount = count($request->order_items);
-                $notifTitle = "New Items Added - {$tableName}";
-                $notifBody = "{$customerName} added new item in {$tableName}";
+                $notifTitle = "🔔 New Items Added - {$tableName}";
+                $notifBody = "{$customerName} added new items in {$tableName} ({$itemCount} item" . ($itemCount > 1 ? 's' : '') . ", KOT #{$kotNo}).";
+                $clickUrl = url('order-edit/' . $order->id);
 
-                // 1. Notify kitchen staff
+                // WebNotificationService for backward compatibility
+                $webNotificationService = app(\App\Services\WebNotificationService::class);
                 $webNotificationService->notifyKitchenStaffWeb(
                     $order->restaurant_id,
                     "New Items Added - {$tableName}",
                     "{$customerName} added new item in {$tableName}",
-                    ['order_id' => (string) $order->id, 'kot_no' => (string) $kotNo, 'type' => 'new_kot', 'click_url' => url('order-edit/' . $order->id)]
-                );
-
-                // 2. Notify restaurant staff & admin
-                $webNotificationService->notifyRestaurantStaffWeb(
-                    $order->restaurant_id,
-                    $notifTitle,
-                    $notifBody,
-                    ['order_id' => (string) $order->id, 'kot_no' => (string) $kotNo, 'table_id' => (string) $order->table_id, 'type' => 'new_order_items', 'click_url' => url('order-edit/' . $order->id)]
+                    ['order_id' => (string) $order->id, 'kot_no' => (string) $kotNo, 'type' => 'new_kot', 'click_url' => $clickUrl]
                 );
             } catch (\Throwable $e) {
                 Log::error('Staff/Kitchen notification error on adding items: ' . $e->getMessage());
@@ -1480,6 +1550,156 @@ public function store(Request $request)
     }
 
     /**
+     * Customer calls waiter from order success or details page.
+     * Notifies the staff user who accepted the order (across all their devices),
+     * and broadcasts to restaurant staff.
+     */
+    public function callWaiter(Request $request)
+    {
+        $orderId = $request->order_id;
+        if (!$orderId) {
+            return response()->json(['status' => false, 'message' => 'Order details missing.'], 400);
+        }
+
+        $tempOrder = TempOrder::find($orderId);
+        $mainOrder = null;
+        $restaurantId = null;
+        $tableName = 'Table';
+        $customerName = 'Customer';
+        $acceptedByUserId = null;
+
+        if ($tempOrder) {
+            $restaurantId = $tempOrder->restaurant_id;
+            $customerName = $tempOrder->customer_name ?: 'Guest';
+            $acceptedByUserId = $tempOrder->created_by;
+
+            if ($tempOrder->table_details) {
+                $tableName = $tempOrder->table_details->name;
+            } elseif ($tempOrder->table_id) {
+                $t = TableManage::find($tempOrder->table_id);
+                $tableName = $t ? $t->name : ('Table ' . $tempOrder->table_id);
+            } else {
+                $tableName = 'Delivery / Takeaway';
+            }
+
+            if ($tempOrder->order_id) {
+                $mainOrder = OrderManage::find($tempOrder->order_id);
+                if ($mainOrder && !$acceptedByUserId) {
+                    $acceptedByUserId = $mainOrder->created_by ?: $mainOrder->user_id;
+                }
+            }
+        } else {
+            $mainOrder = OrderManage::find($orderId);
+            if ($mainOrder) {
+                $restaurantId = $mainOrder->restaurant_id;
+                $customerName = $mainOrder->customer_name ?: 'Guest';
+                $acceptedByUserId = $mainOrder->created_by ?: $mainOrder->user_id;
+
+                if ($mainOrder->table) {
+                    $tableName = $mainOrder->table->name;
+                } elseif ($mainOrder->table_id) {
+                    $t = TableManage::find($mainOrder->table_id);
+                    $tableName = $t ? $t->name : ('Table ' . $mainOrder->table_id);
+                } else {
+                    $tableName = 'Delivery / Takeaway';
+                }
+            }
+        }
+
+        if (!$restaurantId) {
+            return response()->json(['status' => false, 'message' => 'Order not found.'], 404);
+        }
+
+        $title = "🔔 Customer Calling Waiter!";
+        $body = "{$customerName} called you from {$tableName}";
+        $data = [
+            'type' => 'call_waiter',
+            'order_id' => (string) $orderId,
+            'table_name' => (string) $tableName,
+            'customer_name' => (string) $customerName,
+            'click_action' => url('/admin/order-details/' . ($mainOrder ? $mainOrder->id : $orderId))
+        ];
+
+        // Gather unique user IDs to notify:
+        // 1. Staff user who accepted/created the order
+        // 2. Staff user who previously attended a call on this order
+        // 3. Restaurant Owner
+        // 4. Staff members who have provision / permissions (order, table, pending orders, rapid bill) or are ADMIN
+        $targetUserIds = [];
+        if ($acceptedByUserId) {
+            $targetUserIds[] = (int) $acceptedByUserId;
+        }
+
+        $attendedByWaiter = \App\Models\WaiterCall::where('order_id', $orderId)
+            ->whereNotNull('attended_by')
+            ->latest()
+            ->value('attended_by');
+        if ($attendedByWaiter) {
+            $targetUserIds[] = (int) $attendedByWaiter;
+        }
+
+        $restaurant = RestaurantMaster::find($restaurantId);
+        if ($restaurant && !empty($restaurant->owner_id)) {
+            $targetUserIds[] = (int) $restaurant->owner_id;
+        }
+
+        $staffMembers = User::where('restaurant_id', $restaurantId)
+            ->whereNotIn('status', ['I', 'D', 'Inactive', 'Deleted'])
+            ->get();
+
+        foreach ($staffMembers as $staff) {
+            if (
+                $staff->role_type === 'ADMIN' ||
+                $staff->isOwner() ||
+                $staff->hasPermission('order_master') ||
+                $staff->hasPermission('table_master') ||
+                $staff->hasPermission('pending_order') ||
+                $staff->hasPermission('rapid_bill') ||
+                empty($staff->permissions)
+            ) {
+                $targetUserIds[] = (int) $staff->id;
+            }
+        }
+
+        $allTargetUserIds = array_values(array_unique(array_filter($targetUserIds)));
+
+        // Record waiter call for in-app real-time notification
+        \App\Models\WaiterCall::create([
+            'restaurant_id' => $restaurantId,
+            'order_id' => $orderId,
+            'table_name' => $tableName,
+            'customer_name' => $customerName,
+            'is_attended' => false,
+        ]);
+
+        // Send Firebase push notification to all target staff/owner
+        if (!empty($allTargetUserIds)) {
+            try {
+                \App\Services\FirebaseNotificationService::sendToUsers(
+                    $allTargetUserIds,
+                    $title,
+                    $body,
+                    $data
+                );
+            } catch (\Throwable $e) {
+                Log::error('FCM Call Waiter send failed: ' . $e->getMessage());
+            }
+        }
+
+        Log::info("Call Waiter triggered for order #{$orderId}", [
+            'customer' => $customerName,
+            'table' => $tableName,
+            'accepted_by' => $acceptedByUserId,
+            'notified_users_count' => count($allTargetUserIds)
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'message' => "Waiter called! Staff has been notified for {$tableName}."
+        ]);
+    }
+
+    /**
      * Customer updates quantity of a PENDING item
      * Disallowed once item is COOKING or DONE
      */
@@ -1657,7 +1877,10 @@ public function store(Request $request)
             $order->customer_name  = $tempOrder->customer_name;
             $order->customer_phone = $tempOrder->customer_phone;
             $order->order_id       = $orderNo;
-            $order->order_type     = $tempOrder->order_type;
+            $order->order_type     = $tempOrder->order_type ?? 'DINE_IN';
+            $order->delivery_address = $tempOrder->delivery_address;
+            $order->delivery_latitude = $tempOrder->delivery_latitude;
+            $order->delivery_longitude = $tempOrder->delivery_longitude;
             $order->total_amount   = $orderTotalAmount;
             $order->taxable_amount = $orderTaxableAmount;
             $order->gst_amount     = $orderGstAmount;
@@ -1700,6 +1923,10 @@ public function store(Request $request)
                 $orderItem->sgst_amount    = $p['sgst_amount'];
                 $orderItem->igst_amount    = $p['igst_amount'];
                 $orderItem->total_amount   = $p['total_amount'];
+                $orderItem->is_raw_dish    = $origItem->is_raw_dish;
+                $orderItem->weight_in_kg   = $origItem->weight_in_kg;
+                $orderItem->weight_gram    = $origItem->weight_gram;
+                $orderItem->per_kg_price   = $origItem->per_kg_price;
                 $orderItem->order_status   = 'PENDING';
                 $orderItem->restaurant_id  = $order->restaurant_id;
                 $orderItem->user_id        = auth()->id();
@@ -1718,14 +1945,17 @@ public function store(Request $request)
             // Update temp order status to APPROVED
             $tempOrder->order_status = 'APPROVED';
             $tempOrder->order_id = $order->id;
+            $tempOrder->created_by = auth()->id() ?: $tempOrder->created_by;
             $tempOrder->save();
 
             DB::commit();
 
             // Notify kitchen staff of new order
             try {
-                $webNotificationService = app(\App\Services\WebNotificationService::class);
                 $tableName = isset($table) && $table ? $table->name : ('Table ' . ($order->table_id ?? ''));
+                $clickUrl = url('order-edit/' . $order->id);
+
+                $webNotificationService = app(\App\Services\WebNotificationService::class);
                 $webNotificationService->notifyKitchenStaffWeb(
                     $restaurantId,
                     "New Order Approved - {$tableName}",
