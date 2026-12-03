@@ -444,9 +444,9 @@
 
                             <div class="row g-4 mb-4">
                                 <div class="col-md-7">
-                                    <label class="staff-form-label">Monthly Gross Salary (₹) <span class="text-danger">*</span></label>
+                                    <label class="staff-form-label">Monthly Gross Salary ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></label>
                                     <div class="input-group input-group-lg">
-                                        <span class="input-group-text bg-light fw-bold text-muted">₹</span>
+                                        <span class="input-group-text bg-light fw-bold text-muted">{{ restaurant_currency_symbol() }}</span>
                                         <input type="number" step="0.01" min="0" class="staff-form-control form-control" id="op_monthly_salary" name="monthly_salary" value="{{ $monthlySalary }}" placeholder="e.g. 25000.00">
                                     </div>
                                     <small class="text-muted">Gross monthly salary before taxes and deductions</small>
@@ -476,7 +476,7 @@
                                         <div class="deduction-item-card">
                                             <label>
                                                 <span>PF (Provident Fund)</span>
-                                                <span class="deduct-val-preview" id="pf_amount_preview">- ₹0.00</span>
+                                                <span class="deduct-val-preview" id="pf_amount_preview">- {{ restaurant_currency_symbol() }}0.00</span>
                                             </label>
                                             <div class="input-group">
                                                 <input type="number" step="0.01" min="0" max="100" class="form-control deduction-input" id="op_pf_percentage" name="pf_percentage" value="{{ $pfPct }}" placeholder="0.00">
@@ -490,7 +490,7 @@
                                         <div class="deduction-item-card">
                                             <label>
                                                 <span>ESI</span>
-                                                <span class="deduct-val-preview" id="esi_amount_preview">- ₹0.00</span>
+                                                <span class="deduct-val-preview" id="esi_amount_preview">- {{ restaurant_currency_symbol() }}0.00</span>
                                             </label>
                                             <div class="input-group">
                                                 <input type="number" step="0.01" min="0" max="100" class="form-control deduction-input" id="op_esi_percentage" name="esi_percentage" value="{{ $esiPct }}" placeholder="0.00">
@@ -504,15 +504,15 @@
                                         <div class="deduction-item-card">
                                             <label class="d-flex justify-content-between align-items-center mb-1">
                                                 <span>P-Tax (Prof. Tax)</span>
-                                                <span class="deduct-val-preview" id="ptax_amount_preview">- ₹0.00</span>
+                                                <span class="deduct-val-preview" id="ptax_amount_preview">- {{ restaurant_currency_symbol() }}0.00</span>
                                             </label>
                                             <div class="input-group">
                                                 <select class="form-select deduction-type-select px-2" name="ptax_type" id="op_ptax_type" style="max-width: 90px; font-weight: 600; font-size: 0.78rem;">
                                                     <option value="percentage" {{ $ptaxType === 'percentage' ? 'selected' : '' }}>% Pct</option>
-                                                    <option value="fixed" {{ $ptaxType === 'fixed' ? 'selected' : '' }}>₹ Fixed</option>
+                                                    <option value="fixed" {{ $ptaxType === 'fixed' ? 'selected' : '' }}>{{ restaurant_currency_symbol() }} Fixed</option>
                                                 </select>
                                                 <input type="number" step="0.01" min="0" {!! $ptaxType === 'percentage' ? 'max="100"' : '' !!} class="form-control deduction-input" id="op_ptax_value" name="ptax_value" value="{{ $ptaxVal }}" placeholder="0.00">
-                                                <span class="input-group-text bg-light text-muted fw-bold" id="ptax_addon_symbol" style="font-size: 0.75rem;">{{ $ptaxType === 'fixed' ? '₹' : '%' }}</span>
+                                                <span class="input-group-text bg-light text-muted fw-bold" id="ptax_addon_symbol" style="font-size: 0.75rem;">{{ $ptaxType === 'fixed' ? restaurant_currency_symbol() : '%' }}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -522,15 +522,15 @@
                                         <div class="deduction-item-card">
                                             <label class="d-flex justify-content-between align-items-center mb-1">
                                                 <span>Other Deduction</span>
-                                                <span class="deduct-val-preview" id="other_amount_preview">- ₹0.00</span>
+                                                <span class="deduct-val-preview" id="other_amount_preview">- {{ restaurant_currency_symbol() }}0.00</span>
                                             </label>
                                             <div class="input-group">
                                                 <select class="form-select deduction-type-select px-2" name="other_deduction_type" id="op_other_type" style="max-width: 90px; font-weight: 600; font-size: 0.78rem;">
                                                     <option value="percentage" {{ $otherType === 'percentage' ? 'selected' : '' }}>% Pct</option>
-                                                    <option value="fixed" {{ $otherType === 'fixed' ? 'selected' : '' }}>₹ Fixed</option>
+                                                    <option value="fixed" {{ $otherType === 'fixed' ? 'selected' : '' }}>{{ restaurant_currency_symbol() }} Fixed</option>
                                                 </select>
                                                 <input type="number" step="0.01" min="0" {!! $otherType === 'percentage' ? 'max="100"' : '' !!} class="form-control deduction-input" id="op_other_value" name="other_deduction_value" value="{{ $otherVal }}" placeholder="0.00">
-                                                <span class="input-group-text bg-light text-muted fw-bold" id="other_addon_symbol" style="font-size: 0.75rem;">{{ $otherType === 'fixed' ? '₹' : '%' }}</span>
+                                                <span class="input-group-text bg-light text-muted fw-bold" id="other_addon_symbol" style="font-size: 0.75rem;">{{ $otherType === 'fixed' ? restaurant_currency_symbol() : '%' }}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -549,15 +549,15 @@
                                 </div>
                                 <div class="breakdown-row">
                                     <span>Gross Monthly Salary</span>
-                                    <span class="fw-bold" id="breakdown_gross">₹0.00</span>
+                                    <span class="fw-bold" id="breakdown_gross">{{ restaurant_currency_symbol() }}0.00</span>
                                 </div>
                                 <div class="breakdown-row total-deduct">
                                     <span>Total Deductions (PF + ESI + P-Tax + Other)</span>
-                                    <span class="fw-bold text-danger" id="breakdown_deductions">- ₹0.00</span>
+                                    <span class="fw-bold text-danger" id="breakdown_deductions">- {{ restaurant_currency_symbol() }}0.00</span>
                                 </div>
                                 <div class="breakdown-net">
                                     <span class="net-label">Estimated Net In-Hand Salary</span>
-                                    <span class="net-amount" id="breakdown_net">₹0.00</span>
+                                    <span class="net-amount" id="breakdown_net">{{ restaurant_currency_symbol() }}0.00</span>
                                 </div>
                             </div>
                         </div>
@@ -577,9 +577,9 @@
 
                             <div class="row g-4 align-items-center">
                                 <div class="col-md-6">
-                                    <label class="staff-form-label">Hourly Wage Rate (₹ / Hour) <span class="text-danger">*</span></label>
+                                    <label class="staff-form-label">Hourly Wage Rate ({{ restaurant_currency_symbol() }} / Hour) <span class="text-danger">*</span></label>
                                     <div class="input-group input-group-lg">
-                                        <span class="input-group-text bg-light fw-bold text-muted">₹</span>
+                                        <span class="input-group-text bg-light fw-bold text-muted">{{ restaurant_currency_symbol() }}</span>
                                         <input type="number" step="0.50" min="0" class="staff-form-control form-control" id="op_hourly_wage" name="hourly_wage" value="{{ $hourlyWage }}" placeholder="e.g. 150.00">
                                         <span class="input-group-text bg-light text-muted">/ hr</span>
                                     </div>
@@ -590,11 +590,11 @@
                                         <span class="text-muted small fw-bold text-uppercase d-block mb-2">Standard Projections</span>
                                         <div class="d-flex justify-content-between text-dark mb-2">
                                             <span>Standard 8-hour shift:</span>
-                                            <strong id="hourly_daily_est">₹0.00</strong>
+                                            <strong id="hourly_daily_est">{{ restaurant_currency_symbol() }}0.00</strong>
                                         </div>
                                         <div class="d-flex justify-content-between text-dark">
                                             <span>26 working days (≈208 hrs):</span>
-                                            <strong id="hourly_monthly_est" class="text-success fs-5">₹0.00</strong>
+                                            <strong id="hourly_monthly_est" class="text-success fs-5">{{ restaurant_currency_symbol() }}0.00</strong>
                                         </div>
                                     </div>
                                 </div>
@@ -1620,7 +1620,7 @@
         const activeEmpBadge = document.getElementById('active_emp_badge');
 
         function formatINR(val) {
-            return '₹' + Number(val || 0).toLocaleString('en-IN', {
+            return '{{ restaurant_currency_symbol() }}' + Number(val || 0).toLocaleString('en-IN', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
@@ -1724,7 +1724,7 @@
                 const symbolEl = document.getElementById('ptax_addon_symbol');
                 const valInput = document.getElementById('op_ptax_value');
                 if (this.value === 'fixed') {
-                    if (symbolEl) symbolEl.textContent = '₹';
+                    if (symbolEl) symbolEl.textContent = '{{ restaurant_currency_symbol() }}';
                     if (valInput) valInput.removeAttribute('max');
                 } else {
                     if (symbolEl) symbolEl.textContent = '%';
@@ -1740,7 +1740,7 @@
                 const symbolEl = document.getElementById('other_addon_symbol');
                 const valInput = document.getElementById('op_other_value');
                 if (this.value === 'fixed') {
-                    if (symbolEl) symbolEl.textContent = '₹';
+                    if (symbolEl) symbolEl.textContent = '{{ restaurant_currency_symbol() }}';
                     if (valInput) valInput.removeAttribute('max');
                 } else {
                     if (symbolEl) symbolEl.textContent = '%';

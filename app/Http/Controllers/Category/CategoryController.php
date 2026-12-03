@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Category;
 use App\Models\Plan;
+use App\Models\RestaurantMaster;
 use App\Models\SubCategory;
 use App\Models\Subscription;
 use App\Models\Exam;
+use App\Services\GeminiMenuExtractorService;
+use Illuminate\Support\Facades\DB;
 use Str;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -206,6 +209,9 @@ class CategoryController extends Controller
             ->count();
 
         $data['id'] = $id;
+        $gstInfo = $this->getRestaurantGstInfo($restaurantId);
+        $data['is_gst_enabled'] = $gstInfo['enabled'];
+        $data['restaurant_gst_percentage'] = $gstInfo['rate'];
         return view('sub_index',$data);
     }
 
@@ -768,5 +774,225 @@ class CategoryController extends Controller
 
         $writer->save('php://output');
         exit;
+    }
+
+    /**
+     * Extract dish rows from an uploaded menu image/PDF/document using Gemini AI.
+     * Does NOT store the uploaded file or set dish images (data-only extraction).
+     */
+    public function aiExtractDishes(Request $request, GeminiMenuExtractorService $extractor)
+    {
+        $request->validate([
+            'category_id' => 'required|integer',
+            'menu_file'   => 'required|file|mimes:jpg,jpeg,png,webp,gif,pdf,docx,txt,csv,xlsx,xls|max:10240',
+            'ai_hint'     => 'nullable|string|max:500',
+        ]);
+
+        $restaurantId = auth()->user()->restaurant_id;
+        $category = Category::where('id', $request->category_id)
+            ->where('restaurant_id', $restaurantId)
+            ->where('status', '!=', 'D')
+            ->first();
+
+        if (!$category) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Category not found or unauthorized.',
+            ], 404);
+        }
+
+        $quota = $this->getFoodDishQuotaInfo($restaurantId);
+        if ($quota['max'] > 0 && $quota['remaining'] <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => "Dish limit reached ({$quota['used']}/{$quota['max']}). Upgrade your plan to import more dishes.",
+            ], 422);
+        }
+
+        try {
+            $dishes = $extractor->extractDishes(
+                $request->file('menu_file'),
+                (string) $category->name,
+                (string) ($request->ai_hint ?? '')
+            );
+
+            if (empty($dishes)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No dishes could be detected in this file. Please try a clearer image or document.',
+                ], 422);
+            }
+
+            $gstInfo = $this->getRestaurantGstInfo($restaurantId);
+            $isGstEnabled = $gstInfo['enabled'];
+            $restaurantGstRate = $gstInfo['rate'];
+
+            $existingNames = SubCategory::where('restaurant_id', $restaurantId)
+                ->where('category_id', $category->id)
+                ->where('status', '!=', 'D')
+                ->pluck('name')
+                ->map(fn ($n) => mb_strtolower(trim((string) $n)))
+                ->flip()
+                ->all();
+
+            $dishes = array_map(function ($dish) use ($existingNames, $isGstEnabled, $restaurantGstRate) {
+                $key = mb_strtolower(trim($dish['name']));
+                $dish['is_duplicate'] = isset($existingNames[$key]);
+                if (!$isGstEnabled) {
+                    $dish['gst_rate'] = 0;
+                } elseif ($restaurantGstRate > 0 && floatval($dish['gst_rate'] ?? 0) <= 0) {
+                    $dish['gst_rate'] = $restaurantGstRate;
+                }
+                return $dish;
+            }, $dishes);
+
+            return response()->json([
+                'success'          => true,
+                'dishes'           => $dishes,
+                'is_gst_enabled'   => $isGstEnabled,
+                'default_gst_rate' => $restaurantGstRate,
+                'remaining'        => $quota['max'] > 0 ? $quota['remaining'] : null,
+            ]);
+        } catch (\Throwable $e) {
+            \Log::error('AI Menu Extract Failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * Save user-reviewed AI-extracted dishes into sub_category (data only; image stays null).
+     */
+    public function aiStoreDishes(Request $request)
+    {
+        $request->validate([
+            'category_id'             => 'required|integer',
+            'dishes'                  => 'required|array|min:1',
+            'dishes.*.name'           => 'required|string|max:255',
+            'dishes.*.price'          => 'required|numeric|min:0',
+            'dishes.*.food_type'      => 'required|in:VEG,NON-VEG',
+            'dishes.*.gst_rate'       => 'nullable|numeric|min:0|max:100',
+            'dishes.*.is_raw_dish'    => 'nullable|boolean',
+        ]);
+
+        $restaurantId = auth()->user()->restaurant_id;
+        $userId = auth()->id();
+
+        $category = Category::where('id', $request->category_id)
+            ->where('restaurant_id', $restaurantId)
+            ->where('status', '!=', 'D')
+            ->first();
+
+        if (!$category) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Category not found or unauthorized.',
+            ], 404);
+        }
+
+        $dishes = $request->input('dishes', []);
+        $quota = $this->getFoodDishQuotaInfo($restaurantId);
+        if ($quota['max'] > 0 && ($quota['used'] + count($dishes)) > $quota['max']) {
+            return response()->json([
+                'success' => false,
+                'message' => "Plan limit exceeded: you have {$quota['remaining']} dish slot(s) remaining out of {$quota['max']}, but selected " . count($dishes) . ' dishes.',
+            ], 422);
+        }
+
+        $existingNames = SubCategory::where('restaurant_id', $restaurantId)
+            ->where('category_id', $category->id)
+            ->where('status', '!=', 'D')
+            ->pluck('name')
+            ->map(fn ($n) => mb_strtolower(trim((string) $n)))
+            ->flip()
+            ->all();
+
+        $gstInfo = $this->getRestaurantGstInfo($restaurantId);
+        $isGstEnabled = $gstInfo['enabled'];
+        $restaurantGstRate = $gstInfo['rate'];
+
+        $inserted = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($dishes, $category, $restaurantId, $userId, $isGstEnabled, $restaurantGstRate, &$existingNames, &$inserted, &$skipped) {
+            foreach ($dishes as $row) {
+                $name = trim((string) $row['name']);
+                $key = mb_strtolower($name);
+                if ($name === '' || isset($existingNames[$key])) {
+                    $skipped++;
+                    continue;
+                }
+
+                if (!$isGstEnabled) {
+                    $gstRate = 0;
+                } else {
+                    $hasRowGst = array_key_exists('gst_rate', $row) && $row['gst_rate'] !== null && $row['gst_rate'] !== '';
+                    $gstRate = $hasRowGst ? round((float) $row['gst_rate'], 2) : $restaurantGstRate;
+                }
+
+                $dish = new SubCategory();
+                $dish->name = $name;
+                $dish->price = round((float) $row['price'], 2);
+                $dish->food_type = $row['food_type'];
+                $dish->gst_rate = $gstRate;
+                $dish->is_raw_dish = !empty($row['is_raw_dish']);
+                $dish->category_id = $category->id;
+                $dish->restaurant_id = $restaurantId;
+                $dish->user_id = $userId;
+                $dish->status = 'A';
+                $dish->image = null; // User will upload dish images manually later
+                $dish->save();
+
+                $existingNames[$key] = true;
+                $inserted++;
+            }
+        });
+
+        return response()->json([
+            'success'  => true,
+            'inserted' => $inserted,
+            'skipped'  => $skipped,
+            'message'  => "{$inserted} dish(es) imported successfully" . ($skipped > 0 ? " ({$skipped} duplicate skipped)." : '.'),
+        ]);
+    }
+
+    private function getRestaurantGstInfo(int $restaurantId): array
+    {
+        $restaurant = RestaurantMaster::find($restaurantId);
+        $hasGstin = $restaurant && trim((string) ($restaurant->gstin ?? '')) !== '';
+        $rate = $hasGstin ? round(max(0, floatval($restaurant->gst_percentage ?? 0)), 2) : 0;
+
+        return [
+            'enabled' => $hasGstin,
+            'rate'    => $rate,
+        ];
+    }
+
+    private function getFoodDishQuotaInfo(int $restaurantId): array
+    {
+        $subRestaurantId = auth()->user()->getSubscriptionRestaurantId() ?? $restaurantId;
+        $checkPlan = Subscription::where('user_id', $subRestaurantId)->active()->first();
+        $planDetails = $checkPlan ? Plan::where('id', $checkPlan->plan_id)->first() : null;
+
+        $max = ($planDetails && !empty($planDetails->total_number_of_dishes))
+            ? (int) $planDetails->total_number_of_dishes
+            : 0;
+
+        $used = SubCategory::where('restaurant_id', $restaurantId)
+            ->where('status', '!=', 'D')
+            ->whereHas('category', function ($q) {
+                $q->where(function ($cq) {
+                    $cq->where('category_type', 'RES')->orWhereNull('category_type');
+                });
+            })
+            ->count();
+
+        return [
+            'max'       => $max,
+            'used'      => $used,
+            'remaining' => $max > 0 ? max(0, $max - $used) : PHP_INT_MAX,
+        ];
     }
 }

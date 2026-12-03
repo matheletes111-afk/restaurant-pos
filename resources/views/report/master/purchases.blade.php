@@ -95,7 +95,7 @@
                             <i class="fas fa-money-bill-wave"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value text-warning">₹{{ number_format($totalPurchasesAmount, 2) }}</div>
+                    <div class="mr-kpi-value text-warning">{{ restaurant_currency_symbol() }}{{ number_format($totalPurchasesAmount, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <span>Total procurement outlay</span>
                     </div>
@@ -139,7 +139,7 @@
                             <th>Supplier Name</th>
                             <th>Shop / Organization</th>
                             <th>Total Items</th>
-                            <th>Invoice Amount (₹)</th>
+                            <th>Invoice Amount ({{ restaurant_currency_symbol() }})</th>
                             <th>Items Summary</th>
                             <th>Remarks</th>
                         </tr>
@@ -170,7 +170,7 @@
                                     </span>
                                 </td>
                                 <td class="font-weight-bold text-dark">
-                                    ₹{{ number_format($purchase->total_amount, 2) }}
+                                    {{ restaurant_currency_symbol() }}{{ number_format($purchase->total_amount, 2) }}
                                 </td>
                                 <td>
                                     @if($purchase->items->isNotEmpty())

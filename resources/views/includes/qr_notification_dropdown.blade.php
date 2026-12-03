@@ -202,7 +202,7 @@
               </div>
               <div class="text-end flex-shrink-0">
                 <span class="fw-bold text-success" style="font-size: 0.88rem;">
-                  ₹{{ number_format((float)$ord->grand_total, 2) }}
+                  {{ restaurant_currency_symbol() }}{{ number_format((float)$ord->grand_total, 2) }}
                 </span>
               </div>
             </div>

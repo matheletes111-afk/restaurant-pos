@@ -526,7 +526,7 @@
                     </div>
                     <div class="fp-kpi-value">{{ number_format($parentTodayNetworkOrders ?? $allRestaurants->sum('today_orders')) }}</div>
                     <p class="fp-kpi-sub">
-                        <i class="fas fa-calendar-day text-warning"></i> ₹{{ number_format(($parentTodayNetworkRevenue ?? $allRestaurants->sum('today_revenue')), 0) }} generated today
+                        <i class="fas fa-calendar-day text-warning"></i> {{ restaurant_currency_symbol() }}{{ number_format(($parentTodayNetworkRevenue ?? $allRestaurants->sum('today_revenue')), 0) }} generated today
                     </p>
                 </div>
             </div>
@@ -554,7 +554,7 @@
                             <i class="fas fa-coins"></i>
                         </div>
                     </div>
-                    <div class="fp-kpi-value text-success">₹{{ number_format(($parentTotalNetworkRevenue ?? $allRestaurants->sum('total_revenue')), 0) }}</div>
+                    <div class="fp-kpi-value text-success">{{ restaurant_currency_symbol() }}{{ number_format(($parentTotalNetworkRevenue ?? $allRestaurants->sum('total_revenue')), 0) }}</div>
                     <p class="fp-kpi-sub">
                         <i class="fas fa-chart-line text-success"></i> Combined network sales
                     </p>
@@ -628,7 +628,7 @@
                                 <div class="fp-mini-stat">
                                     <div class="fp-mini-stat-label">Today Orders</div>
                                     <div class="fp-mini-stat-val text-warning">{{ number_format($rest->today_orders) }}</div>
-                                    <div class="fp-mini-stat-sub">₹{{ number_format($rest->today_revenue, 0) }}</div>
+                                    <div class="fp-mini-stat-sub">{{ restaurant_currency_symbol() }}{{ number_format($rest->today_revenue, 0) }}</div>
                                 </div>
 
                                 <div class="fp-mini-stat">
@@ -639,7 +639,7 @@
 
                                 <div class="fp-lifetime-box">
                                     <span><i class="fas fa-wallet me-1"></i> Lifetime Sales:</span>
-                                    <strong>₹{{ number_format($rest->total_revenue, 2) }}</strong>
+                                    <strong>{{ restaurant_currency_symbol() }}{{ number_format($rest->total_revenue, 2) }}</strong>
                                 </div>
                             </div>
                         </div>

@@ -232,6 +232,133 @@
       transform: translateY(-1px);
     }
 
+    /* Offline Mode & Batch Sync UI */
+    .rapid-net-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 24px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .rapid-net-pill .net-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+    .rapid-net-pill.is-offline {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+    .rapid-net-pill.is-offline .net-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b;
+      animation: rapidOfflinePulse 1.4s infinite;
+    }
+    .rapid-net-pill.is-syncing {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.55);
+      color: #bfdbfe;
+    }
+    .rapid-net-pill.is-syncing .net-dot {
+      background: #60a5fa;
+      box-shadow: 0 0 8px #60a5fa;
+    }
+    @keyframes rapidOfflinePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+    .rapid-btn-queue {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      padding: 6px 13px;
+      border-radius: 24px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .rapid-btn-queue:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .rapid-btn-queue.has-pending {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+    }
+    .rapid-offline-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .rapid-offline-banner.mode-offline {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      color: #92400e;
+    }
+    .rapid-offline-banner.mode-syncing {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      color: #1e40af;
+    }
+    .rapid-offline-banner.mode-warning {
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      color: #991b1b;
+    }
+    .rapid-offline-toast-host {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 10950;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 380px;
+      pointer-events: none;
+    }
+    .rapid-offline-toast {
+      pointer-events: auto;
+      padding: 12px 16px;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0f172a;
+      border-left: 4px solid #ff5e14;
+    }
+    .rapid-offline-toast.toast-success { border-left-color: #10b981; }
+    .rapid-offline-toast.toast-warning { border-left-color: #f59e0b; }
+    .rapid-offline-toast.toast-danger  { border-left-color: #ef4444; }
+    .rapid-offline-toast.toast-info    { border-left-color: #3b82f6; }
+
     /* Main Grid Layout */
     .rapid-workspace {
       display: grid;
@@ -1842,12 +1969,39 @@
       </div>
 
       <div class="rapid-top-actions">
-        <span class="text-white small fw-bold d-none d-md-inline" id="liveClock">
+        <span class="rapid-net-pill" id="rapidNetStatusPill" title="Live connection status">
+          <span class="net-dot"></span>
+          <span id="rapidNetStatusText">Online</span>
+        </span>
+        <button type="button" class="rapid-btn-queue" id="btnOpenOfflineQueue" title="View Offline Bills & Batch Sync Queue">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span class="d-none d-sm-inline">Sync Queue</span>
+          <span class="badge bg-dark text-white rounded-pill" id="offlinePendingBadge" style="display:none; font-size:0.72rem;">0</span>
+        </button>
+        <span class="text-white small fw-bold d-none d-lg-inline" id="liveClock">
           <i class="fa-regular fa-clock me-1"></i> --:--:--
         </span>
         <a href="{{ route('order.management.dashboard') }}" class="rapid-btn-secondary">
-          <i class="fa-solid fa-table-cells"></i> Floor Orders
+          <i class="fa-solid fa-table-cells"></i> <span class="d-none d-sm-inline">Floor Orders</span>
         </a>
+      </div>
+    </div>
+
+    <!-- Offline / Batch Sync Status Banner -->
+    <div class="rapid-offline-banner" id="rapidOfflineBanner">
+      <div class="d-flex align-items-center gap-2">
+        <i class="fa-solid fa-wifi" id="rapidOfflineBannerIcon"></i>
+        <span id="rapidOfflineBannerText">Offline Mode active. Bills will be queued locally and synced in batches once internet returns.</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <div id="rapidSyncProgressWrap" style="display:none; width: 150px;">
+          <div class="progress" style="height: 8px; border-radius: 99px; background: rgba(30,64,175,0.15);">
+            <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" id="rapidSyncProgressBar" style="width: 0%;"></div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-warning fw-bold" id="btnBannerSyncNow" style="border-radius: 20px; font-size: 0.76rem;">
+          <i class="fa-solid fa-rotate me-1"></i> Sync Now
+        </button>
       </div>
     </div>
 
@@ -1978,10 +2132,10 @@
                 <div class="dish-bottom-bar">
                   <div class="dish-price">
                     @if($dishDiscount > 0)
-                      <span>₹{{ number_format($dishFinalPrice, 2) }}</span>
-                      <small class="text-muted text-decoration-line-through ms-1" style="font-size: 0.75rem; font-weight: normal;">₹{{ number_format($dishPrice, 2) }}</small>
+                      <span>{{ restaurant_currency_symbol($restaurant ?? null) }}{{ number_format($dishFinalPrice, 2) }}</span>
+                      <small class="text-muted text-decoration-line-through ms-1" style="font-size: 0.75rem; font-weight: normal;">{{ restaurant_currency_symbol($restaurant ?? null) }}{{ number_format($dishPrice, 2) }}</small>
                     @else
-                      ₹{{ number_format($dishPrice, 2) }}
+                      {{ restaurant_currency_symbol($restaurant ?? null) }}{{ number_format($dishPrice, 2) }}
                     @endif
                     @if($isRawDish)
                       <small class="text-muted fw-bold" style="font-size: 0.72rem;">/Kg</small>
@@ -2031,7 +2185,7 @@
                 </div>
 
                 <div class="dish-bottom-bar">
-                  <div class="dish-price">₹{{ number_format($addonPrice, 2) }}</div>
+                  <div class="dish-price">{{ restaurant_currency_symbol($restaurant ?? null) }}{{ number_format($addonPrice, 2) }}</div>
                   <div class="dish-add-btn" style="background: linear-gradient(135deg, #ff5e14 0%, #ff8c42 100%); color: #fff;">
                     <i class="fa-solid fa-plus"></i>
                   </div>
@@ -2126,7 +2280,7 @@
 
                 <div class="dish-bottom-bar">
                   <div class="dish-price">
-                    From ₹{{ number_format($bMinPrice, 2) }}
+                    From {{ restaurant_currency_symbol($restaurant ?? null) }}{{ number_format($bMinPrice, 2) }}
                   </div>
                   <div class="dish-add-btn" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #fff; width:auto; padding:2px 8px; border-radius:6px; font-weight:700; font-size:0.75rem; gap:4px;">
                     <i class="fa-solid fa-wine-glass"></i> Select Peg
@@ -2233,12 +2387,12 @@
         <div class="summary-deck">
           <div class="summary-row">
             <span>Items Subtotal:</span>
-            <span class="fw-bold" id="lblSubtotal">₹0.00</span>
+            <span class="fw-bold" id="lblSubtotal">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
           </div>
 
           <div class="summary-row" id="rowItemDiscounts" style="display: none; color: #059669;">
             <span>Total Item Discount:</span>
-            <span class="fw-bold" id="lblItemDiscounts">-₹0.00</span>
+            <span class="fw-bold" id="lblItemDiscounts">-{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
           </div>
 
           <!-- Overall Order Discount Input -->
@@ -2246,12 +2400,12 @@
             <div class="d-flex align-items-center justify-content-between mb-1">
               <span class="small fw-bold text-dark"><i class="fa-solid fa-tags text-primary me-1"></i> Order Discount:</span>
               <div class="btn-group btn-group-sm" role="group">
-                <button type="button" class="btn btn-sm btn-outline-primary active btn-rapid-disc-type py-0 px-2" data-type="FIXED" id="btnRapidDiscFixed" style="font-size: 0.72rem; height: 22px;">₹ Fixed</button>
+                <button type="button" class="btn btn-sm btn-outline-primary active btn-rapid-disc-type py-0 px-2" data-type="FIXED" id="btnRapidDiscFixed" style="font-size: 0.72rem; height: 22px;">{{ restaurant_currency_symbol($restaurant ?? null) }} Fixed</button>
                 <button type="button" class="btn btn-sm btn-outline-primary btn-rapid-disc-type py-0 px-2" data-type="PERCENT" id="btnRapidDiscPercent" style="font-size: 0.72rem; height: 22px;">% Percent</button>
               </div>
             </div>
             <div class="input-group input-group-sm">
-              <span class="input-group-text bg-white px-2 py-0" id="lblRapidDiscSymbol" style="font-size: 0.75rem; font-weight: 700;">₹</span>
+              <span class="input-group-text bg-white px-2 py-0" id="lblRapidDiscSymbol" style="font-size: 0.75rem; font-weight: 700;">{{ restaurant_currency_symbol($restaurant ?? null) }}</span>
               <input type="number" step="any" min="0" class="form-control form-control-sm py-0" id="txtOrderDiscount" placeholder="0" value="0" style="font-weight: 600; font-size: 0.85rem; height: 28px;">
               <input type="hidden" id="selOrderDiscountType" value="FIXED">
             </div>
@@ -2259,38 +2413,38 @@
 
           <div class="summary-row" id="rowOrderDiscount" style="display: none; color: #dc2626;">
             <span id="lblOrderDiscountTitle">Order Discount:</span>
-            <span class="fw-bold" id="lblOrderDiscountAmount">-₹0.00</span>
+            <span class="fw-bold" id="lblOrderDiscountAmount">-{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
           </div>
 
           @if($isGstEnabled)
             <div class="summary-row" id="rowFoodTaxable">
               <span>Taxable Amount (Food):</span>
-              <span id="lblTaxable">₹0.00</span>
+              <span id="lblTaxable">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
             </div>
             <div class="summary-row" id="rowGst">
               <span>GST ({{ $gstPercentage }}%):</span>
-              <span id="lblGst">₹0.00</span>
+              <span id="lblGst">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
             </div>
           @endif
 
           <div class="summary-row" id="rowTotalVatable" style="display: none; color: #047857;">
             <span>Vatable Amount (Liquor):</span>
-            <span class="fw-bold" id="lblTotalVatable">₹0.00</span>
+            <span class="fw-bold" id="lblTotalVatable">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
           </div>
 
           <div class="summary-row" id="rowTotalVat" style="display: none; color: #047857;">
             <span>State VAT (Liquor):</span>
-            <span class="fw-bold" id="lblTotalVat">+₹0.00</span>
+            <span class="fw-bold" id="lblTotalVat">+{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
           </div>
 
           <div class="summary-row">
             <span>Round Off:</span>
-            <span id="lblRoundOff">₹0.00</span>
+            <span id="lblRoundOff">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
           </div>
 
           <div class="summary-row grand-total-row">
             <span>Grand Total:</span>
-            <span class="grand-total-val" id="lblGrandTotal">₹0.00</span>
+            <span class="grand-total-val" id="lblGrandTotal">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
           </div>
         </div>
 
@@ -2312,7 +2466,7 @@
                 <span><i class="fa-solid fa-money-bill-wave"></i> Cash</span>
               </div>
               <div class="p-input-wrap">
-                <span>₹</span>
+                <span>{{ restaurant_currency_symbol($restaurant ?? null) }}</span>
                 <input type="number" id="inputCashAmount" class="p-input" min="0" step="any" value="0" inputmode="decimal" onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();">
               </div>
             </div>
@@ -2323,7 +2477,7 @@
                 <span><i class="fa-solid fa-qrcode"></i> UPI / QR</span>
               </div>
               <div class="p-input-wrap">
-                <span>₹</span>
+                <span>{{ restaurant_currency_symbol($restaurant ?? null) }}</span>
                 <input type="number" id="inputUpiAmount" class="p-input" min="0" step="any" value="0" inputmode="decimal" onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();">
               </div>
             </div>
@@ -2332,7 +2486,7 @@
           <!-- Payment Status / Balance Indicator -->
           <div class="payment-status-badge exact" id="paymentStatusBadge">
             <span id="paymentStatusText"><i class="fa-solid fa-check-circle"></i> Payment Balanced</span>
-            <span id="paymentDiffText">₹0.00</span>
+            <span id="paymentDiffText">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
           </div>
         </div>
 
@@ -2365,7 +2519,7 @@
         <span class="food-symbol veg" id="addonModalFoodSymbol"></span>
         <div>
           <h5 class="m-0 text-white fw-bold" id="addonModalDishTitle" style="font-size: 1.05rem;">Customize Add-ons</h5>
-          <small class="text-white-50" id="addonModalBasePrice" style="font-size: 0.78rem;">Base Price: ₹0.00</small>
+          <small class="text-white-50" id="addonModalBasePrice" style="font-size: 0.78rem;">Base Price: {{ restaurant_currency_symbol($restaurant ?? null) }}0.00</small>
         </div>
       </div>
       <button type="button" class="btn-close btn-close-white" id="btnCloseAddonModal"></button>
@@ -2398,11 +2552,11 @@
       <div class="mt-3 p-2 rounded d-flex align-items-center justify-content-between" style="background: #f8fafc; border: 1.5px solid #e2e8f0;">
         <div>
           <div class="small text-muted" style="font-size: 0.72rem;">Selected Add-ons</div>
-          <div class="fw-bold text-dark" id="addonModalSelectedSummary" style="font-size: 0.86rem;">0 Add-ons (+₹0.00)</div>
+          <div class="fw-bold text-dark" id="addonModalSelectedSummary" style="font-size: 0.86rem;">0 Add-ons (+{{ restaurant_currency_symbol($restaurant ?? null) }}0.00)</div>
         </div>
         <div class="text-end">
           <div class="small text-muted" style="font-size: 0.72rem;">New Unit Price</div>
-          <div class="fw-bold text-primary" id="addonModalNewUnitPrice" style="font-size: 1.05rem; font-family: 'Outfit', sans-serif;">₹0.00</div>
+          <div class="fw-bold text-primary" id="addonModalNewUnitPrice" style="font-size: 1.05rem; font-family: 'Outfit', sans-serif;">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</div>
         </div>
       </div>
 
@@ -2427,7 +2581,7 @@
       </div>
       <div>
         <div class="fw-bold text-white" style="font-size: 0.95rem;" id="floatCartItemCount">0 Items</div>
-        <div class="text-warning fw-bold" style="font-size: 0.85rem;" id="floatCartTotal">₹0.00</div>
+        <div class="text-warning fw-bold" style="font-size: 0.85rem;" id="floatCartTotal">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</div>
       </div>
     </div>
     <button type="button" class="btn btn-sm btn-light fw-bold px-3 py-2 text-dark shadow-sm" id="btnFloatViewBill" style="border-radius: 20px; font-size: 0.84rem;">
@@ -2443,7 +2597,7 @@
         <span class="food-symbol veg" id="mapAddonFoodSymbol"></span>
         <div>
           <h5 class="m-0 text-white fw-bold" id="mapAddonTitle" style="font-size: 1.02rem;">Add Add-on</h5>
-          <small class="text-warning fw-bold" id="mapAddonPrice" style="font-size: 0.8rem;">+₹0.00 / portion</small>
+          <small class="text-warning fw-bold" id="mapAddonPrice" style="font-size: 0.8rem;">+{{ restaurant_currency_symbol($restaurant ?? null) }}0.00 / portion</small>
         </div>
       </div>
       <button type="button" class="btn-close btn-close-white" id="btnCloseMapAddonModal"></button>
@@ -2504,15 +2658,15 @@
         </div>
         <div class="d-flex justify-content-between text-muted small mb-1">
           <span>Vatable Base Amount:</span>
-          <strong class="text-dark font-monospace">₹<span id="rapidBarTaxableAmt">0.00</span></strong>
+          <strong class="text-dark font-monospace">{{ restaurant_currency_symbol($restaurant ?? null) }}<span id="rapidBarTaxableAmt">0.00</span></strong>
         </div>
         <div class="d-flex justify-content-between text-muted small mb-1">
           <span>State VAT (<span id="rapidBarVatRateVal">0</span>%):</span>
-          <strong class="text-success font-monospace">+₹<span id="rapidBarVatAmt">0.00</span></strong>
+          <strong class="text-success font-monospace">+{{ restaurant_currency_symbol($restaurant ?? null) }}<span id="rapidBarVatAmt">0.00</span></strong>
         </div>
         <div class="d-flex justify-content-between fs-6 fw-bold pt-2 border-top" style="border-color: #fef3c7 !important;">
           <span class="text-dark">Total Amount (Incl. VAT):</span>
-          <span class="text-warning-dark font-monospace fs-5 text-dark">₹<span id="rapidBarLineTotal">0.00</span></span>
+          <span class="text-warning-dark font-monospace fs-5 text-dark">{{ restaurant_currency_symbol($restaurant ?? null) }}<span id="rapidBarLineTotal">0.00</span></span>
         </div>
       </div>
 
@@ -2542,7 +2696,7 @@
           <span class="food-symbol-micro veg" id="rawModalFoodSymbol"></span>
         </div>
         <h5 class="m-0 text-white fw-bold" id="rawModalDishTitle" style="font-size: 1.15rem;">Dish Name</h5>
-        <small class="text-white-50" id="rawModalRateText" style="font-size: 0.82rem;">Rate: ₹0.00 / Kg</small>
+        <small class="text-white-50" id="rawModalRateText" style="font-size: 0.82rem;">Rate: {{ restaurant_currency_symbol($restaurant ?? null) }}0.00 / Kg</small>
       </div>
       <button type="button" class="btn-close btn-close-white" id="btnCloseRawModal"></button>
     </div>
@@ -2588,11 +2742,11 @@
         </div>
         <div class="d-flex justify-content-between align-items-center mb-1">
           <span class="text-muted small fw-bold">Base Price / Kg:</span>
-          <span class="text-dark font-monospace fw-bold" id="rawModalPerKgDisplay">₹0.00 / Kg</span>
+          <span class="text-dark font-monospace fw-bold" id="rawModalPerKgDisplay">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00 / Kg</span>
         </div>
         <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: #cbd5e1 !important;">
           <span class="text-dark fw-bold">Calculated Price:</span>
-          <span class="text-primary fw-bold font-monospace" id="rawModalCalculatedPrice" style="font-size: 1.35rem; font-family: 'Outfit', sans-serif;">₹0.00</span>
+          <span class="text-primary fw-bold font-monospace" id="rawModalCalculatedPrice" style="font-size: 1.35rem; font-family: 'Outfit', sans-serif;">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
         </div>
       </div>
 
@@ -2610,7 +2764,7 @@
 
 @include('includes.footer')
 
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="{{ asset('js/jquery-3.6.0.min.js') }}"></script>
 
 <script>
 window.POS_RESTAURANT_ADDONS = @json($restaurant_addons ?? []);
@@ -2874,8 +3028,8 @@ $(document).ready(function() {
               </label>
             </div>
             <div class="text-end">
-              <div class="fw-bold text-dark fs-6 font-monospace">₹${basePrice.toFixed(2)}</div>
-              <div class="small text-success font-monospace">+₹${vatAmt.toFixed(2)} VAT (${vatRate}%)</div>
+              <div class="fw-bold text-dark fs-6 font-monospace">{{ restaurant_currency_symbol($restaurant ?? null) }}${basePrice.toFixed(2)}</div>
+              <div class="small text-success font-monospace">+{{ restaurant_currency_symbol($restaurant ?? null) }}${vatAmt.toFixed(2)} VAT (${vatRate}%)</div>
             </div>
           </div>
           <div class="d-flex align-items-center justify-content-between pt-2 border-top">
@@ -2916,8 +3070,8 @@ $(document).ready(function() {
                 </label>
               </div>
               <div class="text-end">
-                <div class="fw-bold text-dark fs-6 font-monospace">₹${vPrice.toFixed(2)}</div>
-                <div class="small text-success font-monospace">+₹${vatAmt.toFixed(2)} VAT (${vatRate}%)</div>
+                <div class="fw-bold text-dark fs-6 font-monospace">{{ restaurant_currency_symbol($restaurant ?? null) }}${vPrice.toFixed(2)}</div>
+                <div class="small text-success font-monospace">+{{ restaurant_currency_symbol($restaurant ?? null) }}${vatAmt.toFixed(2)} VAT (${vatRate}%)</div>
               </div>
             </div>
             <div class="d-flex align-items-center justify-content-between pt-2 border-top">
@@ -2966,7 +3120,7 @@ $(document).ready(function() {
       $('#rapidBarConfirmBtnText').text('Select at least 1 peg');
     } else {
       confirmBtn.prop('disabled', false).css('opacity', '1');
-      $('#rapidBarConfirmBtnText').text(`Add ${totalQty} Drink(s) to Bill (₹${totalLineAmt.toFixed(2)})`);
+      $('#rapidBarConfirmBtnText').text(`Add ${totalQty} Drink(s) to Bill ({{ restaurant_currency_symbol($restaurant ?? null) }}${totalLineAmt.toFixed(2)})`);
     }
   }
 
@@ -3104,8 +3258,8 @@ $(document).ready(function() {
     let isNonVeg = (dish.food_type === 'non-veg' || dish.food_type === 'nonveg');
     $('#rawModalFoodSymbol').removeClass('veg nonveg').addClass(isNonVeg ? 'nonveg' : 'veg');
     let perKg = parseFloat(dish.price) || 0;
-    $('#rawModalRateText').text('Rate: ₹' + perKg.toFixed(2) + ' / Kg');
-    $('#rawModalPerKgDisplay').text('₹' + perKg.toFixed(2) + ' / Kg');
+    $('#rawModalRateText').text('Rate: {{ restaurant_currency_symbol($restaurant ?? null) }}' + perKg.toFixed(2) + ' / Kg');
+    $('#rawModalPerKgDisplay').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + perKg.toFixed(2) + ' / Kg');
     
     // Default 1 kg 0 grams
     $('#rawModalKgInput').val(1);
@@ -3128,7 +3282,7 @@ $(document).ready(function() {
     let weightText = `${kg > 0 ? kg + ' Kg ' : ''}${gram > 0 ? gram + ' g' : ''}`.trim();
     if (!weightText) weightText = '0 g';
     $('#rawModalTotalWeightDisplay').text(`${weightText} (${totalKg.toFixed(3)} Kg)`);
-    $('#rawModalCalculatedPrice').text('₹' + calculated.toFixed(2));
+    $('#rawModalCalculatedPrice').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + calculated.toFixed(2));
   }
 
   $(document).on('input change', '#rawModalKgInput, #rawModalGramInput', function() {
@@ -3394,9 +3548,9 @@ $(document).ready(function() {
       let displayTotal = netTotal + vatAmt;
 
       let row = $(this).closest('.cart-item-card');
-      row.find('.cart-item-net-val').text('₹' + displayTotal.toFixed(2));
+      row.find('.cart-item-net-val').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + displayTotal.toFixed(2));
       if (discAmt > 0) {
-        row.find('.item-disc-tag').text(`-₹${discAmt.toFixed(2)}`).show();
+        row.find('.item-disc-tag').text(`-{{ restaurant_currency_symbol($restaurant ?? null) }}${discAmt.toFixed(2)}`).show();
       } else {
         row.find('.item-disc-tag').hide();
       }
@@ -3496,7 +3650,7 @@ $(document).ready(function() {
     });
 
     $('#addonModalDishTitle').text(item.name);
-    $('#addonModalBasePrice').text('Base Price: ₹' + (item.base_price || item.price).toFixed(2));
+    $('#addonModalBasePrice').text('Base Price: {{ restaurant_currency_symbol($restaurant ?? null) }}' + (item.base_price || item.price).toFixed(2));
     
     let foodSymbol = $('#addonModalFoodSymbol');
     foodSymbol.removeClass('veg nonveg');
@@ -3533,7 +3687,7 @@ $(document).ready(function() {
 
           <div class="d-flex align-items-center gap-2">
             <span class="badge bg-light text-dark font-monospace fw-bold border" style="font-size: 0.82rem;">
-              +₹${parseFloat(addon.price).toFixed(2)}
+              +{{ restaurant_currency_symbol($restaurant ?? null) }}${parseFloat(addon.price).toFixed(2)}
             </span>
             <div class="addon-modal-qty-control ${isChecked ? '' : 'd-none'}" data-id="${addon.id}">
               <button type="button" class="btn-addon-modal-qty btn-addon-modal-dec" data-id="${addon.id}" title="Decrease quantity">-</button>
@@ -3584,11 +3738,11 @@ $(document).ready(function() {
     });
 
     let countTypes = selectedAddons.length;
-    $('#addonModalSelectedSummary').text(countTypes + ' Add-on' + (countTypes === 1 ? '' : 's') + ' (' + totalAddonQty + ' item' + (totalAddonQty === 1 ? '' : 's') + ') (+₹' + totalAddonsCost.toFixed(2) + ')');
+    $('#addonModalSelectedSummary').text(countTypes + ' Add-on' + (countTypes === 1 ? '' : 's') + ' (' + totalAddonQty + ' item' + (totalAddonQty === 1 ? '' : 's') + ') (+{{ restaurant_currency_symbol($restaurant ?? null) }}' + totalAddonsCost.toFixed(2) + ')');
     
     let base = item.base_price !== undefined ? item.base_price : item.price;
     let newUnitPrice = base + totalAddonsCost;
-    $('#addonModalNewUnitPrice').text('₹' + newUnitPrice.toFixed(2));
+    $('#addonModalNewUnitPrice').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + newUnitPrice.toFixed(2));
   }
 
   // Live Checkbox toggle inside Modal
@@ -3901,7 +4055,7 @@ $(document).ready(function() {
                 <span class="food-symbol-micro ${dotClass}"></span>
                 <span class="addon-name-txt" title="${a.name}">${a.name}</span>
               </td>
-              <td class="addon-td-rate">₹${aPrice.toFixed(0)}</td>
+              <td class="addon-td-rate">{{ restaurant_currency_symbol($restaurant ?? null) }}${aPrice.toFixed(0)}</td>
               <td class="addon-td-qty">
                 <div class="nested-addon-qty-ctrl">
                   <button type="button" class="btn-addon-chip-dec" data-dish-id="${cartKey}" data-addon-id="${a.id}" title="Decrease quantity">-</button>
@@ -3909,7 +4063,7 @@ $(document).ready(function() {
                   <button type="button" class="btn-addon-chip-inc" data-dish-id="${cartKey}" data-addon-id="${a.id}" title="Increase quantity">+</button>
                 </div>
               </td>
-              <td class="addon-td-total">₹${aTotal.toFixed(2)}</td>
+              <td class="addon-td-total">{{ restaurant_currency_symbol($restaurant ?? null) }}${aTotal.toFixed(2)}</td>
               <td class="addon-td-del">
                 <button type="button" class="btn-remove-addon" data-dish-id="${cartKey}" data-addon-id="${a.id}" title="Remove ${a.name}">
                   <i class="fa-solid fa-xmark"></i>
@@ -3951,7 +4105,7 @@ $(document).ready(function() {
             <span class="cart-item-title text-truncate" title="${item.name}">${item.name}</span>
           </div>
           <div class="cart-item-price-meta">
-            Rate: ₹${basePrice.toFixed(2)} / peg ${vatRate > 0 ? `• <span class="text-success fw-bold">+VAT ${vatRate}% = ₹${unitTotal.toFixed(2)}</span>` : ''}
+            Rate: {{ restaurant_currency_symbol($restaurant ?? null) }}${basePrice.toFixed(2)} / peg ${vatRate > 0 ? `• <span class="text-success fw-bold">+VAT ${vatRate}% = {{ restaurant_currency_symbol($restaurant ?? null) }}${unitTotal.toFixed(2)}</span>` : ''}
           </div>
         `;
       } else if (item.is_addon) {
@@ -3962,7 +4116,7 @@ $(document).ready(function() {
             <span class="badge bg-warning text-dark ms-1" style="font-size: 0.6rem; font-weight: 800; padding: 1px 4px; border-radius: 4px; flex-shrink: 0;">Add-on</span>
           </div>
           <div class="cart-item-price-meta">
-            Rate: ₹${basePrice.toFixed(2)} / portion
+            Rate: {{ restaurant_currency_symbol($restaurant ?? null) }}${basePrice.toFixed(2)} / portion
           </div>
         `;
       } else if (item.is_raw_dish) {
@@ -3990,7 +4144,7 @@ $(document).ready(function() {
             ${customizeBtnHtml}
           </div>
           <div class="cart-item-price-meta">
-            Rate: ₹${basePrice.toFixed(2)} / portion${addonsCost > 0 ? ` • <span class="text-warning-dark fw-bold">+₹${addonsCost.toFixed(2)} Add-ons</span>` : ''}
+            Rate: {{ restaurant_currency_symbol($restaurant ?? null) }}${basePrice.toFixed(2)} / portion${addonsCost > 0 ? ` • <span class="text-warning-dark fw-bold">+{{ restaurant_currency_symbol($restaurant ?? null) }}${addonsCost.toFixed(2)} Add-ons</span>` : ''}
           </div>
         `;
       }
@@ -4016,9 +4170,9 @@ $(document).ready(function() {
               </div>
 
               <div class="cart-item-total">
-                <div class="cart-item-net-val">₹${lineDisplayTotal.toFixed(2)}</div>
+                <div class="cart-item-net-val">{{ restaurant_currency_symbol($restaurant ?? null) }}${lineDisplayTotal.toFixed(2)}</div>
                 ${item.is_bar && item.vat_rate > 0 ? `<div class="small text-muted" style="font-size: 0.6rem; line-height: 1;">(incl. VAT)</div>` : ''}
-                <div class="item-disc-tag" style="${discAmt > 0 ? '' : 'display: none;'}">-₹${discAmt.toFixed(2)}</div>
+                <div class="item-disc-tag" style="${discAmt > 0 ? '' : 'display: none;'}">-{{ restaurant_currency_symbol($restaurant ?? null) }}${discAmt.toFixed(2)}</div>
               </div>
 
               <button type="button" class="btn-remove-item" data-id="${cartKey}" title="Remove item">
@@ -4192,11 +4346,11 @@ $(document).ready(function() {
     let grandTotal = Math.round(exactTotal);
     let roundOff = grandTotal - exactTotal;
 
-    $('#lblSubtotal').text('₹' + grossSubtotal.toFixed(2));
+    $('#lblSubtotal').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + grossSubtotal.toFixed(2));
     
     if (totalDiscountAmount > 0) {
       $('#rowItemDiscounts').show();
-      $('#lblItemDiscounts').text('-₹' + totalDiscountAmount.toFixed(2));
+      $('#lblItemDiscounts').text('-{{ restaurant_currency_symbol($restaurant ?? null) }}' + totalDiscountAmount.toFixed(2));
     } else {
       $('#rowItemDiscounts').hide();
     }
@@ -4205,7 +4359,7 @@ $(document).ready(function() {
       $('#rowOrderDiscount').show();
       let discLabel = orderDiscountType === 'PERCENT' ? `Order Disc (${overallDiscountPercent.toFixed(1)}%):` : 'Order Disc (Fixed):';
       $('#lblOrderDiscountTitle').text(discLabel);
-      $('#lblOrderDiscountAmount').text('-₹' + overallDiscountAmt.toFixed(2));
+      $('#lblOrderDiscountAmount').text('-{{ restaurant_currency_symbol($restaurant ?? null) }}' + overallDiscountAmt.toFixed(2));
     } else {
       $('#rowOrderDiscount').hide();
     }
@@ -4214,8 +4368,8 @@ $(document).ready(function() {
       if (netFoodTaxable > 0 || netLiquorTaxable === 0) {
         $('#rowFoodTaxable').show();
         $('#rowGst').show();
-        $('#lblTaxable').text('₹' + netFoodTaxable.toFixed(2));
-        $('#lblGst').text('₹' + gstAmount.toFixed(2));
+        $('#lblTaxable').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + netFoodTaxable.toFixed(2));
+        $('#lblGst').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + gstAmount.toFixed(2));
       } else {
         // Only liquor items in cart: hide food GST rows
         $('#rowFoodTaxable').hide();
@@ -4225,16 +4379,16 @@ $(document).ready(function() {
 
     if (netLiquorTaxable > 0) {
       $('#rowTotalVatable').show();
-      $('#lblTotalVatable').text('₹' + netLiquorTaxable.toFixed(2));
+      $('#lblTotalVatable').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + netLiquorTaxable.toFixed(2));
       $('#rowTotalVat').show();
-      $('#lblTotalVat').text('+₹' + totalVat.toFixed(2));
+      $('#lblTotalVat').text('+{{ restaurant_currency_symbol($restaurant ?? null) }}' + totalVat.toFixed(2));
     } else {
       $('#rowTotalVatable').hide();
       $('#rowTotalVat').hide();
     }
 
-    $('#lblRoundOff').text((roundOff >= 0 ? '+' : '') + '₹' + roundOff.toFixed(2));
-    $('#lblGrandTotal').text('₹' + grandTotal.toFixed(2));
+    $('#lblRoundOff').text((roundOff >= 0 ? '+' : '') + '{{ restaurant_currency_symbol($restaurant ?? null) }}' + roundOff.toFixed(2));
+    $('#lblGrandTotal').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + grandTotal.toFixed(2));
 
     // Update max attribute on payment input fields
     $('#inputCashAmount').attr('max', grandTotal > 0 ? grandTotal : 0);
@@ -4262,7 +4416,7 @@ $(document).ready(function() {
     // Update Mobile POS Floating Bar & Badges
     let totalItemCount = items.reduce(function(sum, it) { return sum + it.qty; }, 0);
     $('#floatCartItemCount').text(totalItemCount + ' Item' + (totalItemCount === 1 ? '' : 's'));
-    $('#floatCartTotal').text('₹' + grandTotal.toFixed(2));
+    $('#floatCartTotal').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + grandTotal.toFixed(2));
 
     if (totalItemCount > 0) {
       $('#mobileBillBadge').text(totalItemCount).show();
@@ -4293,15 +4447,15 @@ $(document).ready(function() {
     if (diff === 0 && grandTotal > 0) {
       badge.addClass('exact');
       text.html('<i class="fa-solid fa-circle-check"></i> Payment Balanced');
-      diffLbl.text('₹' + totalPaid.toFixed(2));
+      diffLbl.text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + totalPaid.toFixed(2));
     } else if (diff < 0) {
       badge.addClass('due');
       text.html('<i class="fa-solid fa-circle-exclamation"></i> Remaining Due:');
-      diffLbl.text('₹' + Math.abs(diff).toFixed(2));
+      diffLbl.text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + Math.abs(diff).toFixed(2));
     } else {
       badge.addClass('excess');
       text.html('<i class="fa-solid fa-circle-exclamation text-danger"></i> Over Payment:');
-      diffLbl.text('₹' + diff.toFixed(2));
+      diffLbl.text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + diff.toFixed(2));
     }
   }
 
@@ -4326,7 +4480,7 @@ $(document).ready(function() {
     $(this).addClass('active');
     let type = $(this).data('type');
     $('#selOrderDiscountType').val(type);
-    $('#lblRapidDiscSymbol').text(type === 'PERCENT' ? '%' : '₹');
+    $('#lblRapidDiscSymbol').text(type === 'PERCENT' ? '%' : '{{ restaurant_currency_symbol($restaurant ?? null) }}');
     recalculateTotals();
   });
 
@@ -4352,15 +4506,20 @@ $(document).ready(function() {
     }
 
     if ((cash + upi) > grandTotal) {
-      alert('Total payment (₹' + (cash + upi).toFixed(2) + ') cannot exceed the Grand Total (₹' + grandTotal.toFixed(2) + ').');
+      alert('Total payment ({{ restaurant_currency_symbol($restaurant ?? null) }}' + (cash + upi).toFixed(2) + ') cannot exceed the Grand Total ({{ restaurant_currency_symbol($restaurant ?? null) }}' + grandTotal.toFixed(2) + ').');
       return;
     }
 
     let btn = $(this);
     btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> Processing Bill...');
 
+    let clientUuid = (window.rapidOfflineEngine && typeof window.rapidOfflineEngine._generateUUID === 'function')
+      ? window.rapidOfflineEngine._generateUUID()
+      : ('rb-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8));
+
     let payload = {
       _token: $('meta[name="csrf-token"]').attr('content'),
+      client_uuid: clientUuid,
       customer_name: $('#custName').val().trim(),
       customer_phone: $('#custPhone').val().trim(),
       order_type: orderType,
@@ -4402,9 +4561,57 @@ $(document).ready(function() {
       })
     };
 
+    let selectedTableText = ($('#tableIdSelect option:selected').text() || '').trim();
+    let offlineSummaryMeta = {
+      customer_name: payload.customer_name || 'Walk-in Customer',
+      customer_phone: payload.customer_phone || '',
+      order_type: payload.order_type,
+      table_name: payload.table_id ? selectedTableText : '',
+      delivery_address: payload.delivery_address || '',
+      item_count: payload.items.length,
+      subtotal: parseFloat(($('#lblSubtotal').text() || '0').replace(/[^0-9.\-]/g, '')) || 0,
+      discount: (parseFloat(($('#lblItemDiscounts').text() || '0').replace(/[^0-9.\-]/g, '')) || 0)
+        + (parseFloat(($('#lblOrderDiscountAmount').text() || '0').replace(/[^0-9.\-]/g, '')) || 0),
+      gst: parseFloat(($('#lblGst').text() || '0').replace(/[^0-9.\-]/g, '')) || 0,
+      vat: parseFloat(($('#lblTotalVat').text() || '0').replace(/[^0-9.\-]/g, '')) || 0,
+      round_off: parseFloat(($('#lblRoundOff').text() || '0').replace(/[^0-9.\-]/g, '')) || 0,
+      grand_total: grandTotal,
+      cash_amount: cash,
+      upi_amount: upi
+    };
+
+    const offlineInvoiceBaseUrl = "{{ request()->is('admin/*') ? url('admin/rapid-bill/offline-invoice') : route('rapid.bill.offline_invoice') }}";
+
+    function saveBillOfflineFallback() {
+      if (!window.rapidOfflineEngine) {
+        alert('Offline engine not initialized. Please check your internet connection.');
+        btn.prop('disabled', false).html('<i class="fa-solid fa-bolt"></i> Place & Generate Bill');
+        return;
+      }
+
+      window.rapidOfflineEngine.enqueueBill(payload, offlineSummaryMeta)
+        .then(function(record) {
+          const autoPrintFlag = payload.print_bill ? '1' : '0';
+          window.location.href = offlineInvoiceBaseUrl
+            + '?uuid=' + encodeURIComponent(record.client_uuid)
+            + '&autoprint=' + autoPrintFlag;
+        })
+        .catch(function(err) {
+          alert('Failed to save bill offline: ' + (err && err.message ? err.message : 'Storage error'));
+          btn.prop('disabled', false).html('<i class="fa-solid fa-bolt"></i> Place & Generate Bill');
+        });
+    }
+
+    // Immediate zero-latency offline path when browser or POS engine detects no internet
+    if (navigator.onLine === false || (window.rapidOfflineEngine && !window.rapidOfflineEngine.isOnline)) {
+      saveBillOfflineFallback();
+      return;
+    }
+
     $.ajax({
       url: "{{ route('rapid.bill.store') }}",
       type: "POST",
+      timeout: 12000,
       contentType: "application/json",
       data: JSON.stringify(payload),
       dataType: "json",
@@ -4420,7 +4627,16 @@ $(document).ready(function() {
           btn.prop('disabled', false).html('<i class="fa-solid fa-bolt"></i> Place & Generate Bill');
         }
       },
-      error: function(xhr) {
+      error: function(xhr, textStatus) {
+        // Automatic offline queue fallback on network disconnect / timeout / unreachable server
+        if (xhr.status === 0 || textStatus === 'timeout' || navigator.onLine === false) {
+          if (window.rapidOfflineEngine) {
+            window.rapidOfflineEngine.isOnline = false;
+            window.rapidOfflineEngine._emitStatus();
+          }
+          saveBillOfflineFallback();
+          return;
+        }
         let msg = 'Failed to generate rapid bill.';
         if (xhr.responseJSON && xhr.responseJSON.message) {
           msg = xhr.responseJSON.message;
@@ -4468,10 +4684,21 @@ $(document).ready(function() {
 });
 </script>
 
-<!-- Google Maps SDK with Places library -->
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBZjbObdj2LqX-_hIE6Y6NJB5e5CBD-e8w&libraries=places"></script>
-<!-- Leaflet Map JS Fallback -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<!-- Google Maps & Leaflet SDKs (loaded only when online so offline POS never blocks or errors) -->
+<script>
+(function() {
+  if (navigator.onLine === false) return;
+  var gm = document.createElement('script');
+  gm.src = 'https://maps.googleapis.com/maps/api/js?key=AIzaSyBZjbObdj2LqX-_hIE6Y6NJB5e5CBD-e8w&libraries=places';
+  gm.async = true;
+  document.head.appendChild(gm);
+
+  var lf = document.createElement('script');
+  lf.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  lf.async = true;
+  document.head.appendChild(lf);
+})();
+</script>
 
 <script>
 let rapidCurrentLat = parseFloat("{{ $restaurant->latitude ?? 22.5726 }}") || 22.5726;
@@ -4574,6 +4801,10 @@ function setupRapidGoogleMap() {
 function setupRapidLeafletMap() {
   let mapEl = document.getElementById('rapidDeliveryMap');
   if (!mapEl) return;
+  if (typeof L === 'undefined') {
+    mapEl.innerHTML = '<div class="d-flex align-items-center justify-content-center h-100 text-muted small px-3 text-center">Map unavailable while offline — you can still type the delivery address manually.</div>';
+    return;
+  }
   rapidActiveMapType = 'leaflet';
 
   let pinIcon = L.divIcon({
@@ -4802,6 +5033,401 @@ window.gm_authFailure = function() {
 </script>
 
 @include('includes.script')
+
+<!-- Offline Toast Host -->
+<div class="rapid-offline-toast-host" id="rapidOfflineToastHost"></div>
+
+<!-- Offline Bills & Scalable Batch Sync Queue Modal -->
+<div class="modal fade" id="rapidOfflineQueueModal" tabindex="-1" aria-labelledby="rapidOfflineQueueModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="rapidOfflineQueueModalLabel">
+          <i class="fa-solid fa-cloud-arrow-up text-primary me-2"></i>
+          Offline Rapid Bills &amp; Batch Sync Queue
+        </h5>
+        <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Live Sync Stats -->
+        <div class="row g-2 mb-3">
+          <div class="col-4">
+            <div class="p-3 rounded-3 text-center" style="background:#fffbeb; border:1px solid #fde68a;">
+              <div class="small text-muted fw-bold text-uppercase">Pending</div>
+              <div class="fs-4 fw-bold text-warning" id="queueStatPending">0</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-3 rounded-3 text-center" style="background:#ecfdf5; border:1px solid #a7f3d0;">
+              <div class="small text-muted fw-bold text-uppercase">Synced</div>
+              <div class="fs-4 fw-bold text-success" id="queueStatSynced">0</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-3 rounded-3 text-center" style="background:#fef2f2; border:1px solid #fecaca;">
+              <div class="small text-muted fw-bold text-uppercase">Failed</div>
+              <div class="fs-4 fw-bold text-danger" id="queueStatFailed">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Batch Sync Progress Bar inside Modal -->
+        <div id="modalSyncProgressBox" class="alert alert-info py-2 px-3 mb-3" style="display:none; border-radius:10px; font-size:0.84rem;">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong id="modalSyncProgressText">Syncing batch...</strong>
+            <span id="modalSyncProgressPct">0%</span>
+          </div>
+          <div class="progress" style="height: 8px; border-radius: 99px;">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" id="modalSyncProgressBar" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Action Toolbar -->
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-primary fw-bold px-3" id="btnModalSyncNow" style="border-radius:10px;">
+              <i class="fa-solid fa-rotate me-1"></i> Sync All Batches Now
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-warning fw-bold px-3" id="btnModalRetryFailed" style="border-radius:10px; display:none;">
+              <i class="fa-solid fa-arrows-rotate me-1"></i> Retry Failed
+            </button>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary fw-bold px-3" id="btnModalClearSynced" style="border-radius:10px; display:none;">
+            <i class="fa-solid fa-broom me-1"></i> Clear Synced History
+          </button>
+        </div>
+
+        <!-- Queue Table -->
+        <div class="table-responsive" style="max-height: 360px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.83rem;">
+            <thead class="table-light" style="position: sticky; top: 0; z-index: 2;">
+              <tr>
+                <th>Receipt #</th>
+                <th>Customer / Type</th>
+                <th class="text-end">Total</th>
+                <th class="text-center">Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="offlineQueueTableBody">
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted">
+                  <i class="fa-solid fa-circle-check text-success me-1"></i> No offline bills in queue.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="small text-muted mt-2">
+          <i class="fa-solid fa-shield-halved text-primary me-1"></i>
+          Bills are saved safely in browser IndexedDB and uploaded in scalable batches of <strong>10 bills per request</strong> with duplicate protection (<code>client_uuid</code>).
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Offline Rapid Billing & Batch Sync Engine -->
+<script>window.RAPID_CURRENCY_SYMBOL = @json(restaurant_currency_symbol($restaurant ?? null));</script>
+<script src="{{ asset('js/rapid-bill-offline.js') }}?v=8"></script>
+<script>
+function showRapidOfflineToast(message, type) {
+  const host = document.getElementById('rapidOfflineToastHost');
+  if (!host) return;
+  const el = document.createElement('div');
+  const t = type || 'info';
+  const icon = t === 'success' ? 'fa-circle-check text-success'
+    : (t === 'warning' ? 'fa-triangle-exclamation text-warning'
+    : (t === 'danger' ? 'fa-circle-xmark text-danger' : 'fa-cloud-arrow-up text-info'));
+  el.className = 'rapid-offline-toast toast-' + t;
+  el.innerHTML = '<i class="fa-solid ' + icon + '"></i><span>' + String(message).replace(/</g, '&lt;') + '</span>';
+  host.appendChild(el);
+  setTimeout(function() {
+    el.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(8px)';
+    setTimeout(function() { el.remove(); }, 320);
+  }, 4500);
+}
+
+(function() {
+  let latestQueueCounts = { pending: 0, synced: 0, failed: 0, total: 0 };
+  let latestQueueRecords = [];
+  let latestNetState = { isOnline: navigator.onLine !== false, isSyncing: false, sessionExpired: false, progress: { current: 0, total: 0, batch: 0, totalBatches: 0 } };
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function refreshOfflineUi() {
+    const pill = document.getElementById('rapidNetStatusPill');
+    const pillText = document.getElementById('rapidNetStatusText');
+    const badge = document.getElementById('offlinePendingBadge');
+    const qBtn = document.getElementById('btnOpenOfflineQueue');
+    const banner = document.getElementById('rapidOfflineBanner');
+    const bannerIcon = document.getElementById('rapidOfflineBannerIcon');
+    const bannerText = document.getElementById('rapidOfflineBannerText');
+    const progWrap = document.getElementById('rapidSyncProgressWrap');
+    const progBar = document.getElementById('rapidSyncProgressBar');
+    const btnBannerSync = document.getElementById('btnBannerSyncNow');
+
+    const pendingPlusFailed = (latestQueueCounts.pending || 0) + (latestQueueCounts.failed || 0);
+    if (badge && qBtn) {
+      if (pendingPlusFailed > 0) {
+        badge.textContent = String(pendingPlusFailed);
+        badge.style.display = 'inline-block';
+        qBtn.classList.add('has-pending');
+      } else {
+        badge.style.display = 'none';
+        qBtn.classList.remove('has-pending');
+      }
+    }
+
+    if (pill && pillText) {
+      pill.classList.remove('is-offline', 'is-syncing');
+      if (latestNetState.isSyncing) {
+        pill.classList.add('is-syncing');
+        const p = latestNetState.progress || {};
+        pillText.textContent = 'Syncing ' + (p.current || 0) + '/' + (p.total || 0);
+      } else if (!latestNetState.isOnline) {
+        pill.classList.add('is-offline');
+        pillText.textContent = 'Offline Mode';
+      } else {
+        pillText.textContent = 'Online';
+      }
+    }
+
+    if (banner && bannerText) {
+      banner.classList.remove('mode-offline', 'mode-syncing', 'mode-warning');
+      if (latestNetState.isSyncing) {
+        const p = latestNetState.progress || {};
+        const pct = p.total > 0 ? Math.min(100, Math.round((p.current / p.total) * 100)) : 10;
+        banner.style.display = 'flex';
+        banner.classList.add('mode-syncing');
+        if (bannerIcon) bannerIcon.className = 'fa-solid fa-rotate fa-spin';
+        bannerText.textContent = 'Syncing batch ' + (p.batch || 1) + ' of ' + (p.totalBatches || 1) + ' (' + (p.current || 0) + '/' + (p.total || 0) + ' bills)...';
+        if (progWrap) progWrap.style.display = 'block';
+        if (progBar) progBar.style.width = pct + '%';
+        if (btnBannerSync) btnBannerSync.style.display = 'none';
+      } else if (latestNetState.sessionExpired && latestQueueCounts.pending > 0) {
+        banner.style.display = 'flex';
+        banner.classList.add('mode-warning');
+        if (bannerIcon) bannerIcon.className = 'fa-solid fa-lock';
+        bannerText.textContent = 'Session expired. ' + latestQueueCounts.pending + ' offline bill(s) are safely stored locally — please sign in again to resume auto-sync.';
+        if (progWrap) progWrap.style.display = 'none';
+        if (btnBannerSync) btnBannerSync.style.display = 'none';
+      } else if (!latestNetState.isOnline) {
+        banner.style.display = 'flex';
+        banner.classList.add('mode-offline');
+        if (bannerIcon) bannerIcon.className = 'fa-solid fa-wifi';
+        bannerText.textContent = 'Offline Mode — You can keep billing! ' + latestQueueCounts.pending + ' bill(s) queued locally for automatic batch sync.';
+        if (progWrap) progWrap.style.display = 'none';
+        if (btnBannerSync) btnBannerSync.style.display = 'none';
+      } else if (latestQueueCounts.pending > 0 || latestQueueCounts.failed > 0) {
+        banner.style.display = 'flex';
+        banner.classList.add(latestQueueCounts.failed > 0 ? 'mode-warning' : 'mode-offline');
+        if (bannerIcon) bannerIcon.className = 'fa-solid fa-cloud-arrow-up';
+        bannerText.textContent = latestQueueCounts.pending + ' pending, ' + latestQueueCounts.failed + ' failed offline bill(s) ready to sync.';
+        if (progWrap) progWrap.style.display = 'none';
+        if (btnBannerSync) btnBannerSync.style.display = 'inline-block';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    // Modal stats & progress
+    const stP = document.getElementById('queueStatPending');
+    const stS = document.getElementById('queueStatSynced');
+    const stF = document.getElementById('queueStatFailed');
+    if (stP) stP.textContent = String(latestQueueCounts.pending || 0);
+    if (stS) stS.textContent = String(latestQueueCounts.synced || 0);
+    if (stF) stF.textContent = String(latestQueueCounts.failed || 0);
+
+    const btnRetry = document.getElementById('btnModalRetryFailed');
+    const btnClear = document.getElementById('btnModalClearSynced');
+    const btnSync = document.getElementById('btnModalSyncNow');
+    if (btnRetry) btnRetry.style.display = (latestQueueCounts.failed > 0) ? 'inline-block' : 'none';
+    if (btnClear) btnClear.style.display = (latestQueueCounts.synced > 0) ? 'inline-block' : 'none';
+    if (btnSync) btnSync.disabled = latestNetState.isSyncing || latestQueueCounts.pending === 0;
+
+    const mProgBox = document.getElementById('modalSyncProgressBox');
+    if (mProgBox) {
+      if (latestNetState.isSyncing) {
+        const p = latestNetState.progress || {};
+        const pct = p.total > 0 ? Math.min(100, Math.round((p.current / p.total) * 100)) : 10;
+        mProgBox.style.display = 'block';
+        document.getElementById('modalSyncProgressText').textContent = 'Syncing Batch ' + (p.batch || 1) + '/' + (p.totalBatches || 1) + ' (' + (p.current || 0) + '/' + (p.total || 0) + ' bills)';
+        document.getElementById('modalSyncProgressPct').textContent = pct + '%';
+        document.getElementById('modalSyncProgressBar').style.width = pct + '%';
+      } else {
+        mProgBox.style.display = 'none';
+      }
+    }
+
+    renderOfflineQueueTable();
+  }
+
+  function renderOfflineQueueTable() {
+    const tbody = document.getElementById('offlineQueueTableBody');
+    if (!tbody) return;
+
+    if (!latestQueueRecords || latestQueueRecords.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted"><i class="fa-solid fa-circle-check text-success me-1"></i> No offline bills in queue.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = latestQueueRecords.map(function(rec) {
+      const s = rec.summary || {};
+      const timeStr = new Date(rec.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const statusBadge = rec.status === 'synced'
+        ? '<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fa-solid fa-check me-1"></i>Synced</span>'
+        : (rec.status === 'failed'
+          ? '<span class="badge bg-danger-subtle text-danger border border-danger-subtle" title="' + escapeHtml(rec.last_error || '') + '"><i class="fa-solid fa-triangle-exclamation me-1"></i>Failed</span>'
+          : '<span class="badge bg-warning-subtle text-warning border border-warning-subtle"><i class="fa-solid fa-clock me-1"></i>Pending</span>');
+
+      const orderRef = rec.server_order_no
+        ? '<div class="fw-bold text-success">' + escapeHtml(rec.server_order_no) + '</div><div class="text-muted" style="font-size:0.72rem;">' + escapeHtml(rec.offline_order_no) + ' • ' + timeStr + '</div>'
+        : '<div class="fw-bold text-dark">' + escapeHtml(rec.offline_order_no) + '</div><div class="text-muted" style="font-size:0.72rem;">' + timeStr + '</div>';
+
+      const errLine = (rec.status === 'failed' && rec.last_error)
+        ? '<div class="text-danger" style="font-size:0.72rem; max-width:200px;">' + escapeHtml(rec.last_error) + '</div>'
+        : '';
+
+      const offlineInvLink = "{{ request()->is('admin/*') ? url('admin/rapid-bill/offline-invoice') : route('rapid.bill.offline_invoice') }}?uuid=" + encodeURIComponent(rec.client_uuid);
+      const invoiceBtn = rec.invoice_url && latestNetState.isOnline
+        ? '<a href="' + escapeHtml(rec.invoice_url) + '" target="_blank" class="btn btn-xs btn-outline-success py-0 px-2" title="Open Synced Server Invoice" style="font-size:0.72rem;"><i class="fa-solid fa-file-invoice"></i></a> '
+        : '<a href="' + escapeHtml(offlineInvLink) + '" class="btn btn-xs btn-outline-dark py-0 px-2" title="Open Offline Invoice" style="font-size:0.72rem;"><i class="fa-solid fa-file-invoice"></i></a> ';
+
+      const deleteBtn = rec.status === 'failed'
+        ? ' <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 btn-del-offline-rec" data-uuid="' + escapeHtml(rec.client_uuid) + '" title="Remove Failed Bill" style="font-size:0.72rem;"><i class="fa-solid fa-trash"></i></button>'
+        : '';
+
+      return '<tr>'
+        + '<td>' + orderRef + '</td>'
+        + '<td><div class="fw-semibold">' + escapeHtml(s.customer_name || 'Walk-in') + '</div>'
+        + '<div class="text-muted" style="font-size:0.72rem;">' + escapeHtml(String(s.order_type || 'TAKEAWAY').toUpperCase()) + ' • ' + (s.item_count || 0) + ' item(s)</div>' + errLine + '</td>'
+        + '<td class="text-end fw-bold">' + escapeHtml(window.RAPID_CURRENCY_SYMBOL || '{{ restaurant_currency_symbol($restaurant ?? null) }}') + Number(s.grand_total || 0).toFixed(2) + '</td>'
+        + '<td class="text-center">' + statusBadge + '</td>'
+        + '<td class="text-end text-nowrap">'
+        + invoiceBtn
+        + '<button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 btn-reprint-offline-rec" data-uuid="' + escapeHtml(rec.client_uuid) + '" title="Print Offline Thermal Receipt" style="font-size:0.72rem;"><i class="fa-solid fa-print"></i></button>'
+        + deleteBtn
+        + '</td></tr>';
+    }).join('');
+  }
+
+  function bootRapidOfflineEngine() {
+    if (window.rapidOfflineEngine || typeof window.RapidOfflineEngine !== 'function') return;
+
+    window.rapidOfflineEngine = new window.RapidOfflineEngine({
+      restaurantId: {{ (int) ($restaurant->id ?? auth()->user()->restaurant_id ?? 0) }},
+      restaurantName: @json($restaurant->name ?? 'Restaurant POS'),
+      restaurantAddress: @json($restaurant->address ?? ''),
+      restaurantPhone: @json($restaurant->phone_number ?? $restaurant->phone ?? ''),
+      restaurantGstin: @json($restaurantGstin ?? ''),
+      restaurantVatin: @json($restaurant->vatin ?? ''),
+      restaurantUpiId: @json($restaurant->upi_id ?? ''),
+      restaurantQrUrl: @json(!empty($restaurant->qr_code_image) ? asset('storage/restaurant/' . $restaurant->qr_code_image) : ''),
+      currencySymbol: @json(restaurant_currency_symbol($restaurant ?? null)),
+      isGstEnabled: {{ $isGstEnabled ? 'true' : 'false' }},
+      gstPercentage: {{ floatval($gstPercentage ?? 0) }},
+      thermalPrintSize: @json($restaurant->thermal_print_size ?? '80mm'),
+      pingUrl: "{{ route('rapid.bill.ping') }}",
+      syncBatchUrl: "{{ route('rapid.bill.sync_batch') }}",
+      swUrl: "{{ asset('rapid-pos-sw.js') }}",
+      swScope: "{{ request()->is('admin/*') ? (parse_url(url('admin/rapid-bill'), PHP_URL_PATH) ?: '/admin/rapid-bill') : (parse_url(route('rapid.bill'), PHP_URL_PATH) ?: '/rapid-bill') }}",
+      extraWarmUrls: ["{{ request()->is('admin/*') ? url('admin/rapid-bill/offline-invoice') : route('rapid.bill.offline_invoice') }}"],
+      onStatusChange: function(state) {
+        latestNetState = state;
+        refreshOfflineUi();
+      },
+      onQueueUpdate: function(counts, records) {
+        latestQueueCounts = counts;
+        latestQueueRecords = records;
+        refreshOfflineUi();
+      },
+      onToast: function(msg, type) {
+        showRapidOfflineToast(msg, type);
+      }
+    });
+
+    window.rapidOfflineEngine.init().catch(function(err) {
+      console.warn('[RapidOffline] Init error:', err);
+    });
+
+    var btnOpenQueue = document.getElementById('btnOpenOfflineQueue');
+    if (btnOpenQueue) {
+      btnOpenQueue.addEventListener('click', function() {
+        var modalEl = document.getElementById('rapidOfflineQueueModal');
+        if (modalEl && window.bootstrap) {
+          bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+      });
+    }
+
+    ['btnBannerSyncNow', 'btnModalSyncNow'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', function() {
+          if (window.rapidOfflineEngine) {
+            window.rapidOfflineEngine.syncPendingBatches(true);
+          }
+        });
+      }
+    });
+
+    var btnRetry = document.getElementById('btnModalRetryFailed');
+    if (btnRetry) {
+      btnRetry.addEventListener('click', function() {
+        if (window.rapidOfflineEngine) {
+          window.rapidOfflineEngine.retryFailedBills();
+        }
+      });
+    }
+
+    var btnClear = document.getElementById('btnModalClearSynced');
+    if (btnClear) {
+      btnClear.addEventListener('click', function() {
+        if (window.rapidOfflineEngine) {
+          window.rapidOfflineEngine.clearSyncedHistory().then(function(count) {
+            showRapidOfflineToast('Cleared ' + count + ' synced bill(s) from local history.', 'info');
+          });
+        }
+      });
+    }
+
+    document.addEventListener('click', function(e) {
+      var reprintBtn = e.target && e.target.closest ? e.target.closest('.btn-reprint-offline-rec') : null;
+      if (reprintBtn) {
+        var uuid = reprintBtn.getAttribute('data-uuid');
+        var rec = latestQueueRecords.find(function(r) { return r.client_uuid === uuid; });
+        if (rec && window.rapidOfflineEngine) {
+          window.rapidOfflineEngine.printOfflineReceipt(rec);
+        }
+        return;
+      }
+
+      var delBtn = e.target && e.target.closest ? e.target.closest('.btn-del-offline-rec') : null;
+      if (delBtn) {
+        var delUuid = delBtn.getAttribute('data-uuid');
+        if (confirm('Remove this failed bill from local offline queue?')) {
+          window.rapidOfflineEngine.deleteRecord(delUuid);
+        }
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootRapidOfflineEngine);
+  } else {
+    bootRapidOfflineEngine();
+  }
+})();
+</script>
 
 </body>
 </html>

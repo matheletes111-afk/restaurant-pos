@@ -119,7 +119,7 @@
             <div class="rpt-stat-card stat-purple">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total Realized Revenue</span>
-                    <span class="rpt-stat-val">₹{{ $summary['total_revenue'] }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ $summary['total_revenue'] }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-coins"></i>
@@ -174,7 +174,7 @@
                                         <span class="badge bg-light text-dark border px-2 py-1">{{ $customer->total_orders }}</span>
                                     </td>
                                     <td class="text-end text-success fw-extrabold" style="font-family: 'Outfit', sans-serif; font-size: 0.95rem;">
-                                        ₹{{ $customer->total_spent }}
+                                        {{ restaurant_currency_symbol() }}{{ $customer->total_spent }}
                                     </td>
                                 </tr>
                                 @endforeach
@@ -227,7 +227,7 @@
                                             @endif
                                             <div>
                                                 <strong class="text-dark d-block">{{ $dish->dish_name }}</strong>
-                                                <small class="text-muted">Avg Price: ₹{{ $dish->avg_price }}</small>
+                                                <small class="text-muted">Avg Price: {{ restaurant_currency_symbol() }}{{ $dish->avg_price }}</small>
                                             </div>
                                         </div>
                                     </td>
@@ -242,7 +242,7 @@
                                         <span class="badge bg-light text-dark border px-2 py-1">{{ $dish->total_quantity }}</span>
                                     </td>
                                     <td class="text-end text-dark fw-extrabold" style="font-family: 'Outfit', sans-serif; font-size: 0.95rem;">
-                                        ₹{{ $dish->total_revenue }}
+                                        {{ restaurant_currency_symbol() }}{{ $dish->total_revenue }}
                                     </td>
                                 </tr>
                                 @endforeach
@@ -267,7 +267,7 @@
                         <div class="col-6">
                             <div class="rpt-counter-card" style="background: var(--rpt-info-bg); border: 1px solid var(--rpt-info-border);">
                                 <span class="rpt-counter-lbl" style="color: var(--rpt-info-text);">Avg. Order Value (AOV)</span>
-                                <span class="rpt-counter-val text-primary mt-1">₹{{ $summary['avg_order_value'] }}</span>
+                                <span class="rpt-counter-val text-primary mt-1">{{ restaurant_currency_symbol() }}{{ $summary['avg_order_value'] }}</span>
                             </div>
                         </div>
                         <div class="col-6">

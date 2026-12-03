@@ -616,7 +616,7 @@
                     <optgroup label="{{ $cat->name }}">
                       @foreach($cat->subcategories as $dish)
                         <option value="{{ $dish->id }}" {{ request('dish_id') == $dish->id ? 'selected' : '' }}>
-                          {{ $dish->name }} (₹{{ number_format($dish->price, 2) }})
+                          {{ $dish->name }} ({{ restaurant_currency_symbol() }}{{ number_format($dish->price, 2) }})
                         </option>
                       @endforeach
                     </optgroup>
@@ -699,7 +699,7 @@
                 @endif
               </td>
               <td class="text-end">
-                <span class="price-tag">₹{{ number_format($addon->price, 2) }}</span>
+                <span class="price-tag">{{ restaurant_currency_symbol() }}{{ number_format($addon->price, 2) }}</span>
               </td>
               <td>
                 @php
@@ -796,9 +796,9 @@
 
           {{-- Base Price --}}
           <div class="mb-3">
-            <label class="form-label-custom">Base Price (₹) <span class="text-danger">*</span></label>
+            <label class="form-label-custom">Base Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></label>
             <div class="input-group">
-              <span class="input-group-text bg-light fw-bold" style="border: 1.5px solid var(--addon-border); border-right: none; border-radius: 12px 0 0 12px;">₹</span>
+              <span class="input-group-text bg-light fw-bold" style="border: 1.5px solid var(--addon-border); border-right: none; border-radius: 12px 0 0 12px;">{{ restaurant_currency_symbol() }}</span>
               <input type="number" step="0.01" min="0" name="price" class="form-control form-control-custom font-monospace" required placeholder="0.00" style="border-radius: 0 12px 12px 0;">
             </div>
           </div>
@@ -869,9 +869,9 @@
 
           {{-- Base Price --}}
           <div class="mb-3">
-            <label class="form-label-custom">Base Price (₹) <span class="text-danger">*</span></label>
+            <label class="form-label-custom">Base Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></label>
             <div class="input-group">
-              <span class="input-group-text bg-light fw-bold" style="border: 1.5px solid var(--addon-border); border-right: none; border-radius: 12px 0 0 12px;">₹</span>
+              <span class="input-group-text bg-light fw-bold" style="border: 1.5px solid var(--addon-border); border-right: none; border-radius: 12px 0 0 12px;">{{ restaurant_currency_symbol() }}</span>
               <input type="number" step="0.01" min="0" name="price" id="edit_addon_price" class="form-control form-control-custom font-monospace" required style="border-radius: 0 12px 12px 0;">
             </div>
           </div>
@@ -943,7 +943,7 @@
             </div>
             <ul class="text-muted small mb-0 ps-3">
               <li>Column 1: <strong>Addon Name</strong> (Required)</li>
-              <li>Column 2: <strong>Base Price (₹)</strong> (Required, e.g. <code>30</code> or <code>45.50</code>)</li>
+              <li>Column 2: <strong>Base Price ({{ restaurant_currency_symbol() }})</strong> (Required, e.g. <code>30</code> or <code>45.50</code>)</li>
               <li>Column 3: <strong>Food Type</strong> (Required: <code>VEG</code> or <code>NON-VEG</code>)</li>
               <li>Column 4: <strong>Description</strong> (Optional)</li>
             </ul>
@@ -1195,7 +1195,7 @@ $(document).ready(function() {
                                                 <span class="food-type-dot ${isNonVeg ? 'nonveg' : 'veg'}" title="${foodType}"></span>
                                                 <span class="fw-bold text-dark small text-truncate dish-name-text">${dish.name}</span>
                                             </div>
-                                            <span class="text-muted small font-monospace ms-2">₹${parseFloat(dish.price).toFixed(2)}</span>
+                                            <span class="text-muted small font-monospace ms-2">{{ restaurant_currency_symbol() }}${parseFloat(dish.price).toFixed(2)}</span>
                                         </label>
                                     </div>
                                 </div>

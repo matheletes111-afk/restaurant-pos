@@ -835,24 +835,24 @@
                                                     <div class="addon-line">
                                                         <span class="addon-dot {{ $isNonVeg ? 'nonveg' : 'veg' }}"></span>
                                                         <span class="addon-name">{{ $a['name'] ?? 'Add-on' }}</span>
-                                                        <span class="addon-price">(₹{{ number_format($aPrice, 2) }})</span>
+                                                        <span class="addon-price">({{ restaurant_currency_symbol() }}{{ number_format($aPrice, 2) }})</span>
                                                         <span class="addon-qty">x{{ $aQty }}</span>
-                                                        <span class="addon-cost">+₹{{ number_format($aTotal, 2) }}</span>
+                                                        <span class="addon-cost">+{{ restaurant_currency_symbol() }}{{ number_format($aTotal, 2) }}</span>
                                                     </div>
                                                 @endforeach
                                             </div>
                                             <div class="base-price-hint">
-                                                Base: ₹{{ number_format($basePrice, 2) }} • Unit: ₹{{ number_format($originalPrice, 2) }}
+                                                Base: {{ restaurant_currency_symbol() }}{{ number_format($basePrice, 2) }} • Unit: {{ restaurant_currency_symbol() }}{{ number_format($originalPrice, 2) }}
                                             </div>
                                         @endif
                                     </td>
                                     <td>{{ $quantity }}</td>
                                     <td>
                                         @if($itemDiscount > 0)
-                                            <del class="text-muted">₹{{ number_format($originalPrice, 2) }}</del><br>
-                                            <span class="text-success">₹{{ number_format($discountedPrice, 2) }}</span>
+                                            <del class="text-muted">{{ restaurant_currency_symbol() }}{{ number_format($originalPrice, 2) }}</del><br>
+                                            <span class="text-success">{{ restaurant_currency_symbol() }}{{ number_format($discountedPrice, 2) }}</span>
                                         @else
-                                            ₹{{ number_format($originalPrice, 2) }}
+                                            {{ restaurant_currency_symbol() }}{{ number_format($originalPrice, 2) }}
                                         @endif
                                     </td>
                                     <td>
@@ -865,11 +865,11 @@
                                     @if($isGstBill)
                                     <td class="text-center">
                                         {{ $gstRate }}%
-                                        <br><small class="text-muted">₹{{ number_format($itemGst, 2) }}</small>
+                                        <br><small class="text-muted">{{ restaurant_currency_symbol() }}{{ number_format($itemGst, 2) }}</small>
                                     </td>
                                     @endif
                                     <td class="text-end">
-                                        <strong class="text-primary">₹{{ number_format($itemTotal, 2) }}</strong>
+                                        <strong class="text-primary">{{ restaurant_currency_symbol() }}{{ number_format($itemTotal, 2) }}</strong>
                                     </td>
                                 </tr>
                                 @endforeach
@@ -890,7 +890,7 @@
                                 <tr>
                                     <th>#</th>
                                     <th>Date</th>
-                                    <th>Amount (₹)</th>
+                                    <th>Amount ({{ restaurant_currency_symbol() }})</th>
                                     <th>Payment Method</th>
                                     <th>Transaction No</th>
                                     <th>Remarks</th>
@@ -902,7 +902,7 @@
                                 <tr>
                                     <td>{{ $index + 1 }}</div>
                                     <td>{{ $payment->payment_date->format('d M Y, h:i A') }}</div>
-                                    <td><strong>₹{{ number_format($payment->amount, 2) }}</strong></div>
+                                    <td><strong>{{ restaurant_currency_symbol() }}{{ number_format($payment->amount, 2) }}</strong></div>
                                     <td>
                                         <span class="payment-method-badge method-{{ strtolower(str_replace(' ', '_', $payment->payment_method)) }}">
                                             {{ $payment->payment_method }}
@@ -930,7 +930,7 @@
                             <tfoot class="thead-light">
                                 <tr>
                                     <th colspan="2" class="text-end">Total:</th>
-                                    <th><strong id="totalPaidFooter">₹{{ number_format($totalPaid, 2) }}</strong></th>
+                                    <th><strong id="totalPaidFooter">{{ restaurant_currency_symbol() }}{{ number_format($totalPaid, 2) }}</strong></th>
                                     <th colspan="4"></th>
                                 </tr>
                             </tfoot>
@@ -942,39 +942,39 @@
                 <div class="summary-container">
                     <div class="summary-row">
                         <span class="summary-label">Original Subtotal</span>
-                        <span class="summary-value">₹{{ number_format($subtotal, 2) }}</span>
+                        <span class="summary-value">{{ restaurant_currency_symbol() }}{{ number_format($subtotal, 2) }}</span>
                     </div>
                     
                     @if($discountTotal > 0)
                     <div class="summary-row">
                         <span class="summary-label">Item Discount</span>
-                        <span class="summary-value text-success">- ₹{{ number_format($discountTotal, 2) }}</span>
+                        <span class="summary-value text-success">- {{ restaurant_currency_symbol() }}{{ number_format($discountTotal, 2) }}</span>
                     </div>
                     @endif
 
                     @if(($order->discount ?? 0) > 0 || ($order->discount_percentage ?? 0) > 0)
                     <div class="summary-row">
                         <span class="summary-label">Order Discount{{ (($order->discount_type ?? '') === 'PERCENT' && ($order->discount_percentage ?? 0) > 0) ? ' (' . ($order->discount_percentage) . '%)' : '' }}</span>
-                        <span class="summary-value text-success">- ₹{{ number_format($order->discount, 2) }}</span>
+                        <span class="summary-value text-success">- {{ restaurant_currency_symbol() }}{{ number_format($order->discount, 2) }}</span>
                     </div>
                     @endif
                     
                     <div class="summary-row">
                         <span class="summary-label">Taxable Amount</span>
-                        <span class="summary-value">₹{{ number_format($order->taxable_amount ?? ($subtotal - $discountTotal - ($order->discount ?? 0)), 2) }}</span>
+                        <span class="summary-value">{{ restaurant_currency_symbol() }}{{ number_format($order->taxable_amount ?? ($subtotal - $discountTotal - ($order->discount ?? 0)), 2) }}</span>
                     </div>
                     
                     @if($isGstBill)
                     <div class="summary-row">
                         <span class="summary-label">GST Total ({{ $gstPercentage }}%)</span>
-                        <span class="summary-value">₹{{ number_format($order->gst_amount ?? $gstTotal, 2) }}</span>
+                        <span class="summary-value">{{ restaurant_currency_symbol() }}{{ number_format($order->gst_amount ?? $gstTotal, 2) }}</span>
                     </div>
                     @endif
 
                     @if(($order->vat_amount ?? 0) > 0)
                     <div class="summary-row" style="color: #047857;">
                         <span class="summary-label"><i class="fas fa-wine-glass me-1"></i> State VAT (Liquor)</span>
-                        <span class="summary-value fw-bold">+ ₹{{ number_format($order->vat_amount, 2) }}</span>
+                        <span class="summary-value fw-bold">+ {{ restaurant_currency_symbol() }}{{ number_format($order->vat_amount, 2) }}</span>
                     </div>
                     @endif
                     
@@ -987,18 +987,18 @@
                     @if(abs($roundOff) > 0)
                     <div class="summary-row">
                         <span class="summary-label">Round Off</span>
-                        <span class="summary-value">₹{{ number_format($roundOff, 2) }}</span>
+                        <span class="summary-value">{{ restaurant_currency_symbol() }}{{ number_format($roundOff, 2) }}</span>
                     </div>
                     @endif
                     
                     <div class="summary-total">
                         <span class="label"><i class="fas fa-rupee-sign me-1"></i> Grand Total</span>
-                        <span class="value">₹{{ number_format($grandTotal, 2) }}</span>
+                        <span class="value">{{ restaurant_currency_symbol() }}{{ number_format($grandTotal, 2) }}</span>
                     </div>
                     
                     <div class="summary-total final-total mt-3">
                         <span class="label"><i class="fas fa-check-circle me-1"></i> Final Bill Amount</span>
-                        <span class="value">₹{{ number_format($finalAmount, 2) }}</span>
+                        <span class="value">{{ restaurant_currency_symbol() }}{{ number_format($finalAmount, 2) }}</span>
                     </div>
 
                     <!-- Payment Summary -->
@@ -1007,7 +1007,7 @@
                         
                         <div class="d-flex justify-content-between mb-3">
                             <span class="text-muted">Total Paid:</span>
-                            <span class="fw-bold text-success">₹{{ number_format($totalPaid, 2) }}</span>
+                            <span class="fw-bold text-success">{{ restaurant_currency_symbol() }}{{ number_format($totalPaid, 2) }}</span>
                         </div>
                         
                         @php
@@ -1017,7 +1017,7 @@
                         @if($balance > 0)
                         <div class="d-flex justify-content-between mb-3">
                             <span class="text-muted">Balance Due:</span>
-                            <span class="fw-bold text-danger">₹{{ number_format($balance, 2) }}</span>
+                            <span class="fw-bold text-danger">{{ restaurant_currency_symbol() }}{{ number_format($balance, 2) }}</span>
                         </div>
                         @endif
                         
@@ -1065,7 +1065,7 @@
                         <label>Amount <span class="text-danger">*</span></label>
                         <input type="number" name="amount" id="paymentAmount" class="form-control" step="any" min="0" 
                                max="{{ $balance }}" required placeholder="Enter amount" inputmode="decimal" onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();">
-                        <small class="text-muted">Balance Due: ₹{{ number_format($balance, 2) }}</small>
+                        <small class="text-muted">Balance Due: {{ restaurant_currency_symbol() }}{{ number_format($balance, 2) }}</small>
                     </div>
                     <div class="form-group">
                         <label>Payment Method <span class="text-danger">*</span></label>
@@ -1156,7 +1156,7 @@ function loadPayments() {
                             <tr>
                                 <td>${index + 1}</div>
                                 <td>${dateStr}</div>
-                                <td><strong>₹${parseFloat(payment.amount).toFixed(2)}</strong></div>
+                                <td><strong>{{ restaurant_currency_symbol() }}${parseFloat(payment.amount).toFixed(2)}</strong></div>
                                 <td>
                                     <span class="payment-method-badge method-${methodClass}">
                                         ${payment.payment_method}
@@ -1176,10 +1176,10 @@ function loadPayments() {
                     });
                 }
                 
-                $('#totalPaidFooter').text(`₹${response.total_paid.toFixed(2)}`);
+                $('#totalPaidFooter').text(`{{ restaurant_currency_symbol() }}${response.total_paid.toFixed(2)}`);
                 balanceDue = response.balance_due;
                 $('#paymentAmount').attr('max', balanceDue);
-                $('.text-muted').html(`Balance Due: ₹${balanceDue.toFixed(2)}`);
+                $('.text-muted').html(`Balance Due: {{ restaurant_currency_symbol() }}${balanceDue.toFixed(2)}`);
                 
                 if (dataTable) {
                     dataTable.destroy();
@@ -1275,7 +1275,7 @@ $(document).ready(function() {
         let paymentId = $(this).data('id');
         let amount = $(this).data('amount');
         
-        if (confirm(`Delete payment of ₹${amount}? This action cannot be undone.`)) {
+        if (confirm(`Delete payment of {{ restaurant_currency_symbol() }}${amount}? This action cannot be undone.`)) {
             let deleteBtn = $(this);
             deleteBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
             

@@ -226,7 +226,7 @@
             <div class="extras-stat-card">
                 <div>
                     <div class="extras-stat-label">Total Earnings (+)</div>
-                    <div class="extras-stat-num text-success">+₹{{ number_format($stats['total_earnings'], 2) }}</div>
+                    <div class="extras-stat-num text-success">+{{ restaurant_currency_symbol() }}{{ number_format($stats['total_earnings'], 2) }}</div>
                     <div class="text-muted small mt-1">Incentives, Overtime, Bonus</div>
                 </div>
                 <div class="extras-stat-icon-wrap" style="background: #dcfce7; color: #16a34a;">
@@ -238,7 +238,7 @@
             <div class="extras-stat-card">
                 <div>
                     <div class="extras-stat-label">Total Deductions (-)</div>
-                    <div class="extras-stat-num text-danger">-₹{{ number_format($stats['total_deductions'], 2) }}</div>
+                    <div class="extras-stat-num text-danger">-{{ restaurant_currency_symbol() }}{{ number_format($stats['total_deductions'], 2) }}</div>
                     <div class="text-muted small mt-1">Penalties, Damages, Charges</div>
                 </div>
                 <div class="extras-stat-icon-wrap" style="background: #fee2e2; color: #dc2626;">
@@ -250,7 +250,7 @@
             <div class="extras-stat-card">
                 <div>
                     <div class="extras-stat-label">Total Advances</div>
-                    <div class="extras-stat-num text-warning">₹{{ number_format($stats['total_advances'], 2) }}</div>
+                    <div class="extras-stat-num text-warning">{{ restaurant_currency_symbol() }}{{ number_format($stats['total_advances'], 2) }}</div>
                     <div class="text-muted small mt-1">Salary Payouts in Advance</div>
                 </div>
                 <div class="extras-stat-icon-wrap" style="background: #fef3c7; color: #d97706;">
@@ -263,7 +263,7 @@
                 <div>
                     <div class="extras-stat-label">Net Adjustment</div>
                     <div class="extras-stat-num {{ $stats['net_impact'] >= 0 ? 'text-primary' : 'text-danger' }}">
-                        {{ $stats['net_impact'] >= 0 ? '+' : '' }}₹{{ number_format($stats['net_impact'], 2) }}
+                        {{ $stats['net_impact'] >= 0 ? '+' : '' }}' . restaurant_currency_symbol() . '{{ number_format($stats['net_impact'], 2) }}
                     </div>
                     <div class="text-muted small mt-1">Earnings - (Deductions + Advances)</div>
                 </div>
@@ -473,7 +473,7 @@
                                     </td>
                                     <td class="text-end">
                                         <div class="fw-bold {{ $amountColorClass }}" style="font-size: 1rem; font-family: 'Outfit', sans-serif;">
-                                            {{ $amountSign }}₹{{ number_format($extra->amount, 2) }}
+                                            {{ $amountSign }}{{ restaurant_currency_symbol() }}{{ number_format($extra->amount, 2) }}
                                         </div>
                                     </td>
                                     <td>
@@ -596,10 +596,10 @@
                     <div class="row g-3 mb-3">
                         <div class="col-6">
                             <label class="form-label fw-bold text-dark small mb-1">
-                                Amount (₹) <span class="text-danger">*</span>
+                                Amount ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span>
                             </label>
                             <div class="input-group">
-                                <span class="input-group-text bg-light fw-bold">₹</span>
+                                <span class="input-group-text bg-light fw-bold">{{ restaurant_currency_symbol() }}</span>
                                 <input type="number" name="amount" id="modal_amount" class="form-control fw-bold" step="0.01" min="0.01" placeholder="0.00" required>
                             </div>
                         </div>
@@ -872,7 +872,7 @@
     function confirmDeleteExtra(id, staffName, type, amount) {
         document.getElementById('deleteEntryId').value = id;
         document.getElementById('deleteTypeLabel').textContent = type;
-        document.getElementById('deleteAmountLabel').textContent = '₹' + amount;
+        document.getElementById('deleteAmountLabel').textContent = '{{ restaurant_currency_symbol() }}' + amount;
         document.getElementById('deleteStaffLabel').textContent = staffName;
         const modal = getDeleteModal();
         if (modal) modal.show();

@@ -24,6 +24,9 @@ class RestaurantMaster extends Model
         'fssai_number',
         'gst_percentage',
         'vat_percentage',
+        'currency_id',
+        'currency_code',
+        'currency_symbol',
         'owner_id',
         'status',
         'latitude',
@@ -50,7 +53,27 @@ class RestaurantMaster extends Model
             if (empty($restaurant->restaurant_id_unique)) {
                 $restaurant->restaurant_id_unique = static::generateUniqueRestaurantId();
             }
+            if (empty($restaurant->currency_code)) {
+                $restaurant->currency_code = 'INR';
+            }
+            if (empty($restaurant->currency_symbol)) {
+                $restaurant->currency_symbol = '₹';
+            }
+            if (empty($restaurant->currency_id)) {
+                $restaurant->currency_id = Currency::where('code', $restaurant->currency_code)->value('id');
+            }
         });
+
+        static::saved(function ($restaurant) {
+            if (function_exists('clear_restaurant_currency_cache')) {
+                clear_restaurant_currency_cache((int) $restaurant->id);
+            }
+        });
+    }
+
+    public function currency()
+    {
+        return $this->belongsTo(Currency::class, 'currency_id');
     }
 
     /**

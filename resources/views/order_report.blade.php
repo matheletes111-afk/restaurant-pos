@@ -93,7 +93,7 @@
             <div class="rpt-stat-card stat-info">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total Base Amount</span>
-                    <span class="rpt-stat-val">₹{{ number_format($total_base, 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($total_base, 2) }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-receipt"></i>
@@ -103,7 +103,7 @@
             <div class="rpt-stat-card stat-warning">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total GST Collected</span>
-                    <span class="rpt-stat-val">₹{{ number_format($total_gst, 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($total_gst, 2) }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-percent"></i>
@@ -113,7 +113,7 @@
             <div class="rpt-stat-card stat-success">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Grand Total Realized</span>
-                    <span class="rpt-stat-val">₹{{ number_format($total_final, 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($total_final, 2) }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-indian-rupee-sign"></i>
@@ -188,10 +188,10 @@
                             <td>
                                 <strong class="text-dark">{{ $order->customer_name ?: 'Walk-in Guest' }}</strong>
                             </td>
-                            <td class="text-end fw-semibold">₹{{ number_format($order->total_amount, 2) }}</td>
-                            <td class="text-end text-muted">₹{{ number_format($order->gst_amount, 2) }}</td>
+                            <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($order->total_amount, 2) }}</td>
+                            <td class="text-end text-muted">{{ restaurant_currency_symbol() }}{{ number_format($order->gst_amount, 2) }}</td>
                             <td class="text-end text-dark fw-extrabold" style="font-family: 'Outfit', sans-serif; font-size: 0.95rem;">
-                                ₹{{ number_format($order->grand_total ?? $order->final_amount, 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($order->grand_total ?? $order->final_amount, 2) }}
                             </td>
                             <td class="text-center">
                                 @if($order->payment_status == 'PAID')

@@ -295,7 +295,7 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group">
-                                        <label>Bill Amount (₹) *</label>
+                                        <label>Bill Amount ({{ restaurant_currency_symbol() }}) *</label>
                                         <input type="number" name="bill_amount" class="form-control" step="0.01" min="0" required>
                                     </div>
                                 </div>
@@ -387,7 +387,7 @@
                                             <th width="38%">{{ $isBarEnabled ? 'Product / Bar Item *' : 'Product *' }}</th>
                                             <th width="18%">Unit</th>
                                             <th width="24%">Quantity *</th>
-                                            <th width="15%">Price (₹) *</th>
+                                            <th width="15%">Price ({{ restaurant_currency_symbol() }}) *</th>
                                             <th width="5%">Action</th>
                                         </tr>
                                     </thead>

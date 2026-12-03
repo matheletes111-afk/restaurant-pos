@@ -190,6 +190,8 @@ Route::get('manage-category/manage-food-items/status-sub-category/{id}',[App\Htt
 
 Route::post('manage-category/manage-food-items/bulk-upload', [App\Http\Controllers\Category\CategoryController::class, 'bulkUpload'])->name('manage.subcategory.category.bulk.upload');
 Route::get('manage-category/bulk-upload-template/{id?}', [App\Http\Controllers\Category\CategoryController::class, 'downloadTemplate'])->name('manage.subcategory.category.template');
+Route::post('manage-category/manage-food-items/ai-extract', [App\Http\Controllers\Category\CategoryController::class, 'aiExtractDishes'])->name('manage.subcategory.category.ai.extract');
+Route::post('manage-category/manage-food-items/ai-store', [App\Http\Controllers\Category\CategoryController::class, 'aiStoreDishes'])->name('manage.subcategory.category.ai.store');
 
 // Dish Addon Master Routes
 Route::get('dish-addons', [App\Http\Controllers\DishAddonController::class, 'index'])->name('addon.index');
@@ -314,6 +316,12 @@ Route::get('rapid-bill', [RapidBillController::class, 'index'])->name('rapid.bil
 Route::get('admin/rapid-bill', [RapidBillController::class, 'index']);
 Route::post('rapid-bill/store', [RapidBillController::class, 'store'])->name('rapid.bill.store');
 Route::post('admin/rapid-bill/store', [RapidBillController::class, 'store']);
+Route::post('rapid-bill/sync-batch', [RapidBillController::class, 'syncBatch'])->name('rapid.bill.sync_batch');
+Route::post('admin/rapid-bill/sync-batch', [RapidBillController::class, 'syncBatch']);
+Route::get('rapid-bill/ping', [RapidBillController::class, 'ping'])->name('rapid.bill.ping');
+Route::get('admin/rapid-bill/ping', [RapidBillController::class, 'ping']);
+Route::get('rapid-bill/offline-invoice', [RapidBillController::class, 'offlineInvoice'])->name('rapid.bill.offline_invoice');
+Route::get('admin/rapid-bill/offline-invoice', [RapidBillController::class, 'offlineInvoice']);
 
 Route::post('order-save', [App\Http\Controllers\OrderManagementController::class, 'store'])
     ->name('order.save');

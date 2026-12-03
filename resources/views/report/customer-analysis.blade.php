@@ -179,7 +179,7 @@
                     <span class="rpt-stat-label">New Customers</span>
                     <span class="rpt-stat-val">{{ number_format($summary['new_customers']) }}</span>
                     <small class="text-success mt-1 fw-bold">
-                        <i class="fas fa-arrow-up me-1"></i>{{ $summary['new_customers_pct'] }}% (₹{{ number_format($summary['new_revenue'], 2) }})
+                        <i class="fas fa-arrow-up me-1"></i>{{ $summary['new_customers_pct'] }}% (' . restaurant_currency_symbol() . '{{ number_format($summary['new_revenue'], 2) }})
                     </small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -192,7 +192,7 @@
                     <span class="rpt-stat-label">Returning Customers</span>
                     <span class="rpt-stat-val">{{ number_format($summary['returning_customers']) }}</span>
                     <small class="text-indigo mt-1 fw-bold" style="color: #6366f1;">
-                        <i class="fas fa-sync me-1"></i>{{ $summary['returning_customers_pct'] }}% (₹{{ number_format($summary['returning_revenue'], 2) }})
+                        <i class="fas fa-sync me-1"></i>{{ $summary['returning_customers_pct'] }}% (' . restaurant_currency_symbol() . '{{ number_format($summary['returning_revenue'], 2) }})
                     </small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -205,7 +205,7 @@
                     <span class="rpt-stat-label">Repeat Retention Rate</span>
                     <span class="rpt-stat-val">{{ $summary['returning_customers_pct'] }}%</span>
                     <small class="text-muted mt-1 fw-semibold">
-                        Repeat AOV: ₹{{ number_format($summary['returning_aov'], 2) }}
+                        Repeat AOV: {{ restaurant_currency_symbol() }}{{ number_format($summary['returning_aov'], 2) }}
                     </small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -220,7 +220,7 @@
                 <h3 class="rpt-card-title">
                     <i class="fas fa-balance-scale text-primary"></i> Cohort Performance Comparison (New vs Returning)
                 </h3>
-                <span class="text-muted small">Period Total: ₹{{ number_format($summary['total_revenue'], 2) }}</span>
+                <span class="text-muted small">Period Total: {{ restaurant_currency_symbol() }}{{ number_format($summary['total_revenue'], 2) }}</span>
             </div>
             <div class="p-4">
                 <div class="row g-3">
@@ -237,7 +237,7 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="cohort-metric-lbl">Total Period Revenue</div>
-                                    <div class="cohort-metric-val text-success">₹{{ number_format($summary['new_revenue'], 2) }}</div>
+                                    <div class="cohort-metric-val text-success">{{ restaurant_currency_symbol() }}{{ number_format($summary['new_revenue'], 2) }}</div>
                                 </div>
                                 <div class="col-6">
                                     <div class="cohort-metric-lbl">Total Orders Placed</div>
@@ -245,7 +245,7 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="cohort-metric-lbl">Avg Spend Per Order (AOV)</div>
-                                    <div class="cohort-metric-val">₹{{ number_format($summary['new_aov'], 2) }}</div>
+                                    <div class="cohort-metric-val">{{ restaurant_currency_symbol() }}{{ number_format($summary['new_aov'], 2) }}</div>
                                 </div>
                             </div>
                         </div>
@@ -264,7 +264,7 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="cohort-metric-lbl">Total Period Revenue</div>
-                                    <div class="cohort-metric-val" style="color: #4f46e5;">₹{{ number_format($summary['returning_revenue'], 2) }}</div>
+                                    <div class="cohort-metric-val" style="color: #4f46e5;">{{ restaurant_currency_symbol() }}{{ number_format($summary['returning_revenue'], 2) }}</div>
                                 </div>
                                 <div class="col-6">
                                     <div class="cohort-metric-lbl">Total Orders Placed</div>
@@ -272,7 +272,7 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="cohort-metric-lbl">Avg Spend Per Order (AOV)</div>
-                                    <div class="cohort-metric-val">₹{{ number_format($summary['returning_aov'], 2) }}</div>
+                                    <div class="cohort-metric-val">{{ restaurant_currency_symbol() }}{{ number_format($summary['returning_aov'], 2) }}</div>
                                 </div>
                             </div>
                         </div>
@@ -331,9 +331,9 @@
                             <th>Contact Phone</th>
                             <th class="text-center">Segment</th>
                             <th class="text-end">Orders in Period</th>
-                            <th class="text-end">Spend in Period (₹)</th>
+                            <th class="text-end">Spend in Period ({{ restaurant_currency_symbol() }})</th>
                             <th class="text-end">Lifetime Orders</th>
-                            <th class="text-end">Lifetime Spend (₹)</th>
+                            <th class="text-end">Lifetime Spend ({{ restaurant_currency_symbol() }})</th>
                             <th>First Visit</th>
                             <th>Latest Order</th>
                         </tr>
@@ -360,11 +360,11 @@
                             </td>
                             <td class="text-end fw-semibold">{{ number_format($cust->period_orders) }}</td>
                             <td class="text-end fw-bold text-success" style="font-family: 'Outfit', sans-serif;">
-                                ₹{{ number_format($cust->period_spent, 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($cust->period_spent, 2) }}
                             </td>
                             <td class="text-end text-muted">{{ number_format($cust->lifetime_orders) }}</td>
                             <td class="text-end fw-semibold text-primary" style="font-family: 'Outfit', sans-serif;">
-                                ₹{{ number_format($cust->lifetime_spent, 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($cust->lifetime_spent, 2) }}
                             </td>
                             <td class="text-muted small">{{ $cust->first_order_date }}</td>
                             <td class="text-muted small">{{ $cust->latest_order_date }}</td>

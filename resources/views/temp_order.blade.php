@@ -2589,7 +2589,7 @@
               Table {{ $table_details->name ?? '' }} &bull; Order #{{ $activeOrder->order_id }}
             </h3>
             <div style="font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-top: 2px;">
-              Active Bill: ₹{{ number_format($activeOrder->grand_total, 2) }} &bull; {{ $activeOrder->orderItems->count() }} dishes sent to kitchen
+              Active Bill: {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($activeOrder->grand_total, 2) }} &bull; {{ $activeOrder->orderItems->count() }} dishes sent to kitchen
             </div>
           </div>
         </div>
@@ -2650,7 +2650,7 @@
                         @endphp
                         <span class="tray-addon-chip" style="font-size: 0.68rem; padding: 1px 6px; display: inline-flex; align-items: center; gap: 3px;">
                           <span>+ {{ $ad['name'] ?? '' }}</span>
-                          <span style="color: #9a3412;">(₹{{ number_format($adPrice, 2) }})</span>
+                          <span style="color: #9a3412;">({{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($adPrice, 2) }})</span>
                           <span style="background: #ffedd5; color: #c2410c; font-weight: 800; font-size: 0.65rem; padding: 0 4px; border-radius: 3px; border: 1px solid #fed7aa;">x{{ $adQty }}</span>
                         </span>
                       @endforeach
@@ -2672,7 +2672,7 @@
 
                 <div class="active-dish-price-action-group">
                   <span class="active-dish-exact-price" id="activeItemPrice_{{ $actItem->id }}">
-                    ₹{{ number_format($actTotal, 2) }}
+                    {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($actTotal, 2) }}
                   </span>
 
                   <div class="active-dish-action-slot" id="activeItemActions_{{ $actItem->id }}">
@@ -2689,7 +2689,7 @@
         </div>
 
         <div class="active-order-footer-note" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-          <span>Current Active Total: <strong style="font-size: 1.15rem; color: var(--primary);">₹{{ number_format($activeOrder->grand_total, 2) }}</strong> ({{ $activeOrder->orderItems->count() }} dishes sent to kitchen)</span>
+          <span>Current Active Total: <strong style="font-size: 1.15rem; color: var(--primary);">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($activeOrder->grand_total, 2) }}</strong> ({{ $activeOrder->orderItems->count() }} dishes sent to kitchen)</span>
           <div style="display: flex; align-items: center; gap: 12px;">
             <a href="{{ route('order.details', $activeOrder->id) }}" style="color: var(--primary); font-weight: 700; font-size: 0.84rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
               <i class="fas fa-receipt"></i> Full Order Details &bull; Status &rarr;
@@ -3003,10 +3003,10 @@
                       <div class="food-card-footer">
                         <div class="price-block">
                           @if($hasDiscount)
-                            <span class="cross-price-label">₹{{ number_format($item->price, 2) }}</span>
+                            <span class="cross-price-label">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($item->price, 2) }}</span>
                           @endif
                           <span class="active-price-label">
-                            ₹{{ number_format($discountedPrice, 2) }}
+                            {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($discountedPrice, 2) }}
                             @if($isRawDish)
                               <small style="font-size: 0.72rem; color: #64748b; font-weight: 700;">/Kg</small>
                             @endif
@@ -3088,7 +3088,7 @@
 
                     <div class="food-card-footer">
                       <div class="price-block">
-                        <span class="active-price-label">₹{{ number_format($addonPrice, 2) }}</span>
+                        <span class="active-price-label">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($addonPrice, 2) }}</span>
                         <span class="small text-muted" style="font-size: 0.74rem;">/ portion</span>
                       </div>
 
@@ -3201,9 +3201,9 @@
                         <div>
                           @if($hasVariations)
                             <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Starts from</span><br>
-                            <span style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">₹{{ number_format($minPrice, 2) }}</span>
+                            <span style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($minPrice, 2) }}</span>
                           @else
-                            <span style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">₹{{ number_format($bItem->price, 2) }}</span>
+                            <span style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($bItem->price, 2) }}</span>
                           @endif
                         </div>
                         <span style="font-size: 0.75rem; color: #0284c7; font-weight: 700;">
@@ -3256,7 +3256,7 @@
             <i class="fas fa-fire-burner text-primary"></i> Previously Ordered Dishes (In Kitchen)
           </h5>
           <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-muted);">
-            {{ $activeOrder->orderItems->count() }} items &bull; <strong style="color: var(--primary);">₹{{ number_format($activeOrder->grand_total, 2) }}</strong>
+            {{ $activeOrder->orderItems->count() }} items &bull; <strong style="color: var(--primary);">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($activeOrder->grand_total, 2) }}</strong>
           </span>
         </div>
         <div class="tray-table-container" style="display: block; margin-bottom: 16px; background: #fafafa;">
@@ -3293,7 +3293,7 @@
                       {{ $actItm->quantity }}x
                     </span>
                   </td>
-                  <td style="font-weight: 600; color: var(--text-muted);">₹{{ number_format($pPrice, 2) }}</td>
+                  <td style="font-weight: 600; color: var(--text-muted);">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($pPrice, 2) }}</td>
                   <td>
                     <span class="dish-status-pill status-{{ strtolower($pStatus) }}">
                       @if($pStatus === 'COOKING')
@@ -3305,7 +3305,7 @@
                       @endif
                     </span>
                   </td>
-                  <td style="font-weight: 800; color: var(--text-main); font-size: 0.98rem;">₹{{ number_format($pTotal, 2) }}</td>
+                  <td style="font-weight: 800; color: var(--text-main); font-size: 0.98rem;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($pTotal, 2) }}</td>
                 </tr>
               @endforeach
             </tbody>
@@ -3355,41 +3355,41 @@
       @if(isset($activeOrder) && $activeOrder)
         <div class="tray-calc-row" style="color: var(--text-main); font-weight: 700; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 8px;">
           <span><i class="fas fa-receipt text-primary me-1"></i> Active Table Bill (In Kitchen)</span>
-          <span style="font-size: 1.15rem; color: var(--primary);">₹<span id="active_order_amount">{{ number_format($activeOrder->grand_total, 2) }}</span></span>
+          <span style="font-size: 1.15rem; color: var(--primary);">{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="active_order_amount">{{ number_format($activeOrder->grand_total, 2) }}</span></span>
         </div>
       @endif
 
       <div class="tray-calc-row">
         <span>@if(isset($activeOrder) && $activeOrder) New Items Original Subtotal @else Original Subtotal @endif</span>
-        <span>₹<span id="original_subtotal">0.00</span></span>
+        <span>{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="original_subtotal">0.00</span></span>
       </div>
       <div class="tray-calc-row discount-row">
         <span>Total Savings / Discount</span>
-        <span>− ₹<span id="item_discount">0.00</span></span>
+        <span>− {{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="item_discount">0.00</span></span>
       </div>
       <div class="tray-calc-row">
         <span>Net Taxable Amount</span>
-        <span>₹<span id="taxable_amount">0.00</span></span>
+        <span>{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="taxable_amount">0.00</span></span>
       </div>
       @if($restaurant_details->gstin)
         <div class="tray-calc-row" id="gst_calc_row">
           <span>GST ({{ $restaurant_details->gst_percentage ?? 0 }}%)</span>
-          <span>₹<span id="gst_amount">0.00</span></span>
+          <span>{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="gst_amount">0.00</span></span>
         </div>
       @endif
       <div class="tray-calc-row" id="vat_calc_row" style="display: none; color: #0284c7; font-weight: 600;">
         <span><i class="fas fa-wine-glass-alt me-1"></i> State VAT (Liquor)</span>
-        <span>₹<span id="vat_amount">0.00</span></span>
+        <span>{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="vat_amount">0.00</span></span>
       </div>
       <div class="tray-calc-row" style="font-weight: 700; color: var(--text-main);">
         <span>@if(isset($activeOrder) && $activeOrder) New Items Total @else Grand Total @endif</span>
-        <span style="font-size: 1.15rem;">₹<span id="final_total">0.00</span></span>
+        <span style="font-size: 1.15rem;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="final_total">0.00</span></span>
       </div>
 
       @if(isset($activeOrder) && $activeOrder)
         <div class="tray-calc-row grand-total-row" style="margin-top: 14px; padding-top: 16px; border-top: 2px solid var(--text-main);">
           <span>Combined Total Bill (Active + New)</span>
-          <span class="grand-total-amount">₹<span id="combined_final_total">{{ number_format($activeOrder->grand_total, 2) }}</span></span>
+          <span class="grand-total-amount">{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="combined_final_total">{{ number_format($activeOrder->grand_total, 2) }}</span></span>
         </div>
       @endif
     </div>
@@ -3409,7 +3409,7 @@
         </div>
         <div>
           <h4 class="cust-addon-modal-title" id="custAddonDishTitle">Customise Dish</h4>
-          <span class="cust-addon-modal-base" id="custAddonBasePrice">Base Price: ₹0.00</span>
+          <span class="cust-addon-modal-base" id="custAddonBasePrice">Base Price: {{ restaurant_currency_symbol($restaurant_details ?? null) }}0.00</span>
         </div>
       </div>
       <button type="button" class="btn-close-addon-modal" id="btnCloseCustAddonModal" aria-label="Close">&times;</button>
@@ -3429,14 +3429,14 @@
     <div class="customer-addon-modal-footer">
       <div class="cust-addon-total-preview">
         <span class="cust-addon-total-label">Dish Total with Add-ons:</span>
-        <span class="cust-addon-total-price" id="custAddonModalTotalPrice">₹0.00</span>
+        <span class="cust-addon-total-price" id="custAddonModalTotalPrice">{{ restaurant_currency_symbol($restaurant_details ?? null) }}0.00</span>
       </div>
       <div class="cust-addon-actions-row">
         <button type="button" class="btn-skip-addons" id="btnSkipAddons">
           Skip Add-ons
         </button>
         <button type="button" class="btn-apply-cust-addons" id="btnApplyCustAddons">
-          <span>Add to Tray</span> &bull; <strong id="btnApplyCustAddonsPrice">₹0.00</strong>
+          <span>Add to Tray</span> &bull; <strong id="btnApplyCustAddonsPrice">{{ restaurant_currency_symbol($restaurant_details ?? null) }}0.00</strong>
         </button>
       </div>
     </div>
@@ -3476,15 +3476,15 @@
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 0.84rem; color: #64748b; margin-bottom: 5px;">
           <span>Base Taxable Amount:</span>
-          <strong style="color: #0f172a; font-family: monospace;">₹<span id="barModalTaxableAmt">0.00</span></strong>
+          <strong style="color: #0f172a; font-family: monospace;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="barModalTaxableAmt">0.00</span></strong>
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 0.84rem; color: #64748b; margin-bottom: 6px;">
           <span>State VAT (<span id="barModalVatRate">0</span>%):</span>
-          <strong style="color: #0284c7; font-family: monospace;">+ ₹<span id="barModalVatAmt">0.00</span></strong>
+          <strong style="color: #0284c7; font-family: monospace;">+ {{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="barModalVatAmt">0.00</span></strong>
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 1rem; font-weight: 800; padding-top: 8px; border-top: 1px solid #fef3c7; color: #0f172a;">
           <span>Total Amount (Incl. VAT):</span>
-          <span style="color: #d97706; font-size: 1.15rem; font-family: monospace;">₹<span id="barModalLineTotal">0.00</span></span>
+          <span style="color: #d97706; font-size: 1.15rem; font-family: monospace;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="barModalLineTotal">0.00</span></span>
         </div>
       </div>
     </div>
@@ -3509,7 +3509,7 @@
         </span>
         <div>
           <h4 class="cust-addon-modal-title" id="custRawDishTitle" style="color: #fff; margin: 0; font-size: 1.15rem;">Dish Name</h4>
-          <span class="cust-addon-modal-base" id="custRawRateText" style="color: #94a3b8; font-size: 0.82rem;">Rate: ₹0.00 / Kg</span>
+          <span class="cust-addon-modal-base" id="custRawRateText" style="color: #94a3b8; font-size: 0.82rem;">Rate: {{ restaurant_currency_symbol($restaurant_details ?? null) }}0.00 / Kg</span>
         </div>
       </div>
       <button type="button" class="btn-close-addon-modal text-white" id="btnCloseCustRawModal" style="color: #fff !important;">&times;</button>
@@ -3549,11 +3549,11 @@
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #64748b; margin-bottom: 6px;">
           <span>Rate:</span>
-          <strong style="color: #0f172a; font-family: monospace;" id="custRawPerKgDisplay">₹0.00 / Kg</strong>
+          <strong style="color: #0f172a; font-family: monospace;" id="custRawPerKgDisplay">{{ restaurant_currency_symbol($restaurant_details ?? null) }}0.00 / Kg</strong>
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 800; padding-top: 8px; border-top: 1px solid #e2e8f0; color: #0f172a;">
           <span>Calculated Price:</span>
-          <span style="color: #ff5e14; font-size: 1.3rem; font-family: 'Outfit', sans-serif;" id="custRawCalculatedPrice">₹0.00</span>
+          <span style="color: #ff5e14; font-size: 1.3rem; font-family: 'Outfit', sans-serif;" id="custRawCalculatedPrice">{{ restaurant_currency_symbol($restaurant_details ?? null) }}0.00</span>
         </div>
       </div>
     </div>
@@ -3573,7 +3573,7 @@
 <div class="floating-checkout-bar" id="floatingBar">
   <div class="floating-summary-info">
     <span class="floating-items-count"><span id="floatingItemCount">0</span> Items in Tray</span>
-    <span class="floating-grand-total">₹<span id="floatingGrandTotal">0.00</span></span>
+    <span class="floating-grand-total">{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="floatingGrandTotal">0.00</span></span>
   </div>
 
   <div id="floatingBarBtnWrap">
@@ -3668,7 +3668,7 @@ function openAddonModalForDish(dishData) {
 
     $('#custAddonDishTitle').text(dishData.name);
     let basePrice = dishData.discounted_price !== undefined ? parseFloat(dishData.discounted_price) : (dishData.price !== undefined ? parseFloat(dishData.price) : 0);
-    $('#custAddonBasePrice').text('Base Price: ₹' + basePrice.toFixed(2));
+    $('#custAddonBasePrice').text('Base Price: {{ restaurant_currency_symbol($restaurant_details ?? null) }}' + basePrice.toFixed(2));
 
     let isVeg = (dishData.food_type || 'veg').toLowerCase().includes('veg') && !(dishData.food_type || '').toLowerCase().includes('non');
     $('#custAddonDishSymbol').attr('class', 'fssai-box ' + (isVeg ? 'fssai-veg' : 'fssai-nonveg'));
@@ -3691,7 +3691,7 @@ function openAddonModalForDish(dishData) {
                         </div>
                         <div>
                             <div class="cust-addon-name">${escapeHtml(a.name)}</div>
-                            <div class="cust-addon-price">+ ₹${aPrice.toFixed(2)}</div>
+                            <div class="cust-addon-price">+ {{ restaurant_currency_symbol($restaurant_details ?? null) }}${aPrice.toFixed(2)}</div>
                         </div>
                     </div>
                     <div class="cust-addon-stepper" style="${isSelected ? 'display:inline-flex;' : 'display:none;'}" id="addonStepper_${a.id}">
@@ -3739,7 +3739,7 @@ function openAddonModalForCartItem(cartIndex) {
 
     $('#custAddonDishTitle').text(item.name);
     let basePrice = item.base_price !== undefined ? parseFloat(item.base_price) : parseFloat(item.price);
-    $('#custAddonBasePrice').text('Base Price: ₹' + basePrice.toFixed(2));
+    $('#custAddonBasePrice').text('Base Price: {{ restaurant_currency_symbol($restaurant_details ?? null) }}' + basePrice.toFixed(2));
 
     let isVeg = (item.food_type || 'veg').toLowerCase().includes('veg') && !(item.food_type || '').toLowerCase().includes('non');
     $('#custAddonDishSymbol').attr('class', 'fssai-box ' + (isVeg ? 'fssai-veg' : 'fssai-nonveg'));
@@ -3762,7 +3762,7 @@ function openAddonModalForCartItem(cartIndex) {
                         </div>
                         <div>
                             <div class="cust-addon-name">${escapeHtml(a.name)}</div>
-                            <div class="cust-addon-price">+ ₹${aPrice.toFixed(2)}</div>
+                            <div class="cust-addon-price">+ {{ restaurant_currency_symbol($restaurant_details ?? null) }}${aPrice.toFixed(2)}</div>
                         </div>
                     </div>
                     <div class="cust-addon-stepper" style="${isSelected ? 'display:inline-flex;' : 'display:none;'}" id="addonStepper_${a.id}">
@@ -3793,8 +3793,8 @@ function updateCustAddonModalSummary() {
     });
 
     let finalUnitPrice = basePrice + addonTotal;
-    $('#custAddonModalTotalPrice').text('₹' + finalUnitPrice.toFixed(2));
-    $('#btnApplyCustAddonsPrice').text('₹' + finalUnitPrice.toFixed(2));
+    $('#custAddonModalTotalPrice').text('{{ restaurant_currency_symbol($restaurant_details ?? null) }}' + finalUnitPrice.toFixed(2));
+    $('#btnApplyCustAddonsPrice').text('{{ restaurant_currency_symbol($restaurant_details ?? null) }}' + finalUnitPrice.toFixed(2));
 }
 
 // Addon row toggle / Add button
@@ -4063,9 +4063,9 @@ function refreshTable() {
 
         let taxCell = '';
         if (details.vatRate > 0) {
-            taxCell = `<td style="color:#0284c7;font-weight:600;">₹${details.vatAmount.toFixed(2)} <small style="font-size:0.72rem;">(VAT ${details.vatRate}%)</small></td>`;
+            taxCell = `<td style="color:#0284c7;font-weight:600;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}${details.vatAmount.toFixed(2)} <small style="font-size:0.72rem;">(VAT ${details.vatRate}%)</small></td>`;
         } else if (isGstRegistered) {
-            taxCell = `<td>₹${details.gstAmount.toFixed(2)}</td>`;
+            taxCell = `<td>{{ restaurant_currency_symbol($restaurant_details ?? null) }}${details.gstAmount.toFixed(2)}</td>`;
         } else {
             taxCell = `<td style="color:var(--text-light);font-size:0.78rem;">—</td>`;
         }
@@ -4086,15 +4086,15 @@ function refreshTable() {
                     </div>
                 </td>
                 <td>
-                    ${item.discount > 0 ? `<div style="text-decoration:line-through;color:var(--text-light);font-size:0.78rem;">₹${details.basePrice.toFixed(2)}</div>` : ''}
-                    <strong>₹${details.discountedPrice.toFixed(2)}</strong>
+                    ${item.discount > 0 ? `<div style="text-decoration:line-through;color:var(--text-light);font-size:0.78rem;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}${details.basePrice.toFixed(2)}</div>` : ''}
+                    <strong>{{ restaurant_currency_symbol($restaurant_details ?? null) }}${details.discountedPrice.toFixed(2)}</strong>
                 </td>
                 <td style="color:var(--veg-color);font-weight:600;">
-                    ${item.discount > 0 ? `− ₹${details.discountAmount.toFixed(2)}` : '<span style="color:var(--text-light)">—</span>'}
+                    ${item.discount > 0 ? `− {{ restaurant_currency_symbol($restaurant_details ?? null) }}${details.discountAmount.toFixed(2)}` : '<span style="color:var(--text-light)">—</span>'}
                 </td>
-                <td>₹${details.taxableAmount.toFixed(2)}</td>
+                <td>{{ restaurant_currency_symbol($restaurant_details ?? null) }}${details.taxableAmount.toFixed(2)}</td>
                 ${taxCell}
-                <td style="font-weight:700;color:var(--text-main);">₹${details.totalAmount.toFixed(2)}</td>
+                <td style="font-weight:700;color:var(--text-main);">{{ restaurant_currency_symbol($restaurant_details ?? null) }}${details.totalAmount.toFixed(2)}</td>
                 <td>
                     <button type="button" class="tray-del-btn removeItem" data-index="${i}" title="Remove Item">
                         <i class="fas fa-trash-alt"></i>
@@ -4239,8 +4239,8 @@ function openCustRawModal(dish) {
     currentCustRawDish = dish;
     $('#custRawDishTitle').text(dish.name);
     let perKg = parseFloat(dish.price) || 0;
-    $('#custRawRateText').text('Rate: ₹' + perKg.toFixed(2) + ' / Kg');
-    $('#custRawPerKgDisplay').text('₹' + perKg.toFixed(2) + ' / Kg');
+    $('#custRawRateText').text('Rate: {{ restaurant_currency_symbol($restaurant_details ?? null) }}' + perKg.toFixed(2) + ' / Kg');
+    $('#custRawPerKgDisplay').text('{{ restaurant_currency_symbol($restaurant_details ?? null) }}' + perKg.toFixed(2) + ' / Kg');
 
     $('#custRawKgInput').val(1);
     $('#custRawGramInput').val(0);
@@ -4262,7 +4262,7 @@ function recalculateCustRawModal() {
     let weightText = `${kg > 0 ? kg + ' Kg ' : ''}${gram > 0 ? gram + ' g' : ''}`.trim();
     if (!weightText) weightText = '0 g';
     $('#custRawTotalWeightDisplay').text(`${weightText} (${totalKg.toFixed(3)} Kg)`);
-    $('#custRawCalculatedPrice').text('₹' + calculated.toFixed(2));
+    $('#custRawCalculatedPrice').text('{{ restaurant_currency_symbol($restaurant_details ?? null) }}' + calculated.toFixed(2));
 }
 
 $(document).on('input change', '#custRawKgInput, #custRawGramInput', function() {
@@ -4727,7 +4727,7 @@ function openBarVariationModal(itemData) {
                     </div>
                     <div>
                         <strong class="text-dark fs-6">Standard Pour / Bottle</strong>
-                        <div class="small text-muted font-monospace">₹${basePrice.toFixed(2)} + ₹${vatAmt.toFixed(2)} VAT (${vatRate}%)</div>
+                        <div class="small text-muted font-monospace">{{ restaurant_currency_symbol($restaurant_details ?? null) }}${basePrice.toFixed(2)} + {{ restaurant_currency_symbol($restaurant_details ?? null) }}${vatAmt.toFixed(2)} VAT (${vatRate}%)</div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
@@ -4763,7 +4763,7 @@ function openBarVariationModal(itemData) {
                                 ${v.ml ? `<span class="badge bg-light text-dark border ms-1 font-monospace" style="font-size: 0.72rem;">${v.ml} ml</span>` : ''}
                             </div>
                             <div class="small text-muted font-monospace">
-                                ₹${vPrice.toFixed(2)} + ₹${vatAmt.toFixed(2)} VAT (${vatRate}%)
+                                {{ restaurant_currency_symbol($restaurant_details ?? null) }}${vPrice.toFixed(2)} + {{ restaurant_currency_symbol($restaurant_details ?? null) }}${vatAmt.toFixed(2)} VAT (${vatRate}%)
                             </div>
                         </div>
                     </div>
@@ -4823,7 +4823,7 @@ function updateBarModalCalculations() {
     $('#barModalLineTotal').text(grandTotal.toFixed(2));
 
     if (totalQty > 0) {
-        $('#confirmBarBtnText').html(`Add ${totalQty} Drink${totalQty > 1 ? 's' : ''} to Tray (₹${grandTotal.toFixed(2)})`);
+        $('#confirmBarBtnText').html(`Add ${totalQty} Drink${totalQty > 1 ? 's' : ''} to Tray ({{ restaurant_currency_symbol($restaurant_details ?? null) }}${grandTotal.toFixed(2)})`);
         $('#confirmBarVariationBtn').prop('disabled', false).css({'opacity': '1'});
     } else {
         $('#confirmBarBtnText').text('Select Pegs to Add');
@@ -5174,7 +5174,7 @@ function manualRefreshStatus() {
                 }
 
                 if ($priceEl.length && itm.total !== undefined) {
-                    $priceEl.text('₹' + parseFloat(itm.total).toFixed(2));
+                    $priceEl.text('{{ restaurant_currency_symbol($restaurant_details ?? null) }}' + parseFloat(itm.total).toFixed(2));
                 }
 
                 if ($pill.length) {

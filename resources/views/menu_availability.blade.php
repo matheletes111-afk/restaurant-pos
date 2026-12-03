@@ -185,10 +185,10 @@
 
               <div class="avail-price-left">
                 @if($discountPercent > 0)
-                  <span class="avail-original-price">₹{{ number_format($originalPrice, 2) }}</span>
-                  <span class="avail-final-price">₹{{ number_format($discountedPrice, 2) }}</span>
+                  <span class="avail-original-price">{{ restaurant_currency_symbol() }}{{ number_format($originalPrice, 2) }}</span>
+                  <span class="avail-final-price">{{ restaurant_currency_symbol() }}{{ number_format($discountedPrice, 2) }}</span>
                 @else
-                  <span class="avail-final-price">₹{{ number_format($originalPrice, 2) }}</span>
+                  <span class="avail-final-price">{{ restaurant_currency_symbol() }}{{ number_format($originalPrice, 2) }}</span>
                 @endif
               </div>
 
@@ -320,8 +320,8 @@
         if (discount > 0) {
           let html = `
             <div class="avail-price-left">
-              <span class="avail-original-price">₹${originalPrice.toFixed(2)}</span>
-              <span class="avail-final-price">₹${discountedPrice.toFixed(2)}</span>
+              <span class="avail-original-price">{{ restaurant_currency_symbol() }}${originalPrice.toFixed(2)}</span>
+              <span class="avail-final-price">{{ restaurant_currency_symbol() }}${discountedPrice.toFixed(2)}</span>
             </div>
             <span class="avail-discount-badge">${discount}% OFF</span>
           `;
@@ -329,7 +329,7 @@
         } else {
           let html = `
             <div class="avail-price-left">
-              <span class="avail-final-price">₹${originalPrice.toFixed(2)}</span>
+              <span class="avail-final-price">{{ restaurant_currency_symbol() }}${originalPrice.toFixed(2)}</span>
             </div>
           `;
           priceSection.html(html);

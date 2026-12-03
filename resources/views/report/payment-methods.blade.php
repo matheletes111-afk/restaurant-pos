@@ -125,7 +125,7 @@
             <div class="rpt-stat-card stat-success">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total Realized Revenue</span>
-                    <span class="rpt-stat-val">₹{{ number_format($summary['total_revenue'], 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_revenue'], 2) }}</span>
                     <small class="text-success mt-1 fw-bold">Settled payments in period</small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -147,7 +147,7 @@
             <div class="rpt-stat-card stat-info">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Avg Order Value (AOV)</span>
-                    <span class="rpt-stat-val">₹{{ number_format($summary['avg_order_value'], 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($summary['avg_order_value'], 2) }}</span>
                     <small class="text-muted mt-1 fw-semibold">Per completed ticket</small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -162,7 +162,7 @@
                         {{ strtoupper($summary['top_method']) }}
                     </span>
                     <small class="text-warning mt-1 fw-bold">
-                        <i class="fas fa-trophy me-1"></i>₹{{ number_format($summary['top_method_rev'], 2) }}
+                        <i class="fas fa-trophy me-1"></i>{{ restaurant_currency_symbol() }}{{ number_format($summary['top_method_rev'], 2) }}
                     </small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -180,7 +180,7 @@
                         <h3 class="rpt-card-title">
                             <i class="fas fa-chart-pie text-primary"></i> Revenue Share by Payment Method
                         </h3>
-                        <small class="text-muted">Total: ₹{{ number_format($summary['total_revenue'], 2) }}</small>
+                        <small class="text-muted">Total: {{ restaurant_currency_symbol() }}{{ number_format($summary['total_revenue'], 2) }}</small>
                     </div>
                     <div class="p-3" style="height: 310px; position: relative;">
                         <canvas id="paymentRevenuePieChart"></canvas>
@@ -208,7 +208,7 @@
                 <div class="rpt-card mb-0">
                     <div class="rpt-card-header">
                         <h3 class="rpt-card-title">
-                            <i class="fas fa-chart-line text-warning"></i> Daily Payment Collection Trend (₹)
+                            <i class="fas fa-chart-line text-warning"></i> Daily Payment Collection Trend ({{ restaurant_currency_symbol() }})
                         </h3>
                         <small class="text-muted">Time-series daily trajectory</small>
                     </div>
@@ -234,9 +234,9 @@
                             <th>Payment Method</th>
                             <th class="text-end">Total Orders</th>
                             <th class="text-end">Order Share (%)</th>
-                            <th class="text-end">Total Revenue (₹)</th>
+                            <th class="text-end">Total Revenue ({{ restaurant_currency_symbol() }})</th>
                             <th class="text-end">Revenue Share (%)</th>
-                            <th class="text-end">Average Order Value (₹)</th>
+                            <th class="text-end">Average Order Value ({{ restaurant_currency_symbol() }})</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -262,13 +262,13 @@
                             <td class="text-end fw-semibold">{{ number_format($item->total_orders) }}</td>
                             <td class="text-end text-muted">{{ $item->orders_pct }}%</td>
                             <td class="text-end fw-bold text-success" style="font-family: 'Outfit', sans-serif;">
-                                ₹{{ number_format($item->total_collected, 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($item->total_collected, 2) }}
                             </td>
                             <td class="text-end">
                                 <span class="fw-bold text-dark">{{ $item->rev_pct }}%</span>
                             </td>
                             <td class="text-end fw-semibold text-primary" style="font-family: 'Outfit', sans-serif;">
-                                ₹{{ number_format($item->avg_order_val, 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($item->avg_order_val, 2) }}
                             </td>
                         </tr>
                         @empty
@@ -284,11 +284,11 @@
                             <td class="text-end py-3">{{ number_format($summary['total_orders']) }}</td>
                             <td class="text-end py-3">100.0%</td>
                             <td class="text-end py-3 text-success fs-6" style="font-family: 'Outfit', sans-serif;">
-                                ₹{{ number_format($summary['total_revenue'], 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($summary['total_revenue'], 2) }}
                             </td>
                             <td class="text-end py-3">100.0%</td>
                             <td class="text-end py-3 text-primary fs-6" style="font-family: 'Outfit', sans-serif;">
-                                ₹{{ number_format($summary['avg_order_value'], 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($summary['avg_order_value'], 2) }}
                             </td>
                         </tr>
                     </tfoot>
@@ -347,7 +347,7 @@
                                 </span>
                             </td>
                             <td class="text-end fw-bold text-success" style="font-family: 'Outfit', sans-serif;">
-                                ₹{{ number_format(floatval($ord->amount_paid ?: $ord->grand_total), 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format(floatval($ord->amount_paid ?: $ord->grand_total), 2) }}
                             </td>
                         </tr>
                         @empty
@@ -408,7 +408,7 @@
                           callbacks: {
                               label: function(context) {
                                   let value = context.raw || 0;
-                                  return ' ' + context.label + ': ₹' + Number(value).toLocaleString();
+                                  return ' ' + context.label + ': {{ restaurant_currency_symbol() }}' + Number(value).toLocaleString();
                               }
                           }
                       }
@@ -483,7 +483,7 @@
                       tooltip: {
                           callbacks: {
                               label: function(context) {
-                                  return ' ' + context.dataset.label + ': ₹' + Number(context.raw).toLocaleString();
+                                  return ' ' + context.dataset.label + ': {{ restaurant_currency_symbol() }}' + Number(context.raw).toLocaleString();
                               }
                           }
                       }
@@ -494,7 +494,7 @@
                           beginAtZero: true,
                           ticks: {
                               callback: function(val) {
-                                  return '₹' + Number(val).toLocaleString();
+                                  return '{{ restaurant_currency_symbol() }}' + Number(val).toLocaleString();
                               }
                           }
                       }

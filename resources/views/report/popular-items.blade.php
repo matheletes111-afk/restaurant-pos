@@ -127,7 +127,7 @@
                     <select name="sort_by" class="rpt-filter-control">
                         <option value="qty" {{ request('sort_by', 'qty') == 'qty' ? 'selected' : '' }}>Quantity Sold (High to Low)</option>
                         <option value="orders" {{ request('sort_by') == 'orders' ? 'selected' : '' }}>Order Frequency</option>
-                        <option value="revenue" {{ request('sort_by') == 'revenue' ? 'selected' : '' }}>Total Revenue (₹)</option>
+                        <option value="revenue" {{ request('sort_by') == 'revenue' ? 'selected' : '' }}>Total Revenue ({{ restaurant_currency_symbol() }})</option>
                     </select>
                 </div>
 
@@ -173,7 +173,7 @@
             <div class="rpt-stat-card stat-success">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total Dishes Revenue</span>
-                    <span class="rpt-stat-val">₹{{ number_format($summary['total_revenue'], 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_revenue'], 2) }}</span>
                     <small class="text-success mt-1 fw-bold">Realized in period</small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -258,10 +258,10 @@
                                 </div>
                             </td>
                             <td class="text-end text-muted">
-                                ₹{{ number_format($item->avg_price, 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($item->avg_price, 2) }}
                             </td>
                             <td class="text-end fw-bold text-success" style="font-family: 'Outfit', sans-serif;">
-                                ₹{{ number_format($item->total_revenue, 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($item->total_revenue, 2) }}
                             </td>
                             <td class="text-end">
                                 <span class="fw-bold text-dark">{{ $item->rev_share_pct }}%</span>
@@ -286,7 +286,7 @@
                             <td class="text-end py-3">{{ number_format($summary['total_quantity_sold']) }}</td>
                             <td class="text-end py-3">-</td>
                             <td class="text-end py-3 text-success fs-6" style="font-family: 'Outfit', sans-serif;">
-                                ₹{{ number_format($summary['total_revenue'], 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($summary['total_revenue'], 2) }}
                             </td>
                             <td class="text-end py-3">100.0%</td>
                         </tr>

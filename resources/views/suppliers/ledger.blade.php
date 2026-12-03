@@ -284,7 +284,7 @@
             <div class="inv-stat-card stat-info">
                 <div class="inv-stat-info">
                     <span class="inv-stat-label">Opening Outstanding</span>
-                    <span class="inv-stat-val">₹{{ number_format($openingBalance, 2) }}</span>
+                    <span class="inv-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($openingBalance, 2) }}</span>
                     <small class="text-muted" style="font-size: 0.72rem;">As of {{ date('d M Y', strtotime($startDate . ' -1 day')) }}</small>
                 </div>
                 <div class="inv-stat-icon">
@@ -295,7 +295,7 @@
             <div class="inv-stat-card stat-primary">
                 <div class="inv-stat-info">
                     <span class="inv-stat-label">Total Purchases (Period)</span>
-                    <span class="inv-stat-val text-primary">₹{{ number_format($totalPurchases, 2) }}</span>
+                    <span class="inv-stat-val text-primary">{{ restaurant_currency_symbol() }}{{ number_format($totalPurchases, 2) }}</span>
                     <small class="text-muted" style="font-size: 0.72rem;">{{ $purchases->count() }} Invoices in range</small>
                 </div>
                 <div class="inv-stat-icon">
@@ -306,7 +306,7 @@
             <div class="inv-stat-card stat-success">
                 <div class="inv-stat-info">
                     <span class="inv-stat-label">Total Deposits Paid</span>
-                    <span class="inv-stat-val text-success">₹{{ number_format($totalDeposits, 2) }}</span>
+                    <span class="inv-stat-val text-success">{{ restaurant_currency_symbol() }}{{ number_format($totalDeposits, 2) }}</span>
                     <small class="text-muted" style="font-size: 0.72rem;">{{ $deposits->count() }} Payments settled</small>
                 </div>
                 <div class="inv-stat-icon">
@@ -318,7 +318,7 @@
                 <div class="inv-stat-info">
                     <span class="inv-stat-label">Net Closing Balance</span>
                     <span class="inv-stat-val {{ $closingBalance > 0 ? 'text-danger' : 'text-success' }}">
-                        ₹{{ number_format($closingBalance, 2) }}
+                        {{ restaurant_currency_symbol() }}{{ number_format($closingBalance, 2) }}
                     </span>
                     <small class="text-muted" style="font-size: 0.72rem;">{{ $closingBalance > 0 ? 'Payable to vendor' : 'Clear / Advance' }}</small>
                 </div>
@@ -357,7 +357,7 @@
                         </div>
 
                         <div class="col-lg-3 col-md-6 col-sm-6">
-                            <label class="deposit-label"><i class="fas fa-indian-rupee-sign me-1 text-success"></i> Amount to Deposit (₹) <span class="text-danger">*</span></label>
+                            <label class="deposit-label"><i class="fas fa-indian-rupee-sign me-1 text-success"></i> Amount to Deposit ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></label>
                             <input type="number" name="amount" class="deposit-input deposit-amount-input" step="0.01" min="0.01" placeholder="0.00" required>
                         </div>
 
@@ -408,7 +408,7 @@
                                 <tr>
                                     <th>Date</th>
                                     <th>Invoice No</th>
-                                    <th class="text-end">Amount (₹)</th>
+                                    <th class="text-end">Amount ({{ restaurant_currency_symbol() }})</th>
                                     <th class="text-center" width="60">Action</th>
                                 </tr>
                             </thead>
@@ -423,7 +423,7 @@
                                         <small class="text-muted d-block">{{ $purchase->total_items }} items inward</small>
                                     </td>
                                     <td class="text-end fw-extrabold text-dark" style="font-family: 'Outfit', sans-serif;">
-                                        ₹{{ number_format($purchase->total_amount, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($purchase->total_amount, 2) }}
                                     </td>
                                     <td class="text-center">
                                         <a href="{{ route('purchases.show', $purchase->id) }}" class="inv-btn-action btn-view" title="View Purchase Details">
@@ -445,7 +445,7 @@
                                 <tr>
                                     <th colspan="2" class="text-end">Total Purchases:</th>
                                     <th class="text-end text-primary fw-extrabold fs-6" style="font-family: 'Outfit', sans-serif;">
-                                        ₹{{ number_format($totalPurchases, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($totalPurchases, 2) }}
                                     </th>
                                     <th></th>
                                 </tr>
@@ -470,7 +470,7 @@
                             <thead>
                                 <tr>
                                     <th>Date</th>
-                                    <th class="text-end">Amount (₹)</th>
+                                    <th class="text-end">Amount ({{ restaurant_currency_symbol() }})</th>
                                     <th>Payment Mode</th>
                                     <th>Remarks</th>
                                     <th class="text-center" width="60">Action</th>
@@ -486,7 +486,7 @@
                                         {{ date('d M Y', strtotime($deposit->deposit_date)) }}
                                     </td>
                                     <td class="text-end fw-extrabold text-success" style="font-family: 'Outfit', sans-serif;">
-                                        ₹{{ number_format($deposit->amount, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($deposit->amount, 2) }}
                                     </td>
                                     <td>
                                         <span class="payment-badge {{ $paymentClass }}">
@@ -500,7 +500,7 @@
                                     <td class="text-center">
                                         <a href="{{ route('suppliers.deposit.delete', $deposit->id) }}" 
                                            class="inv-btn-action btn-del"
-                                           onclick="return confirm('Are you sure you want to delete this deposit record of ₹{{ $deposit->amount }}?')"
+                                           onclick="return confirm('Are you sure you want to delete this deposit record of {{ restaurant_currency_symbol() }}{{ $deposit->amount }}?')"
                                            title="Delete deposit">
                                             <i class="fas fa-trash-can"></i>
                                         </a>
@@ -520,7 +520,7 @@
                                 <tr>
                                     <th>Total Deposits:</th>
                                     <th class="text-end text-success fw-extrabold fs-6" style="font-family: 'Outfit', sans-serif;">
-                                        ₹{{ number_format($totalDeposits, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($totalDeposits, 2) }}
                                     </th>
                                     <th colspan="3"></th>
                                 </tr>
@@ -545,15 +545,15 @@
                         <table class="table table-bordered mb-0 rounded overflow-hidden">
                             <tr>
                                 <th class="bg-light fw-bold text-secondary" style="font-size: 0.85rem;">Opening Outstanding</th>
-                                <td class="text-end fw-bold">₹{{ number_format($supplier->opening_outstanding, 2) }}</td>
+                                <td class="text-end fw-bold">{{ restaurant_currency_symbol() }}{{ number_format($supplier->opening_outstanding, 2) }}</td>
                             </tr>
                             <tr>
                                 <th class="bg-light text-secondary" style="font-size: 0.85rem;">All-Time Purchases</th>
-                                <td class="text-end">₹{{ number_format($supplier->getTotalPurchasesAttribute(), 2) }}</td>
+                                <td class="text-end">{{ restaurant_currency_symbol() }}{{ number_format($supplier->getTotalPurchasesAttribute(), 2) }}</td>
                             </tr>
                             <tr>
                                 <th class="bg-light text-secondary" style="font-size: 0.85rem;">All-Time Deposits</th>
-                                <td class="text-end text-success fw-bold">₹{{ number_format($supplier->getTotalDepositsAttribute(), 2) }}</td>
+                                <td class="text-end text-success fw-bold">{{ restaurant_currency_symbol() }}{{ number_format($supplier->getTotalDepositsAttribute(), 2) }}</td>
                             </tr>
                         </table>
                     </div>
@@ -564,7 +564,7 @@
                             <tr>
                                 <th class="bg-light fw-bold text-secondary" style="font-size: 0.85rem;">Current Outstanding</th>
                                 <td class="text-end fw-bold {{ $supplier->current_outstanding > 0 ? 'text-danger' : 'text-success' }}">
-                                    ₹{{ number_format($supplier->current_outstanding, 2) }}
+                                    {{ restaurant_currency_symbol() }}{{ number_format($supplier->current_outstanding, 2) }}
                                 </td>
                             </tr>
                             <tr>
@@ -587,20 +587,20 @@
                         <table class="table table-bordered mb-0 rounded overflow-hidden">
                             <tr>
                                 <th class="bg-light text-secondary" style="font-size: 0.85rem;">Opening Balance</th>
-                                <td class="text-end">₹{{ number_format($openingBalance, 2) }}</td>
+                                <td class="text-end">{{ restaurant_currency_symbol() }}{{ number_format($openingBalance, 2) }}</td>
                             </tr>
                             <tr>
                                 <th class="bg-light text-secondary" style="font-size: 0.85rem;">+ Total Purchases</th>
-                                <td class="text-end">₹{{ number_format($totalPurchases, 2) }}</td>
+                                <td class="text-end">{{ restaurant_currency_symbol() }}{{ number_format($totalPurchases, 2) }}</td>
                             </tr>
                             <tr>
                                 <th class="bg-light text-secondary" style="font-size: 0.85rem;">- Total Deposits</th>
-                                <td class="text-end text-success">₹{{ number_format($totalDeposits, 2) }}</td>
+                                <td class="text-end text-success">{{ restaurant_currency_symbol() }}{{ number_format($totalDeposits, 2) }}</td>
                             </tr>
                             <tr class="table-active">
                                 <th class="fw-bold text-dark font-outfit" style="font-size: 0.88rem;">Closing Period Balance</th>
                                 <td class="text-end fw-extrabold font-outfit {{ $closingBalance > 0 ? 'text-danger' : 'text-success' }}" style="font-size: 1.05rem;">
-                                    ₹{{ number_format($closingBalance, 2) }}
+                                    {{ restaurant_currency_symbol() }}{{ number_format($closingBalance, 2) }}
                                 </td>
                             </tr>
                         </table>

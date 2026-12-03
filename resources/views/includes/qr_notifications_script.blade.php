@@ -122,7 +122,7 @@
                 </div>
                 ${!isWaiterCall && !isAdditional && ord.items_summary ? `<div class="text-muted text-truncate mt-1" style="font-size: 0.74rem;">${escapeHtml(ord.items_summary)}</div>` : ''}
                 <div class="d-flex align-items-center justify-content-between mt-2 pt-1 border-top" style="font-size: 0.74rem;">
-                    ${!isWaiterCall && !isAdditional && ord.grand_total ? `<span class="fw-bold text-success">₹${escapeHtml(ord.grand_total)}</span>` : '<span class="text-muted"><i class="far fa-clock me-1"></i>Just now</span>'}
+                    ${!isWaiterCall && !isAdditional && ord.grand_total ? `<span class="fw-bold text-success">{{ restaurant_currency_symbol() }}${escapeHtml(ord.grand_total)}</span>` : '<span class="text-muted"><i class="far fa-clock me-1"></i>Just now</span>'}
                     ${isWaiterCall ? '<span class="text-danger fw-semibold"><i class="fas fa-bell me-1"></i>Assistance Requested</span>' : (isAdditional ? '<span class="text-primary fw-semibold"><i class="fas fa-info-circle me-1"></i>Items added</span>' : '<span class="text-primary fw-bold">View Order <i class="fas fa-arrow-right ms-1"></i></span>')}
                 </div>
             </div>
@@ -280,7 +280,7 @@
                             </div>
                             <div class="text-end flex-shrink-0">
                                 <span class="fw-bold text-success" style="font-size: 0.88rem;">
-                                    ₹${escapeHtml(ord.grand_total)}
+                                    {{ restaurant_currency_symbol() }}${escapeHtml(ord.grand_total)}
                                 </span>
                             </div>
                         </div>
@@ -299,6 +299,7 @@
 
     // Fetch Notifications from Server
     async function fetchQrNotifications() {
+        if (navigator.onLine === false) return;
         try {
             const response = await fetch(fetchUrl, {
                 headers: {

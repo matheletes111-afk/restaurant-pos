@@ -118,7 +118,7 @@
         <div class="pos-metric-card metric-value">
           <div class="pos-metric-info">
             <span class="pos-metric-label">💰 Total Order Value</span>
-            <span class="pos-metric-val">₹{{ number_format($totalPendingValue, 2) }}</span>
+            <span class="pos-metric-val">{{ restaurant_currency_symbol() }}{{ number_format($totalPendingValue, 2) }}</span>
           </div>
           <div class="pos-metric-icon">
             <i class="fa-solid fa-receipt"></i>
@@ -230,7 +230,7 @@
 
                 <!-- Grand Total -->
                 <td>
-                  <span class="pos-amount-text">₹{{ number_format($orderGrandTotal, 2) }}</span>
+                  <span class="pos-amount-text">{{ restaurant_currency_symbol() }}{{ number_format($orderGrandTotal, 2) }}</span>
                 </td>
 
                 <!-- Bill Type -->
@@ -334,7 +334,7 @@
               <span class="text-muted" style="font-size: 0.8rem;">
                 <i class="fa-solid fa-utensils me-1"></i> {{ $itemCount }} items • {{ $isGst ? 'GST Bill' : 'Non-GST' }}
               </span>
-              <span class="pos-amount-text">₹{{ number_format($orderGrandTotal, 2) }}</span>
+              <span class="pos-amount-text">{{ restaurant_currency_symbol() }}{{ number_format($orderGrandTotal, 2) }}</span>
             </div>
 
             <div class="d-flex gap-2">

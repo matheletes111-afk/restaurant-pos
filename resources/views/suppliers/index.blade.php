@@ -62,7 +62,7 @@
             <div class="inv-stat-card stat-primary">
                 <div class="inv-stat-info">
                     <span class="inv-stat-label">Opening Outstanding</span>
-                    <span class="inv-stat-val">₹{{ number_format($totalOutstanding, 2) }}</span>
+                    <span class="inv-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($totalOutstanding, 2) }}</span>
                 </div>
                 <div class="inv-stat-icon">
                     <i class="fas fa-file-invoice-dollar"></i>
@@ -155,7 +155,7 @@
                             </td>
                             <td>
                                 <span class="fw-bold {{ ($supplier->opening_outstanding > 0) ? 'text-danger' : 'text-success' }}">
-                                    ₹{{ number_format($supplier->opening_outstanding ?? 0, 2) }}
+                                    {{ restaurant_currency_symbol() }}{{ number_format($supplier->opening_outstanding ?? 0, 2) }}
                                 </span>
                             </td>
                             <td>
@@ -225,7 +225,7 @@
                         </div>
                     </div>
                     <span class="fw-bold {{ ($supplier->opening_outstanding > 0) ? 'text-danger' : 'text-success' }}">
-                        ₹{{ number_format($supplier->opening_outstanding ?? 0, 2) }}
+                        {{ restaurant_currency_symbol() }}{{ number_format($supplier->opening_outstanding ?? 0, 2) }}
                     </span>
                 </div>
 
@@ -321,7 +321,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="inv-form-label">Opening Outstanding (₹)</label>
+                        <label class="inv-form-label">Opening Outstanding ({{ restaurant_currency_symbol() }})</label>
                         <input type="number" name="opening_outstanding" class="inv-form-control" step="0.01" min="0" value="0">
                         <small class="text-muted mt-1 d-block">Starting balance due to this supplier</small>
                     </div>
@@ -384,7 +384,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="inv-form-label">Opening Outstanding (₹)</label>
+                        <label class="inv-form-label">Opening Outstanding ({{ restaurant_currency_symbol() }})</label>
                         <input type="number" name="opening_outstanding" id="edit_outstanding" class="inv-form-control" step="0.01" min="0">
                     </div>
 

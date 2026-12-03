@@ -227,7 +227,7 @@
                             <thead>
                                 <tr>
                                     <th>Earnings</th>
-                                    <th class="text-end">Amount (₹)</th>
+                                    <th class="text-end">Amount ({{ restaurant_currency_symbol() }})</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -236,25 +236,25 @@
                                         <div class="fw-semibold">Base / Monthly Salary</div>
                                         <small class="text-muted">Full monthly fixed rate</small>
                                     </td>
-                                    <td class="text-end fw-semibold">₹{{ number_format($payroll->base_salary, 2) }}</td>
+                                    <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($payroll->base_salary, 2) }}</td>
                                 </tr>
                                 <tr>
                                     <td>
                                         <div class="fw-semibold text-success">Earned Base Salary</div>
                                         <small class="text-muted">For {{ (float)($payroll->present_days + $payroll->leave_days) }} eligible days</small>
                                     </td>
-                                    <td class="text-end fw-semibold text-success">₹{{ number_format($payroll->earned_salary, 2) }}</td>
+                                    <td class="text-end fw-semibold text-success">{{ restaurant_currency_symbol() }}{{ number_format($payroll->earned_salary, 2) }}</td>
                                 </tr>
                                 <tr>
                                     <td>
                                         <div class="fw-semibold">Extra Earnings / Incentives</div>
                                         <small class="text-muted">Overtime, tips, bonuses</small>
                                     </td>
-                                    <td class="text-end fw-semibold">₹{{ number_format($payroll->extra_earnings, 2) }}</td>
+                                    <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($payroll->extra_earnings, 2) }}</td>
                                 </tr>
                                 <tr style="background: #f8fafc; font-weight: 700;">
                                     <td>Gross Earnings (Earned + Extras)</td>
-                                    <td class="text-end text-dark">₹{{ number_format($payroll->earned_salary + $payroll->extra_earnings, 2) }}</td>
+                                    <td class="text-end text-dark">{{ restaurant_currency_symbol() }}{{ number_format($payroll->earned_salary + $payroll->extra_earnings, 2) }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -268,7 +268,7 @@
                             <thead>
                                 <tr>
                                     <th>Deductions</th>
-                                    <th class="text-end">Amount (₹)</th>
+                                    <th class="text-end">Amount ({{ restaurant_currency_symbol() }})</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -277,49 +277,49 @@
                                         <div class="fw-semibold">Absent Deductions</div>
                                         <small class="text-muted">For {{ (float)$payroll->absent_days }} absent days</small>
                                     </td>
-                                    <td class="text-end fw-semibold text-danger">₹{{ number_format($payroll->absent_deduction, 2) }}</td>
+                                    <td class="text-end fw-semibold text-danger">{{ restaurant_currency_symbol() }}{{ number_format($payroll->absent_deduction, 2) }}</td>
                                 </tr>
                                 <tr>
                                     <td>
                                         <div class="fw-semibold">Provident Fund (PF)</div>
                                         <small class="text-muted">Employee contribution</small>
                                     </td>
-                                    <td class="text-end fw-semibold">₹{{ number_format($payroll->pf_amount, 2) }}</td>
+                                    <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($payroll->pf_amount, 2) }}</td>
                                 </tr>
                                 <tr>
                                     <td>
                                         <div class="fw-semibold">ESIC Contribution</div>
                                         <small class="text-muted">Health insurance</small>
                                     </td>
-                                    <td class="text-end fw-semibold">₹{{ number_format($payroll->esi_amount, 2) }}</td>
+                                    <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($payroll->esi_amount, 2) }}</td>
                                 </tr>
                                 <tr>
                                     <td>
                                         <div class="fw-semibold">P.Tax & Other Deductions</div>
                                         <small class="text-muted">Statutory & professional tax</small>
                                     </td>
-                                    <td class="text-end fw-semibold">₹{{ number_format($payroll->other_deductions, 2) }}</td>
+                                    <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($payroll->other_deductions, 2) }}</td>
                                 </tr>
                                 <tr>
                                     <td>
                                         <div class="fw-semibold">Salary Advance Repayment</div>
                                         <small class="text-muted">Monthly recovery</small>
                                     </td>
-                                    <td class="text-end fw-semibold text-danger">₹{{ number_format($payroll->advance_amount, 2) }}</td>
+                                    <td class="text-end fw-semibold text-danger">{{ restaurant_currency_symbol() }}{{ number_format($payroll->advance_amount, 2) }}</td>
                                 </tr>
                                 <tr>
                                     <td>
                                         <div class="fw-semibold">Penalties / Extra Deductions</div>
                                         <small class="text-muted">Penalties, damages or fines</small>
                                     </td>
-                                    <td class="text-end fw-semibold text-danger">₹{{ number_format($payroll->extra_deductions, 2) }}</td>
+                                    <td class="text-end fw-semibold text-danger">{{ restaurant_currency_symbol() }}{{ number_format($payroll->extra_deductions, 2) }}</td>
                                 </tr>
                                 @php
                                     $totalDeductions = $payroll->pf_amount + $payroll->esi_amount + $payroll->other_deductions + $payroll->advance_amount + $payroll->extra_deductions;
                                 @endphp
                                 <tr style="background: #f8fafc; font-weight: 700;">
                                     <td>Total Recoveries & Deductions</td>
-                                    <td class="text-end text-danger">₹{{ number_format($totalDeductions, 2) }}</td>
+                                    <td class="text-end text-danger">{{ restaurant_currency_symbol() }}{{ number_format($totalDeductions, 2) }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -335,7 +335,7 @@
                             Net Disbursed / Actual Payable
                         </div>
                         <div class="small text-muted mt-1">
-                            Calculated Final: ₹{{ number_format($payroll->final_salary, 2) }}
+                            Calculated Final: {{ restaurant_currency_symbol() }}{{ number_format($payroll->final_salary, 2) }}
                             @if($payroll->paid_date)
                                 &bull; Disbursed On: {{ \Carbon\Carbon::parse($payroll->paid_date)->format('d M, Y') }}
                             @endif
@@ -343,7 +343,7 @@
                     </div>
                     <div class="text-end">
                         <div class="fw-bold" style="font-size: 28px; color: #15803d; letter-spacing: -0.5px;">
-                            ₹{{ number_format($payroll->actual_payable, 2) }}
+                            {{ restaurant_currency_symbol() }}{{ number_format($payroll->actual_payable, 2) }}
                         </div>
                     </div>
                 </div>

@@ -1009,7 +1009,7 @@
                                             <span style="background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; border-radius: 6px; padding: 2px 7px; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
                                                 <i class="fas fa-plus-circle" style="font-size: 0.65rem;"></i>
                                                 <span>{{ $addon['name'] ?? 'Add-on' }}</span>
-                                                <span style="color: #c2410c;">(₹{{ number_format($aPrice, 2) }})</span>
+                                                <span style="color: #c2410c;">({{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($aPrice, 2) }})</span>
                                                 <span style="background: #ffedd5; color: #c2410c; font-weight: 800; font-size: 0.68rem; padding: 0 4px; border-radius: 3px; border: 1px solid #fed7aa;">x{{ $aQty }}</span>
                                             </span>
                                         @endforeach
@@ -1046,7 +1046,7 @@
                                 </div>
                             </div>
                             <div style="text-align: right; flex-shrink: 0;">
-                                <span style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">₹{{ number_format($total, 2) }}</span>
+                                <span style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($total, 2) }}</span>
                             </div>
                         </div>
                     @endforeach
@@ -1060,32 +1060,46 @@
                     @if(isset($subtotal) && $subtotal > 0)
                         <div class="total-item-row">
                             <span>Subtotal</span>
-                            <span>₹{{ number_format($subtotal, 2) }}</span>
+                            <span>{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($subtotal, 2) }}</span>
                         </div>
                     @endif
                     @if(isset($discount) && $discount > 0)
                         <div class="total-item-row discount-text">
                             <span>Total Discount</span>
-                            <span>− ₹{{ number_format($discount, 2) }}</span>
+                            <span>− {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($discount, 2) }}</span>
                         </div>
                     @endif
                     @if(isset($gstAmount) && $gstAmount > 0)
                         <div class="total-item-row">
                             <span>GST</span>
-                            <span>₹{{ number_format($gstAmount, 2) }}</span>
+                            <span>{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($gstAmount, 2) }}</span>
                         </div>
                     @endif
                     @if(isset($vatAmount) && $vatAmount > 0)
                         <div class="total-item-row" style="color: #0284c7;">
                             <span><i class="fas fa-wine-glass-alt me-1"></i> State VAT (Liquor)</span>
-                            <span style="font-weight: 700;">₹{{ number_format($vatAmount, 2) }}</span>
+                            <span style="font-weight: 700;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($vatAmount, 2) }}</span>
                         </div>
                     @endif
                     <div class="total-item-row grand-row">
                         <span>Total Payable</span>
-                        <span class="grand-highlight">₹{{ number_format($grandTotal, 2) }}</span>
+                        <span class="grand-highlight">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($grandTotal, 2) }}</span>
                     </div>
                 </div>
+            @endif
+
+            @if(!$isRejected && isset($grandTotal) && $grandTotal > 0)
+                @php
+                    $osAmountPaid = isset($mainOrder) ? floatval($mainOrder->amount_paid ?? 0) : 0;
+                    $osAlreadyPaid = isset($mainOrder) && strtoupper($mainOrder->payment_status ?? '') === 'PAID';
+                    $osPayableAmount = $osAlreadyPaid ? 0 : max(0, floatval($grandTotal) - $osAmountPaid);
+                @endphp
+                @include('includes.customer_upi_payment_box', [
+                    'restaurant_details' => $restaurant_details ?? null,
+                    'upiPayableAmount' => $osPayableAmount,
+                    'orderRefLabel' => $orderId ?? ($orderRecordId ?? ''),
+                    'isAlreadyPaid' => $osAlreadyPaid,
+                ])
             @endif
 
         </div>

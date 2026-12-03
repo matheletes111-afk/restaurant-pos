@@ -462,7 +462,7 @@
             
             <tr class="total-row">
                 <td><strong>TOTAL:</strong></td>
-                <td><strong>{{ number_format($finalTotal, 2) }}</strong></td>
+                <td><strong>{{ restaurant_currency_symbol($restaurant_details ?? $order->restaurant ?? null) }} {{ number_format($finalTotal, 2) }}</strong></td>
             </tr>
         </table>
         

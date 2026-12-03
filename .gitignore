@@ -19,6 +19,10 @@ public/*
 !public/admin_template/
 !public/admin_template/**
 !public/firebase-messaging-sw.js
+!public/rapid-pos-sw.js
+!public/js/
+!public/js/jquery-3.6.0.min.js
+!public/js/rapid-bill-offline.js
 
 public/firebase/firebase-credentials.json
 storage/app/firebase/*.json

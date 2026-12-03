@@ -452,7 +452,7 @@
         <div class="kpi-card">
           <div class="kpi-icon green"><i class="fa-solid fa-indian-rupee-sign"></i></div>
           <div>
-            <div class="kpi-val">₹{{ number_format($stats['avg_price'], 0) }}</div>
+            <div class="kpi-val">{{ restaurant_currency_symbol() }}{{ number_format($stats['avg_price'], 0) }}</div>
             <div class="kpi-label">Average Serving Price</div>
           </div>
         </div>
@@ -596,7 +596,7 @@
                   </td>
                   <td>
                     <span class="font-monospace fw-bold text-success" style="font-size: 0.96rem;">
-                      ₹{{ number_format($var->price, 2) }}
+                      {{ restaurant_currency_symbol() }}{{ number_format($var->price, 2) }}
                     </span>
                     @if($product && floatval($product->vat_rate) > 0)
                       <div><span class="badge" style="background: #ede9fe; color: #6d28d9; font-size: 0.68rem; font-weight: 700;">+{{ floatval($product->vat_rate) }}% State VAT</span></div>
@@ -727,7 +727,7 @@
 
               <div class="col-md-3">
                 <label class="form-label font-weight-bold" style="font-size: 0.82rem; font-weight: 700;">
-                  Selling Price (₹) <span class="text-danger">*</span>
+                  Selling Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span>
                 </label>
                 <input type="number" step="0.01" name="price" id="addVarPriceInput" class="form-control-custom" required placeholder="250.00">
               </div>
@@ -837,7 +837,7 @@
 
               <div class="col-md-3">
                 <label class="form-label font-weight-bold" style="font-size: 0.82rem; font-weight: 700;">
-                  Selling Price (₹) <span class="text-danger">*</span>
+                  Selling Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span>
                 </label>
                 <input type="number" step="0.01" name="price" id="editVarPriceInput" class="form-control-custom" required>
               </div>

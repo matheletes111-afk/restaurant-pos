@@ -169,7 +169,7 @@
             <div class="rpt-stat-card stat-primary">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total Revenue</span>
-                    <span class="rpt-stat-val">₹{{ number_format($summary['total_revenue'], 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_revenue'], 2) }}</span>
                     <small class="text-muted mt-1">{{ $summary['total_orders'] }} Total Orders</small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -180,7 +180,7 @@
             <div class="rpt-stat-card stat-success">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Amount Collected</span>
-                    <span class="rpt-stat-val text-success">₹{{ number_format($summary['total_collected'], 2) }}</span>
+                    <span class="rpt-stat-val text-success">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_collected'], 2) }}</span>
                     <small class="text-muted mt-1">{{ $summary['paid_count'] }} Paid Orders</small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -191,7 +191,7 @@
             <div class="rpt-stat-card stat-danger">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Pending Balance</span>
-                    <span class="rpt-stat-val text-danger">₹{{ number_format($summary['pending_amount'], 2) }}</span>
+                    <span class="rpt-stat-val text-danger">{{ restaurant_currency_symbol() }}{{ number_format($summary['pending_amount'], 2) }}</span>
                     <small class="text-muted mt-1">{{ $summary['pending_count'] }} Pending Orders</small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -203,7 +203,7 @@
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">GST Invoices</span>
                     <span class="rpt-stat-val text-purple">{{ $summary['gst_bills_count'] ?? 0 }}</span>
-                    <small class="text-muted mt-1">₹{{ number_format($summary['total_gst_amount'] ?? 0, 2) }} Tax Collected</small>
+                    <small class="text-muted mt-1">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_gst_amount'] ?? 0, 2) }} Tax Collected</small>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-receipt"></i>
@@ -237,7 +237,7 @@
             <div class="rpt-stat-card stat-warning">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Item Discounts</span>
-                    <span class="rpt-stat-val text-warning">₹{{ number_format($summary['total_item_discount'] ?? 0, 2) }}</span>
+                    <span class="rpt-stat-val text-warning">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_item_discount'] ?? 0, 2) }}</span>
                     <small class="text-muted mt-1">Menu Dish Discounts</small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -248,7 +248,7 @@
             <div class="rpt-stat-card stat-dark">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Order Discounts</span>
-                    <span class="rpt-stat-val text-danger">₹{{ number_format($summary['total_order_discount'] ?? 0, 2) }}</span>
+                    <span class="rpt-stat-val text-danger">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_order_discount'] ?? 0, 2) }}</span>
                     <small class="text-muted mt-1">Overall Bill Discounts</small>
                 </div>
                 <div class="rpt-stat-icon">
@@ -279,7 +279,7 @@
             @if($tab === 'cancelled')
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-danger text-white px-3 py-2" style="border-radius: 12px; font-size: 0.82rem;">
-                        <i class="fas fa-ban me-1"></i> {{ $cancelledOrdersCount }} Cancelled Invoices (₹{{ number_format($summary['cancelled_total_amount'] ?? 0, 2) }})
+                        <i class="fas fa-ban me-1"></i> {{ $cancelledOrdersCount }} Cancelled Invoices ({{ restaurant_currency_symbol() }}{{ number_format($summary['cancelled_total_amount'] ?? 0, 2) }})
                     </span>
                 </div>
             @else
@@ -403,10 +403,10 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="text-end fw-semibold">₹{{ number_format($order->total_amount ?? 0, 2) }}</td>
+                                <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($order->total_amount ?? 0, 2) }}</td>
                                 <td class="text-end">
                                     <strong style="font-family: 'Outfit', sans-serif; font-size: 1rem; color: #dc2626;">
-                                        ₹{{ number_format($order->grand_total, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($order->grand_total, 2) }}
                                     </strong>
                                 </td>
                                 <td class="text-center">
@@ -533,14 +533,14 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="text-end fw-semibold">₹{{ number_format($order->total_amount ?? 0, 2) }}</td>
+                                <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($order->total_amount ?? 0, 2) }}</td>
                                 <td class="text-end {{ $totalDiscount > 0 ? 'text-danger' : 'text-muted' }} fw-semibold">
-                                    {{ $totalDiscount > 0 ? '- ₹' . number_format($totalDiscount, 2) : '₹0.00' }}
+                                    {{ $totalDiscount > 0 ? '- ' . restaurant_currency_symbol() . number_format($totalDiscount, 2) : restaurant_currency_symbol() . '0.00' }}
                                 </td>
-                                <td class="text-end fw-semibold">₹{{ number_format($order->taxable_amount ?? 0, 2) }}</td>
+                                <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($order->taxable_amount ?? 0, 2) }}</td>
                                 <td class="text-end">
                                     @if($isGstBill)
-                                        <span class="fw-bold text-dark">₹{{ number_format($order->gst_amount ?? 0, 2) }}</span>
+                                        <span class="fw-bold text-dark">{{ restaurant_currency_symbol() }}{{ number_format($order->gst_amount ?? 0, 2) }}</span>
                                         <div class="text-muted small">({{ $gstPercentage }}%)</div>
                                     @else
                                         <span class="text-muted">-</span>
@@ -548,17 +548,17 @@
                                 </td>
                                 <td class="text-end">
                                     <strong style="font-family: 'Outfit', sans-serif; font-size: 1rem; color: var(--rpt-dark);">
-                                        ₹{{ number_format($order->grand_total, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($order->grand_total, 2) }}
                                     </strong>
                                 </td>
                                 <td class="text-end text-success fw-bold">
-                                    ₹{{ number_format($order->amount_paid ?? 0, 2) }}
+                                    {{ restaurant_currency_symbol() }}{{ number_format($order->amount_paid ?? 0, 2) }}
                                 </td>
                                 <td class="text-end">
                                     @if($isFullyPaid)
-                                        <span class="text-success fw-bold">₹0.00</span>
+                                        <span class="text-success fw-bold">{{ restaurant_currency_symbol() }}0.00</span>
                                     @else
-                                        <span class="text-danger fw-bold">₹{{ number_format($balance, 2) }}</span>
+                                        <span class="text-danger fw-bold">{{ restaurant_currency_symbol() }}{{ number_format($balance, 2) }}</span>
                                         <div class="text-danger small"><i class="fas fa-exclamation-circle"></i> Due</div>
                                     @endif
                                 </td>

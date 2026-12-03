@@ -725,10 +725,10 @@
                                 </div>
                             </div>
                             <div>
-                                <div class="dash-stat-val text-primary" title="₹{{ number_format($totalRevenueToday, 2) }}">₹{{ number_format($totalRevenueToday, 2) }}</div>
+                                <div class="dash-stat-val text-primary" title="{{ restaurant_currency_symbol() }}{{ number_format($totalRevenueToday, 2) }}">{{ restaurant_currency_symbol() }}{{ number_format($totalRevenueToday, 2) }}</div>
                                 <div class="dash-stat-footer">
                                     <i class="fa-solid fa-chart-line text-success"></i>
-                                    <span>Avg Order: ₹{{ number_format($avgOrderValue, 0) }}</span>
+                                    <span>Avg Order: {{ restaurant_currency_symbol() }}{{ number_format($avgOrderValue, 0) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -767,7 +767,7 @@
                                 </div>
                             </div>
                             <div>
-                                <div class="dash-stat-val" style="color: #6366f1;" title="₹{{ number_format($totalRevenueMonth, 2) }}">₹{{ number_format($totalRevenueMonth, 2) }}</div>
+                                <div class="dash-stat-val" style="color: #6366f1;" title="{{ restaurant_currency_symbol() }}{{ number_format($totalRevenueMonth, 2) }}">{{ restaurant_currency_symbol() }}{{ number_format($totalRevenueMonth, 2) }}</div>
                                 <div class="dash-stat-footer">
                                     <i class="fa-solid fa-file-invoice text-muted"></i>
                                     <span>{{ number_format($totalOrdersMonth) }} paid orders</span>
@@ -1084,11 +1084,11 @@
                                                 </span>
                                             </td>
                                             <td class="text-end font-monospace text-muted">
-                                                ₹{{ number_format($o->total_amount ?? 0, 2) }}
+                                                {{ restaurant_currency_symbol() }}{{ number_format($o->total_amount ?? 0, 2) }}
                                             </td>
                                             <td class="text-end">
                                                 <strong class="text-dark font-monospace" style="font-size: 0.95rem;">
-                                                    ₹{{ number_format($o->grand_total ?? 0, 2) }}
+                                                    {{ restaurant_currency_symbol() }}{{ number_format($o->grand_total ?? 0, 2) }}
                                                 </strong>
                                             </td>
                                             <td>

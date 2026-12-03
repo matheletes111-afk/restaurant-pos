@@ -975,6 +975,21 @@
           </div>
           @endif
 
+          <!-- AI Menu Import Button (Hidden via display:none) -->
+          @if(auth()->user()->hasPermission('menu_master', 'add'))
+            @if($isDishLimitReached)
+            <button type="button" class="btn-pos-secondary disabled" disabled style="display: none !important; opacity: 0.6; cursor: not-allowed;" title="Overall restaurant dish limit reached ({{ $dishQuotaMax }} max). Upgrade plan to import more dishes.">
+              <i class="fa-solid fa-wand-magic-sparkles text-muted" style="margin-right: 4px;"></i>
+              <span>AI Import</span>
+            </button>
+            @else
+            <button type="button" class="btn-pos-secondary" id="btnOpenAiMenuImport" data-toggle="modal" data-target="#aiImportMenuModal" data-bs-toggle="modal" data-bs-target="#aiImportMenuModal" style="display: none !important; border-color: #c7d2fe; background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%); color: #4338ca;">
+              <i class="fa-solid fa-wand-magic-sparkles text-primary" style="margin-right: 4px;"></i>
+              <span>AI Import</span>
+            </button>
+            @endif
+          @endif
+
           <!-- Bulk Upload Button -->
           @if($isDishLimitReached)
           <button type="button" class="btn-pos-secondary disabled" disabled style="opacity: 0.6; cursor: not-allowed;" title="Overall restaurant dish limit reached ({{ $dishQuotaMax }} max). Upgrade plan to upload more dishes.">
@@ -1086,7 +1101,7 @@
               </h3>
 
               <div class="product-pricing-bar">
-                <span class="price-currency-tag">₹</span>
+                <span class="price-currency-tag">{{ restaurant_currency_symbol() }}</span>
                 <span class="price-amount-text">{{ number_format($value->price, 2) }}</span>
                 @if($value->is_raw_dish)
                 <span class="badge ms-1" style="background: #fef3c7; color: #b45309; border: 1px solid #fde68a; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 6px;">
@@ -1094,7 +1109,7 @@
                 </span>
                 @endif
                 
-                @if(isset($value->gst_rate) && $value->gst_rate > 0)
+                @if(!empty($is_gst_enabled) && isset($value->gst_rate) && $value->gst_rate > 0)
                 <span class="gst-rate-tag">{{ $value->gst_rate }}% GST</span>
                 @endif
               </div>
@@ -1159,6 +1174,13 @@
           <p class="empty-desc">Add delicious dishes to "{{ @$details->name }}" individually or bulk upload from an Excel template.</p>
           
           <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%;">
+            @if(auth()->user()->hasPermission('menu_master', 'add') && !$isDishLimitReached)
+            <button type="button" class="btn-pos-secondary" data-toggle="modal" data-target="#aiImportMenuModal" data-bs-toggle="modal" data-bs-target="#aiImportMenuModal" style="display: none !important; border-color: #c7d2fe; background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%); color: #4338ca;">
+              <i class="fa-solid fa-wand-magic-sparkles text-primary" style="margin-right: 4px;"></i>
+              <span>AI Import (Image / PDF / Doc)</span>
+            </button>
+            @endif
+
             @if($isDishLimitReached)
             <button type="button" class="btn-pos-secondary disabled" disabled style="opacity: 0.6; cursor: not-allowed;" title="Overall restaurant dish limit reached">
               <i class="fa-solid fa-file-excel text-muted" style="margin-right: 4px;"></i>
@@ -1225,7 +1247,7 @@
             <div class="row">
               <div class="col-md-6 form-group mb-3">
                 <label class="form-label font-weight-bold" id="add_price_label" style="font-size: 0.82rem; font-weight: 700; color: #1e293b;">
-                  Base Price (₹) <span class="text-danger">*</span>
+                  Base Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span>
                 </label>
                 <input type="number" step="0.01" min="0" name="price" id="add_price_input" class="form-control-custom" required placeholder="0.00">
               </div>
@@ -1322,7 +1344,7 @@
                       <span class="addon-name-text fw-bold text-dark" style="font-size: 0.82rem;">{{ $addon->name }}</span>
                     </div>
                     <span class="badge bg-light text-dark font-monospace fw-bold" style="font-size: 0.8rem; border: 1px solid #e2e8f0;">
-                      +₹{{ number_format($addon->price, 2) }}
+                      +{{ restaurant_currency_symbol() }}{{ number_format($addon->price, 2) }}
                     </span>
                   </label>
                   @endforeach
@@ -1391,7 +1413,7 @@
             <div class="row">
               <div class="col-md-6 form-group mb-3">
                 <label class="form-label font-weight-bold" id="edit_price_label" style="font-size: 0.82rem; font-weight: 700; color: #1e293b;">
-                  Base Price (₹) <span class="text-danger">*</span>
+                  Base Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span>
                 </label>
                 <input type="number" step="0.01" min="0" name="price" id="edit_price" class="form-control-custom" required placeholder="0.00">
               </div>
@@ -1488,7 +1510,7 @@
                       <span class="addon-name-text fw-bold text-dark" style="font-size: 0.82rem;">{{ $addon->name }}</span>
                     </div>
                     <span class="badge bg-light text-dark font-monospace fw-bold" style="font-size: 0.8rem; border: 1px solid #e2e8f0;">
-                      +₹{{ number_format($addon->price, 2) }}
+                      +{{ restaurant_currency_symbol() }}{{ number_format($addon->price, 2) }}
                     </span>
                   </label>
                   @endforeach
@@ -1552,7 +1574,7 @@
               <h6 class="font-weight-bold mb-2"><i class="fa-solid fa-circle-info me-1"></i> Quick Step-by-Step Instructions:</h6>
               <ol class="mb-0 ps-3" style="font-size: 0.84rem; line-height: 1.6;">
                 <li>Download the sample Excel template by clicking the button below.</li>
-                <li>Fill in your dishes: <strong>Product Name</strong>, <strong>Price (₹)</strong>, <strong>Food Type (VEG / NON-VEG)</strong>, and <strong>Category</strong>.</li>
+                <li>Fill in your dishes: <strong>Product Name</strong>, <strong>Price ({{ restaurant_currency_symbol() }})</strong>, <strong>Food Type (VEG / NON-VEG)</strong>, and <strong>Category</strong>.</li>
                 <li><strong>Strict Matching:</strong> Category name must match an existing active category. If any row has an unmatched category, the entire upload is cancelled to prevent data corruption.</li>
               </ol>
             </div>
@@ -1576,7 +1598,7 @@
                   <thead style="background: #f8fafc; color: #475569;">
                     <tr>
                       <th style="padding: 8px 12px;">Product Name</th>
-                      <th style="padding: 8px 12px;">Price (₹)</th>
+                      <th style="padding: 8px 12px;">Price ({{ restaurant_currency_symbol() }})</th>
                       <th style="padding: 8px 12px;">Food Type</th>
                       <th style="padding: 8px 12px;">Category</th>
                     </tr>
@@ -1617,6 +1639,106 @@
 
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ===================================================
+       MODAL: AI MENU IMPORT (IMAGE / PDF / DOCUMENT)
+       =================================================== -->
+  <div class="modal fade" id="aiImportMenuModal" tabindex="-1" aria-labelledby="aiImportMenuModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg" style="max-width: 860px;">
+      <div class="modal-content modal-pos-content" style="width: 100%;">
+        <div class="modal-pos-header">
+          <h5 class="modal-pos-title" id="aiImportMenuModalLabel">
+            <i class="fa-solid fa-wand-magic-sparkles text-warning"></i>
+            <span>AI Menu Import • {{ @$details->name }}</span>
+          </h5>
+          <button type="button" class="modal-btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="modal-pos-body" style="padding: 20px 24px; max-height: 78vh; overflow-y: auto;">
+          <div id="aiImportAlert" class="alert d-none mb-3" style="border-radius: 10px; font-size: 0.86rem;"></div>
+
+          <!-- Step 1: Upload -->
+          <div id="aiImportStep1">
+            <div class="p-3 rounded-3 mb-3" style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.84rem; line-height: 1.5;">
+              <div class="fw-bold mb-1"><i class="fa-solid fa-circle-info me-1"></i> Data-Only AI Extraction</div>
+              Upload a menu <strong>photo (JPG/PNG/WEBP), PDF, Word (.docx), Text (.txt), or Excel/CSV</strong>. Gemini AI will extract dish names, prices, and Veg/Non-Veg types into an editable preview table. <strong>Menu images are not saved</strong> — you can upload individual dish photos manually later.
+            </div>
+
+            <div class="form-group mb-3">
+              <label class="form-label-custom">Upload Menu Image / PDF / Document <span class="text-danger">*</span></label>
+              <input type="file" id="aiMenuFileInput" class="form-control-custom" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.docx,.txt,.csv,.xlsx,.xls" style="padding: 10px 12px;">
+              <small class="text-muted">Max 10MB • Supported: JPG, PNG, WEBP, PDF, DOCX, TXT, CSV, XLSX, XLS</small>
+            </div>
+
+            <div class="form-group mb-3">
+              <label class="form-label-custom">Optional AI Instructions</label>
+              <input type="text" id="aiMenuHintInput" class="form-control-custom" maxlength="500" placeholder="e.g. All dishes are VEG, ignore beverages, or extract only Half/Full prices">
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 pt-2">
+              <button type="button" class="btn-pos-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+              <button type="button" class="btn-pos-primary" id="btnAiExtractDishes">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>Extract Dishes with AI</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 2: Preview & Edit -->
+          <div id="aiImportStep2" style="display: none;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2" id="aiExtractedCountBadge" style="font-size: 0.82rem;">0 Dishes Extracted</span>
+                <span class="small text-muted ms-2" id="aiQuotaRemainingNote"></span>
+              </div>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAiBackToUpload">
+                  <i class="fa-solid fa-arrow-left me-1"></i> Upload Another File
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btnAiAddBlankRow">
+                  <i class="fa-solid fa-plus me-1"></i> Add Row
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive" style="max-height: 360px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px;">
+              <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.84rem;">
+                <thead class="table-light" style="position: sticky; top: 0; z-index: 2;">
+                  <tr>
+                    <th style="width: 38px;" class="text-center">
+                      <input type="checkbox" id="aiSelectAllRows" checked title="Select/Deselect All">
+                    </th>
+                    <th>Dish Name <span class="text-danger">*</span></th>
+                    <th style="width: 115px;">Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></th>
+                    <th style="width: 130px;">Food Type</th>
+                    @if(!empty($is_gst_enabled))
+                    <th style="width: 85px;">GST %</th>
+                    @endif
+                    <th style="width: 70px;" class="text-center">Raw/Kg</th>
+                    <th style="width: 44px;"></th>
+                  </tr>
+                </thead>
+                <tbody id="aiPreviewTableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-2 border-top">
+              <small class="text-muted"><i class="fa-solid fa-image-slash me-1"></i> Dishes are saved with data only (`image = null`). Add photos later via Edit.</small>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn-pos-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn-pos-primary" id="btnAiSaveDishes">
+                  <i class="fa-solid fa-check"></i>
+                  <span>Save Selected Dishes</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1789,9 +1911,9 @@
       // 4. Raw Dish switch handlers: dynamic Base Price label switching
       function updatePriceLabel(isRaw, labelSelector) {
         if (isRaw) {
-          $(labelSelector).html('Base Price (₹) */Kg <span class="text-danger">*</span>');
+          $(labelSelector).html('Base Price ({{ restaurant_currency_symbol() }}) */Kg <span class="text-danger">*</span>');
         } else {
-          $(labelSelector).html('Base Price (₹) <span class="text-danger">*</span>');
+          $(labelSelector).html('Base Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span>');
         }
       }
 
@@ -1833,6 +1955,201 @@
           };
           reader.readAsDataURL(file);
         }
+      });
+
+      // 6. AI Menu Import (Image / PDF / Document -> Preview -> Data-Only Insert)
+      const AI_CATEGORY_ID = {{ (int) ($id ?? 0) }};
+      const AI_IS_GST_ENABLED = {{ !empty($is_gst_enabled) ? 'true' : 'false' }};
+      const AI_DEFAULT_GST_RATE = {{ !empty($is_gst_enabled) ? floatval($restaurant_gst_percentage ?? 0) : 0 }};
+      const AI_EXTRACT_URL = "{{ route('manage.subcategory.category.ai.extract') }}";
+      const AI_STORE_URL = "{{ route('manage.subcategory.category.ai.store') }}";
+      const AI_CSRF_TOKEN = "{{ csrf_token() }}";
+
+      function showAiAlert(msg, type) {
+        const $el = $('#aiImportAlert');
+        $el.removeClass('d-none alert-danger alert-success alert-warning alert-info')
+           .addClass('alert-' + (type || 'danger'))
+           .text(msg);
+      }
+
+      function hideAiAlert() {
+        $('#aiImportAlert').addClass('d-none').text('');
+      }
+
+      function escapeHtmlAttr(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function buildAiPreviewRow(dish) {
+        const isDup = Boolean(dish.is_duplicate);
+        const checked = isDup ? '' : 'checked';
+        const dupBadge = isDup
+          ? '<div class="text-warning small fw-bold mt-1"><i class="fa-solid fa-triangle-exclamation me-1"></i>Already in category (unchecked)</div>'
+          : '';
+        const foodType = dish.food_type === 'NON-VEG' ? 'NON-VEG' : 'VEG';
+
+        const gstColHtml = AI_IS_GST_ENABLED
+          ? '<td><input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm ai-row-gst" value="' + Number(dish.gst_rate || 0) + '"></td>'
+          : '';
+
+        return '<tr class="ai-dish-row">'
+          + '<td class="text-center"><input type="checkbox" class="ai-row-check" ' + checked + '></td>'
+          + '<td><input type="text" class="form-control form-control-sm ai-row-name" value="' + escapeHtmlAttr(dish.name || '') + '" maxlength="255">' + dupBadge + '</td>'
+          + '<td><input type="number" step="0.01" min="0" class="form-control form-control-sm ai-row-price" value="' + Number(dish.price || 0).toFixed(2) + '"></td>'
+          + '<td><select class="form-select form-select-sm ai-row-type">'
+          + '<option value="VEG"' + (foodType === 'VEG' ? ' selected' : '') + '>🟢 VEG</option>'
+          + '<option value="NON-VEG"' + (foodType === 'NON-VEG' ? ' selected' : '') + '>🔴 NON-VEG</option>'
+          + '</select></td>'
+          + gstColHtml
+          + '<td class="text-center"><input type="checkbox" class="ai-row-raw"' + (dish.is_raw_dish ? ' checked' : '') + '></td>'
+          + '<td class="text-center"><button type="button" class="btn btn-sm text-danger btn-ai-remove-row" title="Remove"><i class="fa-solid fa-trash"></i></button></td>'
+          + '</tr>';
+      }
+
+      function refreshAiSelectedCount() {
+        const total = $('#aiPreviewTableBody .ai-dish-row').length;
+        const selected = $('#aiPreviewTableBody .ai-row-check:checked').length;
+        $('#aiExtractedCountBadge').text(selected + ' of ' + total + ' Selected');
+      }
+
+      $('#aiImportMenuModal').on('show.bs.modal', function() {
+        hideAiAlert();
+        $('#aiImportStep1').show();
+        $('#aiImportStep2').hide();
+        $('#aiMenuFileInput').val('');
+        $('#aiMenuHintInput').val('');
+        $('#aiPreviewTableBody').empty();
+      });
+
+      $('#btnAiBackToUpload').on('click', function() {
+        hideAiAlert();
+        $('#aiImportStep2').hide();
+        $('#aiImportStep1').show();
+      });
+
+      $('#btnAiAddBlankRow').on('click', function() {
+        $('#aiPreviewTableBody').append(buildAiPreviewRow({ name: '', price: 0, food_type: 'VEG', gst_rate: AI_DEFAULT_GST_RATE, is_raw_dish: false }));
+        refreshAiSelectedCount();
+      });
+
+      $(document).on('change', '#aiSelectAllRows', function() {
+        $('#aiPreviewTableBody .ai-row-check').prop('checked', $(this).is(':checked'));
+        refreshAiSelectedCount();
+      });
+
+      $(document).on('change', '.ai-row-check', refreshAiSelectedCount);
+
+      $(document).on('click', '.btn-ai-remove-row', function() {
+        $(this).closest('tr').remove();
+        refreshAiSelectedCount();
+      });
+
+      $('#btnAiExtractDishes').on('click', function() {
+        hideAiAlert();
+        const fileInput = document.getElementById('aiMenuFileInput');
+        if (!fileInput || !fileInput.files || !fileInput.files[0]) {
+          showAiAlert('Please select an image, PDF, or document file first.', 'warning');
+          return;
+        }
+
+        const btn = $(this);
+        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> <span>Extracting with Gemini AI...</span>');
+
+        const fd = new FormData();
+        fd.append('_token', AI_CSRF_TOKEN);
+        fd.append('category_id', AI_CATEGORY_ID);
+        fd.append('menu_file', fileInput.files[0]);
+        fd.append('ai_hint', $('#aiMenuHintInput').val() || '');
+
+        fetch(AI_EXTRACT_URL, {
+          method: 'POST',
+          body: fd,
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
+        .then(({ ok, data }) => {
+          btn.prop('disabled', false).html('<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Extract Dishes with AI</span>');
+          if (!ok || !data.success) {
+            showAiAlert(data.message || 'Failed to extract dishes from file.', 'danger');
+            return;
+          }
+          const rowsHtml = (data.dishes || []).map(buildAiPreviewRow).join('');
+          $('#aiPreviewTableBody').html(rowsHtml);
+          $('#aiSelectAllRows').prop('checked', true);
+          $('#aiQuotaRemainingNote').text(data.remaining !== null && data.remaining !== undefined ? ('Plan slots remaining: ' + data.remaining) : '');
+          refreshAiSelectedCount();
+          $('#aiImportStep1').hide();
+          $('#aiImportStep2').show();
+        })
+        .catch(() => {
+          btn.prop('disabled', false).html('<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Extract Dishes with AI</span>');
+          showAiAlert('Network or server error while contacting Gemini AI.', 'danger');
+        });
+      });
+
+      $('#btnAiSaveDishes').on('click', function() {
+        hideAiAlert();
+        const selectedDishes = [];
+        let invalidRow = false;
+
+        $('#aiPreviewTableBody .ai-dish-row').each(function() {
+          const $tr = $(this);
+          if (!$tr.find('.ai-row-check').is(':checked')) return;
+          const name = ($tr.find('.ai-row-name').val() || '').trim();
+          const price = parseFloat($tr.find('.ai-row-price').val());
+          if (!name || isNaN(price) || price < 0) {
+            invalidRow = true;
+            return false;
+          }
+          selectedDishes.push({
+            name: name,
+            price: price,
+            food_type: $tr.find('.ai-row-type').val() || 'VEG',
+            gst_rate: AI_IS_GST_ENABLED ? (parseFloat($tr.find('.ai-row-gst').val()) || 0) : 0,
+            is_raw_dish: $tr.find('.ai-row-raw').is(':checked') ? 1 : 0
+          });
+        });
+
+        if (invalidRow) {
+          showAiAlert('Every selected dish must have a valid name and non-negative price.', 'warning');
+          return;
+        }
+        if (selectedDishes.length === 0) {
+          showAiAlert('Please select at least one dish to import.', 'warning');
+          return;
+        }
+
+        const btn = $(this);
+        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> <span>Saving Dishes...</span>');
+
+        fetch(AI_STORE_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': AI_CSRF_TOKEN,
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify({
+            category_id: AI_CATEGORY_ID,
+            dishes: selectedDishes
+          })
+        })
+        .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
+        .then(({ ok, data }) => {
+          if (!ok || !data.success) {
+            btn.prop('disabled', false).html('<i class="fa-solid fa-check"></i> <span>Save Selected Dishes</span>');
+            showAiAlert(data.message || 'Failed to save extracted dishes.', 'danger');
+            return;
+          }
+          showAiAlert(data.message || 'Dishes imported successfully!', 'success');
+          setTimeout(() => window.location.reload(), 700);
+        })
+        .catch(() => {
+          btn.prop('disabled', false).html('<i class="fa-solid fa-check"></i> <span>Save Selected Dishes</span>');
+          showAiAlert('Network error while saving dishes.', 'danger');
+        });
       });
     });
   </script>

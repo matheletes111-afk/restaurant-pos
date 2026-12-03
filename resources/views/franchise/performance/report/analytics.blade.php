@@ -59,7 +59,7 @@
                             <i class="fas fa-rupee-sign"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value text-success">₹{{ number_format($totalSalesRevenue, 2) }}</div>
+                    <div class="mr-kpi-value text-success">{{ restaurant_currency_symbol() }}{{ number_format($totalSalesRevenue, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <span>Gross customer billing</span>
                     </div>
@@ -74,7 +74,7 @@
                             <i class="fas fa-truck-loading"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value text-warning">₹{{ number_format($totalPurchasesAmount, 2) }}</div>
+                    <div class="mr-kpi-value text-warning">{{ restaurant_currency_symbol() }}{{ number_format($totalPurchasesAmount, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <span>Inventory procurement cost</span>
                     </div>
@@ -89,7 +89,7 @@
                             <i class="fas fa-wallet"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value text-danger">₹{{ number_format($totalExpensesAmount, 2) }}</div>
+                    <div class="mr-kpi-value text-danger">{{ restaurant_currency_symbol() }}{{ number_format($totalExpensesAmount, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <span>Direct restaurant expenses</span>
                     </div>
@@ -105,7 +105,7 @@
                         </div>
                     </div>
                     <div class="mr-kpi-value {{ $grossMargin >= 0 ? 'text-primary' : 'text-danger' }}">
-                        ₹{{ number_format($grossMargin, 2) }}
+                        {{ restaurant_currency_symbol() }}{{ number_format($grossMargin, 2) }}
                     </div>
                     <div class="mr-kpi-footer">
                         <span>Sales - (Purchases + Expenses)</span>
@@ -129,7 +129,7 @@
                         </div>
                         <div class="d-flex gap-3 text-muted small mt-2">
                             <span><i class="fas fa-shopping-bag text-primary me-1"></i> <strong>{{ $peakSalesDay->order_count }}</strong> orders</span>
-                            <span><i class="fas fa-rupee-sign text-success me-1"></i> <strong>₹{{ number_format($peakSalesDay->total_sales, 2) }}</strong> revenue</span>
+                            <span><i class="fas fa-rupee-sign text-success me-1"></i> <strong>{{ restaurant_currency_symbol() }}{{ number_format($peakSalesDay->total_sales, 2) }}</strong> revenue</span>
                         </div>
                     @else
                         <p class="text-muted mb-0">No sales records in selected date range.</p>
@@ -154,7 +154,7 @@
                         </div>
                         <div class="d-flex gap-3 text-muted small mt-2">
                             <span><i class="fas fa-users text-warning me-1"></i> <strong>{{ $peakHour->order_count }}</strong> orders processed</span>
-                            <span><i class="fas fa-coins text-success me-1"></i> <strong>₹{{ number_format($peakHour->total_sales, 2) }}</strong> revenue generated</span>
+                            <span><i class="fas fa-coins text-success me-1"></i> <strong>{{ restaurant_currency_symbol() }}{{ number_format($peakHour->total_sales, 2) }}</strong> revenue generated</span>
                         </div>
                     @else
                         <p class="text-muted mb-0">No order timing records in selected date range.</p>
@@ -184,7 +184,7 @@
                                     <th>Dish Name</th>
                                     <th>Category</th>
                                     <th>Units Sold</th>
-                                    <th>Revenue (₹)</th>
+                                    <th>Revenue ({{ restaurant_currency_symbol() }})</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -208,7 +208,7 @@
                                             <span class="badge bg-dark px-2 py-1">{{ number_format($dish->total_qty) }}</span>
                                         </td>
                                         <td class="font-weight-bold text-success">
-                                            ₹{{ number_format($dish->total_revenue, 2) }}
+                                            {{ restaurant_currency_symbol() }}{{ number_format($dish->total_revenue, 2) }}
                                         </td>
                                     </tr>
                                 @empty
@@ -241,7 +241,7 @@
                                     <th>Customer Name</th>
                                     <th>Phone</th>
                                     <th>Orders</th>
-                                    <th>Total Spend (₹)</th>
+                                    <th>Total Spend ({{ restaurant_currency_symbol() }})</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -267,7 +267,7 @@
                                             <span class="badge bg-primary-subtle text-primary">{{ $cust->total_orders }} orders</span>
                                         </td>
                                         <td class="font-weight-bold text-success">
-                                            ₹{{ number_format($cust->total_spent, 2) }}
+                                            {{ restaurant_currency_symbol() }}{{ number_format($cust->total_spent, 2) }}
                                         </td>
                                     </tr>
                                 @empty
@@ -301,7 +301,7 @@
                                 <tr>
                                     <th>Hour of Day</th>
                                     <th>Order Volume</th>
-                                    <th>Sales Value (₹)</th>
+                                    <th>Sales Value ({{ restaurant_currency_symbol() }})</th>
                                     <th>Volume Share</th>
                                 </tr>
                             </thead>
@@ -331,7 +331,7 @@
                                                 </span>
                                             </td>
                                             <td class="font-weight-bold {{ $val > 0 ? 'text-dark' : 'text-muted' }}">
-                                                ₹{{ number_format($val, 2) }}
+                                                {{ restaurant_currency_symbol() }}{{ number_format($val, 2) }}
                                             </td>
                                             <td>
                                                 <div class="progress" style="height: 6px; width: 100px;">
@@ -365,7 +365,7 @@
                                     <th>#</th>
                                     <th>Dish Name</th>
                                     <th>Category</th>
-                                    <th>Menu Price (₹)</th>
+                                    <th>Menu Price ({{ restaurant_currency_symbol() }})</th>
                                     <th>Status</th>
                                 </tr>
                             </thead>
@@ -380,7 +380,7 @@
                                             <span class="badge bg-light text-dark border">{{ $dish->category ? $dish->category->name : 'General' }}</span>
                                         </td>
                                         <td class="font-weight-bold text-dark">
-                                            ₹{{ number_format($dish->price, 2) }}
+                                            {{ restaurant_currency_symbol() }}{{ number_format($dish->price, 2) }}
                                         </td>
                                         <td>
                                             <span class="badge bg-danger-subtle text-danger">0 Orders</span>

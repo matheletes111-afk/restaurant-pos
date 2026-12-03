@@ -562,9 +562,9 @@
                                                     @endphp
                                                     <div class="pub-addon-line" style="display: flex; align-items: center; gap: 4px; margin-top: 2px;">
                                                         <span style="font-weight: 600;">+ {{ $a['name'] ?? 'Add-on' }}</span>
-                                                        <span class="text-muted small">(₹{{ number_format($aPrice, 2) }})</span>
+                                                        <span class="text-muted small">({{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($aPrice, 2) }})</span>
                                                         <span class="pub-addon-badge" style="background: #ffedd5; color: #c2410c; font-size: 0.72rem; font-weight: 800; padding: 1px 5px; border-radius: 4px; border: 1px solid #fed7aa;">x{{ $aQty }}</span>
-                                                        <span style="font-weight: 700; color: #ea580c; font-size: 0.76rem;">= +₹{{ number_format($aTotal, 2) }}</span>
+                                                        <span style="font-weight: 700; color: #ea580c; font-size: 0.76rem;">= +{{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($aTotal, 2) }}</span>
                                                     </div>
                                                 @endforeach
                                             </div>
@@ -573,8 +573,8 @@
                                 </div>
                             </td>
                             <td class="text-center font-monospace fw-bold">{{ $item->quantity }}</td>
-                            <td class="text-end text-muted font-monospace">₹{{ number_format($item->price, 2) }}</td>
-                            <td class="text-end fw-bold text-dark font-monospace">₹{{ number_format($lineTotal, 2) }}</td>
+                            <td class="text-end text-muted font-monospace">{{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($item->price, 2) }}</td>
+                            <td class="text-end fw-bold text-dark font-monospace">{{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($lineTotal, 2) }}</td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -648,14 +648,14 @@
                                             @endif
                                         </div>
                                         @if($bVatRate > 0)
-                                            <span class="text-muted small d-block mt-0.5" style="font-size: 0.72rem;">State VAT: {{ $bVatRate }}% (+₹{{ number_format($lineVat, 2) }})</span>
+                                            <span class="text-muted small d-block mt-0.5" style="font-size: 0.72rem;">State VAT: {{ $bVatRate }}% (+{{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($lineVat, 2) }})</span>
                                         @endif
                                     </div>
                                 </div>
                             </td>
                             <td class="text-center font-monospace fw-bold">{{ $bQty }}</td>
-                            <td class="text-end text-muted font-monospace">₹{{ number_format($bPrice, 2) }}</td>
-                            <td class="text-end fw-bold text-dark font-monospace">₹{{ number_format($lineTotal, 2) }}</td>
+                            <td class="text-end text-muted font-monospace">{{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($bPrice, 2) }}</td>
+                            <td class="text-end fw-bold text-dark font-monospace">{{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($lineTotal, 2) }}</td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -676,45 +676,45 @@
             <div class="pub-calc-box">
                 <div class="pub-calc-row">
                     <span class="text-muted">Item Subtotal:</span>
-                    <span class="fw-semibold">₹{{ number_format($pubDisplaySubtotal, 2) }}</span>
+                    <span class="fw-semibold">{{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($pubDisplaySubtotal, 2) }}</span>
                 </div>
 
                 @if($pubItemDiscountTotal > 0)
                     <div class="pub-calc-row text-success">
                         <span>Item Discounts:</span>
-                        <span>- ₹{{ number_format($pubItemDiscountTotal, 2) }}</span>
+                        <span>- {{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($pubItemDiscountTotal, 2) }}</span>
                     </div>
                 @endif
 
                 @if($pubDisplayDiscount > 0 || ($order->discount_percentage ?? 0) > 0)
                     <div class="pub-calc-row text-danger">
                         <span>Order Discount{{ (($order->discount_type ?? '') === 'PERCENT' && ($order->discount_percentage ?? 0) > 0) ? ' (' . ($order->discount_percentage) . '%)' : '' }}:</span>
-                        <span>- ₹{{ number_format($pubDisplayDiscount, 2) }}</span>
+                        <span>- {{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($pubDisplayDiscount, 2) }}</span>
                     </div>
                 @endif
 
                 <div class="pub-calc-row">
                     <span class="text-muted">Net Taxable:</span>
-                    <span class="fw-semibold">₹{{ number_format($pubDisplayTaxable, 2) }}</span>
+                    <span class="fw-semibold">{{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($pubDisplayTaxable, 2) }}</span>
                 </div>
 
                 @if($order->is_gst_bill == 'YES' && $pubDisplayGst > 0)
                     <div class="pub-calc-row text-primary">
                         <span>GST ({{ $order->restaurant_gst_percentage ?? 0 }}%) @if(!empty($order->restaurant->gstin))<small class="text-muted">({{ $order->restaurant->gstin }})</small>@endif:</span>
-                        <span>+ ₹{{ number_format($pubDisplayGst, 2) }}</span>
+                        <span>+ {{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($pubDisplayGst, 2) }}</span>
                     </div>
                 @endif
 
                 @if($pubDisplayVat > 0)
                     <div class="pub-calc-row" style="color: #047857;">
                         <span><i class="fa-solid fa-wine-glass me-1"></i> State VAT (Liquor) @if(!empty($order->restaurant->vatin))<small class="text-muted">({{ $order->restaurant->vatin }})</small>@endif:</span>
-                        <span class="fw-semibold">+ ₹{{ number_format($pubDisplayVat, 2) }}</span>
+                        <span class="fw-semibold">+ {{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($pubDisplayVat, 2) }}</span>
                     </div>
                 @endif
 
                 <div class="pub-calc-row grand">
                     <span>Grand Total:</span>
-                    <span class="text-primary font-monospace">₹{{ number_format($pubDisplayGrandTotal, 2) }}</span>
+                    <span class="text-primary font-monospace">{{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($pubDisplayGrandTotal, 2) }}</span>
                 </div>
             </div>
 

@@ -1,10 +1,10 @@
 @if(auth()->check())
-<!-- Firebase App & Messaging SDKs -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
-
 <script>
 (function() {
+  if (navigator.onLine === false) {
+    return;
+  }
+
   var firebaseConfig = {
     apiKey: "{{ config('services.firebase.api_key') }}",
     authDomain: "{{ config('services.firebase.auth_domain') }}",
@@ -26,6 +26,20 @@
     console.warn('[FCM] Firebase configuration is missing in .env');
     return;
   }
+
+  function loadScript(src, cb) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.onload = cb;
+    s.onerror = function() {};
+    document.head.appendChild(s);
+  }
+
+  function initFirebaseMessaging() {
+    if (typeof firebase === 'undefined') {
+      return;
+    }
 
   try {
     if (!firebase.apps.length) {
@@ -114,17 +128,12 @@
     // Foreground Push Listener (When the user has the browser tab active)
     messaging.onMessage(function(payload) {
       console.log('[FCM] Foreground push message received:', payload);
-      var title = (payload.notification && payload.notification.title) || (payload.data && payload.data.title) || 'Notification';
       var title = (payload.notification && payload.notification.title) || (payload.data && payload.data.title) || '🔔 New Notification';
       var body = (payload.notification && payload.notification.body) || (payload.data && payload.data.body) || '';
       var targetUrl = (payload.data && (payload.data.target_url || payload.data.click_action)) || '/';
 
-      // Play audio chime
-      // 1. Play synthetic Web Audio chime (no external MP3 file dependency)
+      // 1. Play audio chime (synthetic Web Audio fallback, no external MP3 dependency)
       try {
-        var audio = new Audio('/sounds/notification.mp3');
-        audio.play().catch(function(){});
-      } catch(e) {}
         if (typeof window.playNotificationChime === 'function') {
           window.playNotificationChime();
         } else {
@@ -140,11 +149,10 @@
           osc.start();
           osc.stop(audioCtx.currentTime + 0.6);
         }
-      } catch(e) {
+      } catch (e) {
         console.warn('[FCM] Audio chime could not play:', e);
       }
 
-      // Display native OS desktop banner
       // 2. Render prominent in-app floating banner on screen
       if (typeof window.showOrderToast === 'function') {
         window.showOrderToast({
@@ -167,16 +175,14 @@
             badge: '/logo.png',
             data: { target_url: targetUrl },
             requireInteraction: true,
-            vibrate: [200, 100, 200]
             vibrate: [300, 150, 300]
           });
         }).catch(function() {
           try {
             new Notification(title, { body: body, icon: '/logo.png' });
-          } catch(e) {}
+          } catch (e) {}
         });
       }
-    });
 
       if (typeof toastr !== 'undefined') {
         toastr.info(body, title, {
@@ -187,6 +193,9 @@
             if (targetUrl) window.location.href = targetUrl;
           }
         });
+      }
+    });
+
     function renderFloatingPushCard(title, body, url) {
       var toast = document.createElement('div');
       toast.style.cssText = 'position:fixed; top:20px; right:20px; z-index:9999999; background:linear-gradient(135deg, #1e293b, #0f172a); color:#fff; padding:16px 20px; border-radius:14px; box-shadow:0 12px 35px rgba(0,0,0,0.45); border-left:5px solid #ff5e14; max-width:380px; font-family:inherit; animation:slideInDown 0.3s ease; cursor:pointer;';
@@ -196,13 +205,12 @@
         '</div>' +
         '<p style="margin:0; font-size:0.88rem; color:#e2e8f0; line-height:1.4;">' + body + '</p>' +
         (url ? '<div style="margin-top:8px; font-size:0.78rem; color:#ff8c42; text-decoration:underline;">Click to view order &rarr;</div>' : '');
-      
+
       if (url) {
         toast.onclick = function(e) {
           if (e.target.tagName !== 'SPAN') window.location.href = url;
         };
       }
-    });
       document.body.appendChild(toast);
       setTimeout(function() {
         if (toast && toast.parentNode) toast.remove();
@@ -232,6 +240,15 @@
     })
     .catch(function(err) {
       console.error('[FCM] Store token error:', err);
+    });
+  }
+  }
+
+  if (typeof firebase !== 'undefined' && typeof firebase.messaging === 'function') {
+    initFirebaseMessaging();
+  } else {
+    loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js', function() {
+      loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js', initFirebaseMessaging);
     });
   }
 })();

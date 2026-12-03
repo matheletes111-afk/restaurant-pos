@@ -1008,7 +1008,7 @@
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                   <h3 class="item-name-title mb-0" title="{{ $item->name }}">{{ $item->name }}</h3>
                   <span class="badge" style="background: #faf5ff; color: #7c3aed; font-weight: 800; font-size: 0.85rem; border: 1.5px solid #d8b4fe; padding: 4px 8px; border-radius: 6px; white-space: nowrap;" title="Full Bottle Price">
-                    ₹{{ number_format($item->price, 2) }}
+                    {{ restaurant_currency_symbol() }}{{ number_format($item->price, 2) }}
                   </span>
                 </div>
                 <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px; min-height: 1.3em;">
@@ -1051,8 +1051,8 @@
                 </div>
                 <div class="variations-list-box">
                   @forelse($item->variations as $var)
-                    <span class="var-chip" title="{{ $var->name }}: {{ $var->ml }}ml at ₹{{ number_format($var->price, 2) }}">
-                      <i class="fa-solid fa-martini-glass"></i> {{ $var->name }}: ₹{{ number_format($var->price, 0) }}
+                    <span class="var-chip" title="{{ $var->name }}: {{ $var->ml }}ml at {{ restaurant_currency_symbol() }}{{ number_format($var->price, 2) }}">
+                      <i class="fa-solid fa-martini-glass"></i> {{ $var->name }}: {{ restaurant_currency_symbol() }}{{ number_format($var->price, 0) }}
                     </span>
                   @empty
                     <span class="text-muted small" style="font-size: 0.76rem; font-style: italic;">No variations added yet. Click below to add pegs/pours.</span>
@@ -1250,7 +1250,7 @@
 
               <div class="col-md-6">
                 <label class="form-label font-weight-bold" style="font-size: 0.82rem; font-weight: 700;">
-                  Full Bottle Price (₹) <span class="text-danger">*</span>
+                  Full Bottle Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span>
                 </label>
                 <input type="number" step="0.01" min="0" name="price" id="addBottlePrice" class="form-control-custom" required placeholder="e.g. 2500">
                 <small class="text-muted" style="font-size: 0.72rem;"><i class="fa-solid fa-magic-wand-sparkles text-primary me-1"></i> Auto-creates "Full Bottle" serving variation</small>
@@ -1282,15 +1282,15 @@
                   </div>
                   <div class="row g-2">
                     <div class="col-md-4">
-                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">30ml Peg Price (₹)</label>
+                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">30ml Peg Price ({{ restaurant_currency_symbol() }})</label>
                       <input type="number" step="0.01" min="0" name="price_30ml" id="addPrice30" class="form-control-custom" placeholder="e.g. 250">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">60ml Large Price (₹)</label>
+                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">60ml Large Price ({{ restaurant_currency_symbol() }})</label>
                       <input type="number" step="0.01" min="0" name="price_60ml" id="addPrice60" class="form-control-custom" placeholder="e.g. 480">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">90ml Patiala Price (₹)</label>
+                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">90ml Patiala Price ({{ restaurant_currency_symbol() }})</label>
                       <input type="number" step="0.01" min="0" name="price_90ml" id="addPrice90" class="form-control-custom" placeholder="e.g. 700">
                     </div>
                   </div>
@@ -1421,7 +1421,7 @@
 
               <div class="col-md-6">
                 <label class="form-label font-weight-bold" style="font-size: 0.82rem; font-weight: 700;">
-                  Full Bottle Price (₹) <span class="text-danger">*</span>
+                  Full Bottle Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span>
                 </label>
                 <input type="number" step="0.01" min="0" name="price" id="editItemPrice" class="form-control-custom" required placeholder="e.g. 2500">
                 <small class="text-muted" style="font-size: 0.72rem;"><i class="fa-solid fa-arrows-rotate text-primary me-1"></i> Syncs "Full Bottle" serving variation</small>
@@ -1453,15 +1453,15 @@
                   </div>
                   <div class="row g-2">
                     <div class="col-md-4">
-                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">30ml Peg Price (₹)</label>
+                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">30ml Peg Price ({{ restaurant_currency_symbol() }})</label>
                       <input type="number" step="0.01" min="0" name="price_30ml" id="editPrice30" class="form-control-custom" placeholder="e.g. 250">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">60ml Large Price (₹)</label>
+                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">60ml Large Price ({{ restaurant_currency_symbol() }})</label>
                       <input type="number" step="0.01" min="0" name="price_60ml" id="editPrice60" class="form-control-custom" placeholder="e.g. 480">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">90ml Patiala Price (₹)</label>
+                      <label class="form-label mb-1" style="font-size: 0.78rem; font-weight: 700;">90ml Patiala Price ({{ restaurant_currency_symbol() }})</label>
                       <input type="number" step="0.01" min="0" name="price_90ml" id="editPrice90" class="form-control-custom" placeholder="e.g. 700">
                     </div>
                   </div>
@@ -1585,7 +1585,7 @@
                 <input type="number" step="any" id="varMlInput" class="form-control form-control-sm" required placeholder="30" style="border-radius: 8px;">
               </div>
               <div class="col-md-2">
-                <label class="form-label small fw-bold text-muted mb-1">Price (₹) <span class="text-danger">*</span></label>
+                <label class="form-label small fw-bold text-muted mb-1">Price ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></label>
                 <input type="number" step="any" id="varPriceInput" class="form-control form-control-sm" required placeholder="250" style="border-radius: 8px;">
               </div>
               <div class="col-md-2">
@@ -1607,7 +1607,7 @@
                   <th class="ps-3">Variation Name</th>
                   <th>Serving Size (ml)</th>
                   <th>Depletion Ratio</th>
-                  <th>Selling Price (₹)</th>
+                  <th>Selling Price ({{ restaurant_currency_symbol() }})</th>
                   <th class="text-end pe-3">Action</th>
                 </tr>
               </thead>
@@ -2013,7 +2013,7 @@
                     </td>
                     <td class="font-monospace fw-bold">${mlVal} ml</td>
                     <td class="text-muted small">${ratio} of Bottle</td>
-                    <td class="fw-bold text-success font-monospace">₹${parseFloat(v.price).toFixed(2)}</td>
+                    <td class="fw-bold text-success font-monospace">{{ restaurant_currency_symbol() }}${parseFloat(v.price).toFixed(2)}</td>
                     <td class="text-end pe-3">
                       <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 deleteVarBtn" data-var-id="${v.id}" title="Delete variation" style="border-radius: 6px;">
                         <i class="fa-solid fa-trash"></i>

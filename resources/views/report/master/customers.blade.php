@@ -192,7 +192,7 @@
                                         </span>
                                     </td>
                                     <td class="text-end font-weight-bold text-dark">
-                                        ₹{{ number_format($customer->total_spent, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($customer->total_spent, 2) }}
                                     </td>
                                     <td>
                                         @if($customer->last_order_date)

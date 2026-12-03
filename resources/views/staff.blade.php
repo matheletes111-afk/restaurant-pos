@@ -209,11 +209,11 @@
                                     <div class="mt-1" id="staffSalaryBadge_{{ $value->id }}">
                                         @if($value->salary->employment_type === 'hourly')
                                             <span class="badge bg-light text-secondary border small" title="Hourly Compensation" style="font-weight: 500;">
-                                                <i class="fas fa-clock text-warning me-1"></i>₹{{ number_format($value->salary->hourly_wage, 2) }}/hr
+                                                <i class="fas fa-clock text-warning me-1"></i>{{ restaurant_currency_symbol() }}{{ number_format($value->salary->hourly_wage, 2) }}/hr
                                             </span>
                                         @else
                                             <span class="badge bg-light text-secondary border small" title="Permanent Monthly Salary" style="font-weight: 500;">
-                                                <i class="fas fa-user-check text-success me-1"></i>₹{{ number_format($value->salary->monthly_salary, 2) }}/mo
+                                                <i class="fas fa-user-check text-success me-1"></i>{{ restaurant_currency_symbol() }}{{ number_format($value->salary->monthly_salary, 2) }}/mo
                                             </span>
                                         @endif
                                     </div>
@@ -362,11 +362,11 @@
                         @if($value->salary)
                             @if($value->salary->employment_type === 'hourly')
                                 <span class="badge bg-light text-secondary border small" title="Hourly Compensation">
-                                    <i class="fas fa-clock text-warning me-1"></i>₹{{ number_format($value->salary->hourly_wage, 2) }}/hr
+                                    <i class="fas fa-clock text-warning me-1"></i>{{ restaurant_currency_symbol() }}{{ number_format($value->salary->hourly_wage, 2) }}/hr
                                 </span>
                             @else
                                 <span class="badge bg-light text-secondary border small" title="Permanent Monthly Salary">
-                                    <i class="fas fa-user-check text-success me-1"></i>₹{{ number_format($value->salary->monthly_salary, 2) }}/mo
+                                    <i class="fas fa-user-check text-success me-1"></i>{{ restaurant_currency_symbol() }}{{ number_format($value->salary->monthly_salary, 2) }}/mo
                                 </span>
                             @endif
                         @endif

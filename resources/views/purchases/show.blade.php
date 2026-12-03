@@ -273,11 +273,11 @@
                                     </tr>
                                     <tr>
                                         <th>Bill Amount:</th>
-                                        <td class="text-right font-weight-bold">₹{{ number_format($purchase->bill_amount, 2) }}</td>
+                                        <td class="text-right font-weight-bold">{{ restaurant_currency_symbol() }}{{ number_format($purchase->bill_amount, 2) }}</td>
                                     </tr>
                                     <tr>
                                         <th>Total Amount:</th>
-                                        <td class="text-right font-weight-bold">₹{{ number_format($purchase->total_amount, 2) }}</td>
+                                        <td class="text-right font-weight-bold">{{ restaurant_currency_symbol() }}{{ number_format($purchase->total_amount, 2) }}</td>
                                     </tr>
                                 </table>
                             </div>
@@ -339,7 +339,7 @@
                                                 <th>Product</th>
                                                 <th>Unit</th>
                                                 <th class="text-right">Quantity</th>
-                                                <th class="text-right">Price (₹)</th>
+                                                <th class="text-right">Price ({{ restaurant_currency_symbol() }})</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -405,7 +405,7 @@
                                             <div class="col-md-4">
                                                 <div class="text-center">
                                                     <h6 class="text-muted">Bill Amount</h6>
-                                                    <h3 class="text-danger">₹{{ number_format($purchase->bill_amount, 2) }}</h3>
+                                                    <h3 class="text-danger">{{ restaurant_currency_symbol() }}{{ number_format($purchase->bill_amount, 2) }}</h3>
                                                 </div>
                                             </div>
                                         </div>

@@ -145,7 +145,7 @@
             <div class="inv-stat-card stat-primary">
                 <div class="inv-stat-info">
                     <span class="inv-stat-label">Total Spend</span>
-                    <span class="inv-stat-val">₹{{ number_format($totalSpend, 2) }}</span>
+                    <span class="inv-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($totalSpend, 2) }}</span>
                 </div>
                 <div class="inv-stat-icon">
                     <i class="fas fa-receipt"></i>
@@ -249,7 +249,7 @@
                             </td>
                             <td class="text-end">
                                 <span class="fw-bold" style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: var(--inv-dark);">
-                                    ₹{{ number_format($purchase->total_amount, 2) }}
+                                    {{ restaurant_currency_symbol() }}{{ number_format($purchase->total_amount, 2) }}
                                 </span>
                             </td>
                             <td>
@@ -311,7 +311,7 @@
                         </div>
                     </div>
                     <span class="fw-bold" style="font-family: 'Outfit', sans-serif; font-size: 1.1rem; color: var(--inv-dark);">
-                        ₹{{ number_format($purchase->total_amount, 2) }}
+                        {{ restaurant_currency_symbol() }}{{ number_format($purchase->total_amount, 2) }}
                     </span>
                 </div>
 

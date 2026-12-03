@@ -1020,14 +1020,14 @@
                                         @endphp
                                         <span style="background: #fff3ed; color: #ff5e14; border: 1px solid #ffd8c7; border-radius: 6px; padding: 2px 6px; font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
                                             <span>+ {{ $addon['name'] }}</span>
-                                            <span style="color: #9a3412;">(₹{{ number_format($aPrice, 2) }})</span>
+                                            <span style="color: #9a3412;">({{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($aPrice, 2) }})</span>
                                             <span style="background: #ffedd5; color: #c2410c; font-weight: 800; font-size: 0.68rem; padding: 0 4px; border-radius: 3px; border: 1px solid #fed7aa;">x{{ $aQty }}</span>
                                         </span>
                                     @endforeach
                                 </div>
                             @endif
                             <div class="dish-unit-price-note">
-                                ₹{{ number_format($itmPrice, 2) }} each &bull; Line Total: ₹{{ number_format($itmTotal, 2) }}
+                                {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($itmPrice, 2) }} each &bull; Line Total: {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($itmTotal, 2) }}
                             </div>
                         </div>
 
@@ -1088,46 +1088,74 @@
 
         <div class="bill-calc-row">
             <span>Subtotal ({{ $mainOrder->orderItems->count() }} items)</span>
-            <span>₹<span id="billSubtotalVal">{{ number_format($subtotal, 2) }}</span></span>
+            <span>{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="billSubtotalVal">{{ number_format($subtotal, 2) }}</span></span>
         </div>
 
         @if(isset($discount) && $discount > 0)
             <div class="bill-calc-row discount-row">
                 <span>Special Discount Savings</span>
-                <span>− ₹{{ number_format($discount, 2) }}</span>
+                <span>− {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($discount, 2) }}</span>
             </div>
         @endif
 
         <div class="bill-calc-row">
             <span>Net Taxable</span>
-            <span>₹{{ number_format($taxableAmount, 2) }}</span>
+            <span>{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($taxableAmount, 2) }}</span>
         </div>
 
         @if($isGstBill && $gstAmount > 0)
             <div class="bill-calc-row">
                 <span>GST (CGST + SGST)</span>
-                <span>₹{{ number_format($gstAmount, 2) }}</span>
+                <span>{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($gstAmount, 2) }}</span>
             </div>
         @endif
 
         @if(isset($vatAmount) && $vatAmount > 0)
             <div class="bill-calc-row" style="color: #0284c7;">
                 <span><i class="fas fa-wine-glass-alt me-1"></i> State VAT (Liquor)</span>
-                <span style="font-weight: 700;">₹{{ number_format($vatAmount, 2) }}</span>
+                <span style="font-weight: 700;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($vatAmount, 2) }}</span>
             </div>
         @endif
 
         <div class="bill-calc-row grand-total-row">
             <span>Total Running Amount</span>
-            <span class="grand-highlight-price">₹<span id="billGrandTotalVal">{{ number_format($grandTotal, 2) }}</span></span>
+            <span class="grand-highlight-price">{{ restaurant_currency_symbol($restaurant_details ?? null) }}<span id="billGrandTotalVal">{{ number_format($grandTotal, 2) }}</span></span>
         </div>
 
+        @php
+            $custCurrencyCode = strtoupper(restaurant_currency_code($restaurant_details ?? null));
+            $custIsInr = ($custCurrencyCode === 'INR');
+            $custUpiId = $custIsInr ? trim((string) ($restaurant_details->upi_id ?? '')) : '';
+            $custAmountPaid = floatval($mainOrder->amount_paid ?? 0);
+            $custAlreadyPaid = strtoupper($mainOrder->payment_status ?? '') === 'PAID';
+            $custPayableAmount = $custAlreadyPaid ? 0 : max(0, floatval($grandTotal ?? 0) - $custAmountPaid);
+            $custUpiLink = '';
+            if ($custIsInr && $custUpiId !== '' && !$isOrderCancelled && !$custAlreadyPaid && $custPayableAmount > 0) {
+                $custUpiLink = 'upi://pay?pa=' . str_replace('%40', '@', rawurlencode($custUpiId))
+                    . '&pn=' . rawurlencode(trim((string) ($restaurant_details->name ?? config('app.name', 'Restaurant'))))
+                    . '&am=' . number_format($custPayableAmount, 2, '.', '')
+                    . '&cu=INR'
+                    . '&tn=' . rawurlencode('Order ' . ltrim((string) ($orderId ?? $orderRecordId), '#'));
+            }
+        @endphp
+
+        @if(!$isOrderCancelled && $custIsInr)
+            @include('includes.customer_upi_payment_box', [
+                'restaurant_details' => $restaurant_details ?? null,
+                'upiPayableAmount' => $custPayableAmount,
+                'orderRefLabel' => $orderId ?? $orderRecordId,
+                'isAlreadyPaid' => $custAlreadyPaid,
+            ])
+        @endif
+
+        @if($custUpiId === '' || !$custIsInr)
         <div class="bill-counter-notice">
             <i class="fas fa-info-circle"></i>
             <div>
                 <strong>Pay at Counter / Table:</strong> No checkout needed here. Restaurant staff will present your final bill when you are ready to conclude dining.
             </div>
         </div>
+        @endif
     </div>
 
 </div><!-- /.details-container -->
@@ -1137,10 +1165,16 @@
     <div class="floating-inner-wrap">
         <div class="floating-total-left">
             <span class="floating-total-label">Running Total</span>
-            <span class="floating-total-val">₹{{ number_format($grandTotal, 2) }}</span>
+            <span class="floating-total-val">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($grandTotal, 2) }}</span>
         </div>
 
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            @if(!empty($custUpiLink))
+                <a href="{{ $custUpiLink }}" id="btnFloatingMakePayment" class="btn-order-more-master" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);">
+                    <i class="fas fa-wallet"></i>
+                    <span>Make Payment</span>
+                </a>
+            @endif
             @if(!$isOrderDone)
                 <button type="button" class="btn-call-waiter-bar" id="btnCallWaiterBar" onclick="callWaiterFromDetails({{ $orderRecordId }})" title="Call waiter to assist your table">
                     <i class="fas fa-bell"></i>

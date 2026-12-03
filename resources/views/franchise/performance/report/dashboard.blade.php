@@ -118,7 +118,7 @@
                         </div>
                     </div>
                     <div class="mr-kpi-value text-success">
-                        ₹{{ number_format($totalSalesSum, 2) }}
+                        {{ restaurant_currency_symbol() }}{{ number_format($totalSalesSum, 2) }}
                     </div>
                     <div class="mr-kpi-footer">
                         <i class="fas fa-receipt text-success"></i>
@@ -137,7 +137,7 @@
                         </div>
                     </div>
                     <div class="mr-kpi-value text-primary">
-                        ₹{{ number_format($todayOrderValue, 2) }}
+                        {{ restaurant_currency_symbol() }}{{ number_format($todayOrderValue, 2) }}
                     </div>
                     <div class="mr-kpi-footer">
                         <i class="fas fa-chart-line text-primary"></i>
@@ -156,7 +156,7 @@
                         </div>
                     </div>
                     <div class="mr-kpi-value text-warning">
-                        ₹{{ number_format($avgOrderValue, 2) }}
+                        {{ restaurant_currency_symbol() }}{{ number_format($avgOrderValue, 2) }}
                     </div>
                     <div class="mr-kpi-footer">
                         <i class="fas fa-balance-scale text-warning"></i>
@@ -175,7 +175,7 @@
                         </div>
                     </div>
                     <div class="mr-kpi-value" style="color: #ff6a00;">
-                        ₹{{ number_format($monthOrderValue, 2) }}
+                        {{ restaurant_currency_symbol() }}{{ number_format($monthOrderValue, 2) }}
                     </div>
                     <div class="mr-kpi-footer">
                         <i class="fas fa-shopping-bag text-danger"></i>
@@ -195,7 +195,7 @@
                         </div>
                         <div>
                             <div class="text-muted small text-uppercase fw-bold" style="font-size: 0.72rem;">Collected Revenue</div>
-                            <div class="fw-bold text-dark fs-5">₹{{ number_format($totalCollected, 2) }}</div>
+                            <div class="fw-bold text-dark fs-5">{{ restaurant_currency_symbol() }}{{ number_format($totalCollected, 2) }}</div>
                         </div>
                     </div>
 
@@ -207,7 +207,7 @@
                         </div>
                         <div>
                             <div class="text-muted small text-uppercase fw-bold" style="font-size: 0.72rem;">Outstanding Due</div>
-                            <div class="fw-bold text-danger fs-5">₹{{ number_format($totalDue, 2) }}</div>
+                            <div class="fw-bold text-danger fs-5">{{ restaurant_currency_symbol() }}{{ number_format($totalDue, 2) }}</div>
                         </div>
                     </div>
 
@@ -246,7 +246,7 @@
                     <div class="chart-header">
                         <div>
                             <h4 class="chart-title"><i class="fas fa-chart-line text-primary"></i> 14-Day Sales & Order Velocity Trend</h4>
-                            <div class="chart-subtitle">Daily sales revenue (₹) paired with completed order quantity</div>
+                            <div class="chart-subtitle">Daily sales revenue ({{ restaurant_currency_symbol() }}) paired with completed order quantity</div>
                         </div>
                         <span class="badge bg-primary-subtle text-primary border px-3 py-1 fw-bold rounded-pill">
                             Last 14 Days
@@ -387,7 +387,7 @@
                                         @endif
                                     </td>
                                     <td class="text-end fw-semibold text-muted">
-                                        ₹{{ number_format($dish->base_price, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($dish->base_price, 2) }}
                                     </td>
                                     <td class="text-center">
                                         <span class="badge rounded-pill" style="background: #eef2ff; color: #4f46e5; font-size: 13px; font-weight: 800; padding: 6px 14px;">
@@ -395,7 +395,7 @@
                                         </span>
                                     </td>
                                     <td class="text-end fw-bold text-success fs-6">
-                                        ₹{{ number_format($dish->total_revenue, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($dish->total_revenue, 2) }}
                                     </td>
                                     <td>
                                         @php
@@ -469,7 +469,7 @@
                                         <span class="badge bg-secondary-subtle text-secondary border px-2 py-1">{{ $ro->order_type ?: 'Dine-In' }}</span>
                                     </td>
                                     <td class="text-end fw-bold text-dark">
-                                        ₹{{ number_format($ro->grand_total, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($ro->grand_total, 2) }}
                                     </td>
                                     <td class="text-center">
                                         @if($ro->payment_status === 'PAID')
@@ -513,7 +513,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 labels: {!! json_encode($chartDays) !!},
                 datasets: [
                     {
-                        label: 'Daily Sales (₹)',
+                        label: 'Daily Sales ({{ restaurant_currency_symbol() }})',
                         data: {!! json_encode($chartSales) !!},
                         borderColor: '#ff6a00',
                         backgroundColor: 'rgba(255, 106, 0, 0.1)',
@@ -555,7 +555,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         callbacks: {
                             label: function (ctx) {
                                 if (ctx.dataset.yAxisID === 'ySales') {
-                                    return ' ' + ctx.dataset.label + ': ₹' + Number(ctx.parsed.y).toLocaleString();
+                                    return ' ' + ctx.dataset.label + ': {{ restaurant_currency_symbol() }}' + Number(ctx.parsed.y).toLocaleString();
                                 }
                                 return ' ' + ctx.dataset.label + ': ' + ctx.parsed.y + ' orders';
                             }
@@ -572,7 +572,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         position: 'left',
                         grid: { color: '#f1f5f9' },
                         ticks: {
-                            callback: value => '₹' + Number(value).toLocaleString()
+                            callback: value => '{{ restaurant_currency_symbol() }}' + Number(value).toLocaleString()
                         }
                     },
                     yOrders: {
@@ -719,7 +719,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     tooltip: {
                         callbacks: {
                             label: function (ctx) {
-                                return ' ' + ctx.label + ': ₹' + Number(ctx.parsed).toLocaleString();
+                                return ' ' + ctx.label + ': {{ restaurant_currency_symbol() }}' + Number(ctx.parsed).toLocaleString();
                             }
                         }
                     }

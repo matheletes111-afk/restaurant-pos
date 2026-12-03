@@ -161,7 +161,7 @@
             <div class="rpt-stat-card stat-primary">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total Realized Revenue</span>
-                    <span class="rpt-stat-val">₹{{ number_format($summary['total_revenue'], 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_revenue'], 2) }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-indian-rupee-sign"></i>
@@ -198,7 +198,7 @@
                 </div>
                 <div>
                     <span class="badge bg-light text-dark border px-3 py-2 fw-semibold">
-                        GST Collected: <strong class="text-primary">₹{{ number_format($summary['total_gst'], 2) }}</strong>
+                        GST Collected: <strong class="text-primary">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_gst'], 2) }}</strong>
                     </span>
                 </div>
             </div>
@@ -239,9 +239,9 @@
                                 </td>
                                 <td class="text-center py-2 fw-bold text-dark">{{ number_format($catQty) }}</td>
                                 <td class="text-end py-2">-</td>
-                                <td class="text-end py-2 fw-semibold text-muted">₹{{ number_format($catTaxable, 2) }}</td>
-                                <td class="text-end py-2 fw-semibold text-muted">₹{{ number_format($catGst, 2) }}</td>
-                                <td class="text-end py-2 fw-bold text-primary">₹{{ number_format($catRevenue, 2) }}</td>
+                                <td class="text-end py-2 fw-semibold text-muted">{{ restaurant_currency_symbol() }}{{ number_format($catTaxable, 2) }}</td>
+                                <td class="text-end py-2 fw-semibold text-muted">{{ restaurant_currency_symbol() }}{{ number_format($catGst, 2) }}</td>
+                                <td class="text-end py-2 fw-bold text-primary">{{ restaurant_currency_symbol() }}{{ number_format($catRevenue, 2) }}</td>
                                 <td class="py-2">
                                     <span class="category-subtotal-badge">
                                         {{ $summary['total_revenue'] > 0 ? round(($catRevenue / $summary['total_revenue']) * 100, 1) : 0 }}%
@@ -269,10 +269,10 @@
                                         <span class="badge bg-light text-dark border">{{ $item->order_count }}</span>
                                     </td>
                                     <td class="text-center fw-bold text-dark">{{ $item->total_qty }}</td>
-                                    <td class="text-end text-muted">₹{{ number_format($item->avg_price, 2) }}</td>
-                                    <td class="text-end text-muted">₹{{ number_format($item->total_taxable, 2) }}</td>
-                                    <td class="text-end text-muted">₹{{ number_format($item->total_gst, 2) }}</td>
-                                    <td class="text-end fw-bold text-dark">₹{{ number_format($item->total_amount, 2) }}</td>
+                                    <td class="text-end text-muted">{{ restaurant_currency_symbol() }}{{ number_format($item->avg_price, 2) }}</td>
+                                    <td class="text-end text-muted">{{ restaurant_currency_symbol() }}{{ number_format($item->total_taxable, 2) }}</td>
+                                    <td class="text-end text-muted">{{ restaurant_currency_symbol() }}{{ number_format($item->total_gst, 2) }}</td>
+                                    <td class="text-end fw-bold text-dark">{{ restaurant_currency_symbol() }}{{ number_format($item->total_amount, 2) }}</td>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
                                             <div class="progress-cell-bar flex-grow-1">
@@ -301,9 +301,9 @@
                                 <td colspan="4" class="text-uppercase py-3">Grand Total</td>
                                 <td class="text-center py-3 text-primary fs-6">{{ number_format($summary['total_quantity']) }}</td>
                                 <td class="text-end py-3">-</td>
-                                <td class="text-end py-3">₹{{ number_format($summary['total_taxable'], 2) }}</td>
-                                <td class="text-end py-3">₹{{ number_format($summary['total_gst'], 2) }}</td>
-                                <td class="text-end py-3 text-primary fs-6">₹{{ number_format($summary['total_revenue'], 2) }}</td>
+                                <td class="text-end py-3">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_taxable'], 2) }}</td>
+                                <td class="text-end py-3">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_gst'], 2) }}</td>
+                                <td class="text-end py-3 text-primary fs-6">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_revenue'], 2) }}</td>
                                 <td class="py-3">100%</td>
                             </tr>
                         </tfoot>

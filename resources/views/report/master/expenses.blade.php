@@ -80,7 +80,7 @@
                             <i class="fas fa-wallet"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value text-danger">₹{{ number_format($totalExpensesAmount, 2) }}</div>
+                    <div class="mr-kpi-value text-danger">{{ restaurant_currency_symbol() }}{{ number_format($totalExpensesAmount, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <span>Total outflow in period</span>
                     </div>
@@ -113,7 +113,7 @@
                     <div class="d-flex flex-wrap gap-2 mt-1">
                         @forelse($paymentBreakdown as $pb)
                             <span class="badge bg-light text-dark border">
-                                {{ strtoupper($pb->payment_method ?: 'OTHER') }}: <strong>₹{{ number_format($pb->total, 2) }}</strong>
+                                {{ strtoupper($pb->payment_method ?: 'OTHER') }}: <strong>{{ restaurant_currency_symbol() }}{{ number_format($pb->total, 2) }}</strong>
                             </span>
                         @empty
                             <span class="text-muted small">No payment data</span>
@@ -142,7 +142,7 @@
                             <th>#</th>
                             <th>Expense Title</th>
                             <th>Expense Date</th>
-                            <th>Amount (₹)</th>
+                            <th>Amount ({{ restaurant_currency_symbol() }})</th>
                             <th>Payment Mode</th>
                             <th>Recorded By</th>
                             <th>Description / Remarks</th>
@@ -159,7 +159,7 @@
                                     {{ $expense->expense_date ? $expense->expense_date->format('d M Y') : $expense->created_at->format('d M Y') }}
                                 </td>
                                 <td class="font-weight-bold text-danger">
-                                    ₹{{ number_format($expense->amount, 2) }}
+                                    {{ restaurant_currency_symbol() }}{{ number_format($expense->amount, 2) }}
                                 </td>
                                 <td>
                                     <span class="badge bg-primary-subtle text-primary">

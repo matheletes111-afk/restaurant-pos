@@ -451,7 +451,7 @@
                                 </div>
                             </div>
                             <div class="metric-value" style="color: #059669;">
-                                ₹{{ number_format($todayRevenue, 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($todayRevenue, 2) }}
                             </div>
                         </div>
                         <div class="metric-footer-note mt-3">
@@ -474,14 +474,14 @@
                                 </div>
                             </div>
                             <div class="metric-value text-dark">
-                                ₹{{ number_format($totalInvoiceValue, 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($totalInvoiceValue, 2) }}
                             </div>
                         </div>
                         <div class="metric-footer-note mt-3">
                             <span class="badge bg-info-subtle text-info rounded-pill px-2 py-1" style="background: #f0f9ff; color: #0369a1; font-weight: 700;">
                                 <i class="fas fa-check-double me-1"></i> {{ number_format($totalOrdersCount) }} Invoices
                             </span>
-                            <span class="text-muted ms-auto">AOV: ₹{{ number_format($avgOrderValue, 0) }}</span>
+                            <span class="text-muted ms-auto">AOV: {{ restaurant_currency_symbol() }}{{ number_format($avgOrderValue, 0) }}</span>
                         </div>
                     </div>
                 </div>
@@ -502,7 +502,7 @@
                             <div class="d-flex align-items-center gap-3">
                                 <div class="d-flex align-items-center gap-2 small fw-bold">
                                     <span style="width: 10px; height: 10px; border-radius: 50%; background: #ff6a00; display: inline-block;"></span>
-                                    <span>Revenue (₹)</span>
+                                    <span>Revenue ({{ restaurant_currency_symbol() }})</span>
                                 </div>
                                 <div class="d-flex align-items-center gap-2 small fw-bold">
                                     <span style="width: 10px; height: 10px; border-radius: 50%; background: #3b82f6; display: inline-block;"></span>
@@ -537,14 +537,14 @@
                                         <span style="width: 10px; height: 10px; border-radius: 50%; background: #ff6a00; display: inline-block;"></span>
                                         Parent HQs
                                     </span>
-                                    <strong class="text-dark font-monospace">₹{{ number_format($parentTotalInvoiceValue, 2) }}</strong>
+                                    <strong class="text-dark font-monospace">{{ restaurant_currency_symbol() }}{{ number_format($parentTotalInvoiceValue, 2) }}</strong>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center small">
                                     <span class="d-flex align-items-center gap-2 fw-semibold">
                                         <span style="width: 10px; height: 10px; border-radius: 50%; background: #6366f1; display: inline-block;"></span>
                                         Sub-Outlets
                                     </span>
-                                    <strong class="text-dark font-monospace">₹{{ number_format($subTotalInvoiceValue, 2) }}</strong>
+                                    <strong class="text-dark font-monospace">{{ restaurant_currency_symbol() }}{{ number_format($subTotalInvoiceValue, 2) }}</strong>
                                 </div>
                             </div>
                         </div>
@@ -606,7 +606,7 @@
                                 <div class="d-flex align-items-center gap-4 flex-wrap">
                                     <div class="text-end">
                                         <small class="text-muted text-uppercase d-block fw-bold" style="font-size: 0.7rem;">Group Invoice Value</small>
-                                        <span class="fw-bold fs-5 text-dark font-monospace">₹{{ number_format($group['group_sales'], 2) }}</span>
+                                        <span class="fw-bold fs-5 text-dark font-monospace">{{ restaurant_currency_symbol() }}{{ number_format($group['group_sales'], 2) }}</span>
                                     </div>
                                     <div class="text-end d-none d-sm-block">
                                         <small class="text-muted text-uppercase d-block fw-bold" style="font-size: 0.7rem;">Total Orders</small>
@@ -633,7 +633,7 @@
                                             <i class="fas fa-network-wired text-primary me-1"></i> Sub-Restaurant Branches (Ranked by actual performance)
                                         </span>
                                         <span class="badge bg-white text-muted border font-monospace" style="font-size: 0.7rem;">
-                                            Parent Direct Sales: ₹{{ number_format($group['direct_sales'], 2) }} ({{ number_format($group['direct_orders']) }} orders)
+                                            Parent Direct Sales: {{ restaurant_currency_symbol() }}{{ number_format($group['direct_sales'], 2) }} ({{ number_format($group['direct_orders']) }} orders)
                                         </span>
                                     </div>
 
@@ -666,7 +666,7 @@
                                                     <div class="text-end">
                                                         <small class="text-muted d-block" style="font-size: 0.68rem; text-transform: uppercase;">Actual Sales</small>
                                                         <span class="fw-bold text-dark font-monospace" style="font-size: 0.92rem;">
-                                                            ₹{{ number_format($subItem['sales'], 2) }}
+                                                            {{ restaurant_currency_symbol() }}{{ number_format($subItem['sales'], 2) }}
                                                         </span>
                                                         <small class="text-muted font-monospace" style="font-size: 0.68rem;">({{ $sharePct }}% group share)</small>
                                                     </div>
@@ -681,7 +681,7 @@
                                                     <div class="text-end">
                                                         <small class="text-muted d-block" style="font-size: 0.68rem; text-transform: uppercase;">Today's Orders</small>
                                                         <span class="badge {{ $subItem['today_orders'] > 0 ? 'bg-success' : 'bg-light text-muted border' }}" style="font-size: 0.75rem;">
-                                                            {{ $subItem['today_orders'] }} Today (₹{{ number_format($subItem['today_sales'], 0) }})
+                                                            {{ $subItem['today_orders'] }} Today (' . restaurant_currency_symbol() . '{{ number_format($subItem['today_sales'], 0) }})
                                                         </span>
                                                     </div>
                                                 </div>
@@ -766,7 +766,7 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <span class="font-monospace fw-semibold">₹{{ number_format($dish->base_price, 2) }}</span>
+                                        <span class="font-monospace fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($dish->base_price, 2) }}</span>
                                     </td>
                                     <td class="text-center">
                                         <span class="badge bg-light text-dark border font-monospace px-2 py-1">
@@ -780,7 +780,7 @@
                                     </td>
                                     <td class="text-end">
                                         <strong class="text-dark font-monospace fs-6">
-                                            ₹{{ number_format($dish->total_revenue, 2) }}
+                                            {{ restaurant_currency_symbol() }}{{ number_format($dish->total_revenue, 2) }}
                                         </strong>
                                     </td>
                                 </tr>
@@ -819,7 +819,7 @@
                     labels: {!! json_encode($chartDays) !!},
                     datasets: [
                         {
-                            label: 'Daily Sales (₹)',
+                            label: 'Daily Sales ({{ restaurant_currency_symbol() }})',
                             data: {!! json_encode($chartSales) !!},
                             borderColor: '#ff6a00',
                             backgroundColor: 'rgba(255, 106, 0, 0.08)',
@@ -859,7 +859,7 @@
                             callbacks: {
                                 label: function(context) {
                                     if (context.dataset.yAxisID === 'ySales') {
-                                        return ' Sales: ₹' + Number(context.parsed.y).toLocaleString('en-IN', {minimumFractionDigits: 2});
+                                        return ' Sales: {{ restaurant_currency_symbol() }}' + Number(context.parsed.y).toLocaleString('en-IN', {minimumFractionDigits: 2});
                                     } else {
                                         return ' Orders: ' + context.parsed.y;
                                     }
@@ -877,7 +877,7 @@
                             position: 'left',
                             grid: { color: 'rgba(226, 232, 240, 0.6)' },
                             ticks: {
-                                callback: value => '₹' + Number(value).toLocaleString()
+                                callback: value => '{{ restaurant_currency_symbol() }}' + Number(value).toLocaleString()
                             }
                         },
                         yOrders: {
@@ -921,7 +921,7 @@
                             callbacks: {
                                 label: function(context) {
                                     const val = Number(context.parsed).toLocaleString('en-IN', {minimumFractionDigits: 2});
-                                    return ' ' + context.label + ': ₹' + val;
+                                    return ' ' + context.label + ': {{ restaurant_currency_symbol() }}' + val;
                                 }
                             }
                         }

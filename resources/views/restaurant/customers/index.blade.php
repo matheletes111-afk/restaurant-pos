@@ -405,7 +405,7 @@
                         </div>
                         <div>
                             <div class="cust-kpi-label">Customer Revenue</div>
-                            <div class="cust-kpi-val">₹{{ number_format($totalRevenue, 2) }}</div>
+                            <div class="cust-kpi-val">{{ restaurant_currency_symbol() }}{{ number_format($totalRevenue, 2) }}</div>
                         </div>
                     </div>
                 </div>
@@ -493,7 +493,7 @@
                                     @endif
                                 </td>
                                 <td class="text-end fw-bold" style="font-family: 'Outfit', sans-serif; color: #0f172a;">
-                                    ₹{{ number_format($c->total_spent, 2) }}
+                                    {{ restaurant_currency_symbol() }}{{ number_format($c->total_spent, 2) }}
                                 </td>
                                 <td>
                                     @if($c->last_order_date)

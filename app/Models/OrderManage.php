@@ -12,6 +12,8 @@ class OrderManage extends Model
     use HasFactory, SoftDeletes;
     protected $table = "orders";
     protected $fillable = [
+        'client_uuid',
+        'offline_created_at',
         'customer_name',
         'customer_phone',
         'table_id',

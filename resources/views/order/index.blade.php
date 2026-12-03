@@ -618,7 +618,7 @@
                   <i class="fa-regular fa-clock me-1"></i>{{ $delOrder->created_at ? $delOrder->created_at->format('h:i A') : '' }}
                 </div>
                 <strong style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; color: #0f172a;">
-                  ₹{{ number_format($delOrder->grand_total ?? 0, 2) }}
+                  {{ restaurant_currency_symbol() }}{{ number_format($delOrder->grand_total ?? 0, 2) }}
                 </strong>
               </div>
               <div class="d-flex align-items-center gap-2">
@@ -781,7 +781,7 @@
                   <div class="card-row-bottom">
                     @if($isOccupied)
                       <span class="occupied-total">
-                        ₹{{ number_format($runningTotal, 2) }}
+                        {{ restaurant_currency_symbol() }}{{ number_format($runningTotal, 2) }}
                       </span>
                       <span class="btn-card-action">
                         Bills <i class="fa-solid fa-arrow-right"></i>
@@ -972,7 +972,7 @@ $(document).ready(function() {
               </div>
             </div>
             <div class="bill-amount-dock">
-              <div class="bill-grand-total">₹${formattedAmount}</div>
+              <div class="bill-grand-total">{{ restaurant_currency_symbol() }}${formattedAmount}</div>
               <div class="bill-action-row">
                 <a href="${bill.edit_url}" class="btn-edit-bill">
                   <i class="fa-solid fa-pen-to-square"></i> Manage Bill

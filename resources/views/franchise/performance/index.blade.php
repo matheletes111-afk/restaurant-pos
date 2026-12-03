@@ -622,7 +622,7 @@
                             <i class="fas fa-coins"></i>
                         </div>
                     </div>
-                    <div class="fp-kpi-value text-success">₹{{ number_format(($totalNetworkRevenue ?? $parents->sum('group_total_revenue')), 0) }}</div>
+                    <div class="fp-kpi-value text-success">{{ restaurant_currency_symbol() }}{{ number_format(($totalNetworkRevenue ?? $parents->sum('group_total_revenue')), 0) }}</div>
                     <p class="fp-kpi-sub">
                         <i class="fas fa-chart-line text-success"></i> Cumulative sales volume
                     </p>
@@ -730,7 +730,7 @@
 
                                 <div class="fp-mini-stat">
                                     <div class="fp-mini-stat-label">Total Sales</div>
-                                    <div class="fp-mini-stat-val text-success">₹{{ number_format($parent->group_total_revenue, 0) }}</div>
+                                    <div class="fp-mini-stat-val text-success">{{ restaurant_currency_symbol() }}{{ number_format($parent->group_total_revenue, 0) }}</div>
                                 </div>
                             </div>
                         </div>

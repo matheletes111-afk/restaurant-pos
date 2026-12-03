@@ -603,7 +603,7 @@
                 <div class="rpt-stat-card stat-success">
                     <div class="rpt-stat-info">
                         <span class="rpt-stat-label">Extra Earnings (+)</span>
-                        <span class="rpt-stat-val text-success">₹{{ number_format($extrasSummary['total_earnings'], 2) }}</span>
+                        <span class="rpt-stat-val text-success">{{ restaurant_currency_symbol() }}{{ number_format($extrasSummary['total_earnings'], 2) }}</span>
                     </div>
                     <div class="rpt-stat-icon">
                         <i class="fas fa-plus-circle"></i>
@@ -613,7 +613,7 @@
                 <div class="rpt-stat-card stat-danger">
                     <div class="rpt-stat-info">
                         <span class="rpt-stat-label">Deductions / Penalties (-)</span>
-                        <span class="rpt-stat-val text-danger">₹{{ number_format($extrasSummary['total_deductions'], 2) }}</span>
+                        <span class="rpt-stat-val text-danger">{{ restaurant_currency_symbol() }}{{ number_format($extrasSummary['total_deductions'], 2) }}</span>
                     </div>
                     <div class="rpt-stat-icon">
                         <i class="fas fa-minus-circle"></i>
@@ -623,7 +623,7 @@
                 <div class="rpt-stat-card stat-warning">
                     <div class="rpt-stat-info">
                         <span class="rpt-stat-label">Salary Advances (-)</span>
-                        <span class="rpt-stat-val text-warning">₹{{ number_format($extrasSummary['total_advances'], 2) }}</span>
+                        <span class="rpt-stat-val text-warning">{{ restaurant_currency_symbol() }}{{ number_format($extrasSummary['total_advances'], 2) }}</span>
                     </div>
                     <div class="rpt-stat-icon">
                         <i class="fas fa-hand-holding-usd"></i>
@@ -634,7 +634,7 @@
                     <div class="rpt-stat-info">
                         <span class="rpt-stat-label">Net Extras Impact</span>
                         <span class="rpt-stat-val {{ $extrasSummary['net_balance'] >= 0 ? 'text-success' : 'text-danger' }}">
-                            {{ $extrasSummary['net_balance'] >= 0 ? '+' : '' }}₹{{ number_format($extrasSummary['net_balance'], 2) }}
+                            {{ $extrasSummary['net_balance'] >= 0 ? '+' : '' }}' . restaurant_currency_symbol() . '{{ number_format($extrasSummary['net_balance'], 2) }}
                         </span>
                     </div>
                     <div class="rpt-stat-icon">
@@ -677,7 +677,7 @@
                                         </span>
                                     </td>
                                     <td class="text-end fw-bold {{ $extra->type === 'Earning' ? 'text-success' : 'text-danger' }}" style="font-size: 0.95rem;">
-                                        {{ $extra->type === 'Earning' ? '+' : '-' }}₹{{ number_format($extra->amount, 2) }}
+                                        {{ $extra->type === 'Earning' ? '+' : '-' }}{{ restaurant_currency_symbol() }}{{ number_format($extra->amount, 2) }}
                                     </td>
                                     <td><small class="text-dark">{{ $extra->remarks ?: '—' }}</small></td>
                                 </tr>
@@ -696,7 +696,7 @@
                             <tr class="table-light fw-bold">
                                 <td colspan="3" class="text-end">NET EXTRAS BALANCE:</td>
                                 <td class="text-end {{ $extrasSummary['net_balance'] >= 0 ? 'text-success' : 'text-danger' }}">
-                                    {{ $extrasSummary['net_balance'] >= 0 ? '+' : '' }}₹{{ number_format($extrasSummary['net_balance'], 2) }}
+                                    {{ $extrasSummary['net_balance'] >= 0 ? '+' : '' }}' . restaurant_currency_symbol() . '{{ number_format($extrasSummary['net_balance'], 2) }}
                                 </td>
                                 <td>({{ $extras->count() }} entries)</td>
                             </tr>
@@ -731,7 +731,7 @@
                             <div class="col-md-3 col-6">
                                 <div class="payslip-watermark">
                                     <div class="text-muted small">Base Monthly Salary</div>
-                                    <div class="fs-5 fw-bold text-dark">₹{{ number_format($salary->monthly_salary, 2) }}</div>
+                                    <div class="fs-5 fw-bold text-dark">{{ restaurant_currency_symbol() }}{{ number_format($salary->monthly_salary, 2) }}</div>
                                 </div>
                             </div>
                             <div class="col-md-3 col-6">
@@ -751,7 +751,7 @@
                                     <div class="text-muted small">P-Tax &amp; Other Deductions</div>
                                     <div class="fs-5 fw-bold text-dark">
                                         @if(($salary->ptax_type ?? 'percentage') === 'fixed')
-                                            ₹{{ number_format($salary->ptax_amount, 2) }} Fixed
+                                            {{ restaurant_currency_symbol() }}{{ number_format($salary->ptax_amount, 2) }} Fixed
                                         @else
                                             {{ $salary->ptax_percentage }}%
                                         @endif
@@ -762,19 +762,19 @@
                             <div class="col-md-4 col-6">
                                 <div class="payslip-watermark">
                                     <div class="text-muted small">Hourly Wage Rate</div>
-                                    <div class="fs-4 fw-bold text-primary">₹{{ number_format($salary->hourly_wage, 2) }} / hr</div>
+                                    <div class="fs-4 fw-bold text-primary">{{ restaurant_currency_symbol() }}{{ number_format($salary->hourly_wage, 2) }} / hr</div>
                                 </div>
                             </div>
                             <div class="col-md-4 col-6">
                                 <div class="payslip-watermark">
                                     <div class="text-muted small">Estimated 8h Daily Pay</div>
-                                    <div class="fs-4 fw-bold text-dark">₹{{ number_format($salary->hourly_wage * 8, 2) }}</div>
+                                    <div class="fs-4 fw-bold text-dark">{{ restaurant_currency_symbol() }}{{ number_format($salary->hourly_wage * 8, 2) }}</div>
                                 </div>
                             </div>
                             <div class="col-md-4 col-12">
                                 <div class="payslip-watermark">
                                     <div class="text-muted small">Estimated 26-Day Month</div>
-                                    <div class="fs-4 fw-bold text-success">₹{{ number_format($salary->hourly_wage * 8 * 26, 2) }}</div>
+                                    <div class="fs-4 fw-bold text-success">{{ restaurant_currency_symbol() }}{{ number_format($salary->hourly_wage * 8 * 26, 2) }}</div>
                                 </div>
                             </div>
                         @endif
@@ -825,20 +825,20 @@
                                             {{ number_format($pr->present_days, 1) }} Days
                                         </span>
                                     </td>
-                                    <td class="text-end fw-semibold">₹{{ number_format($pr->base_salary, 2) }}</td>
-                                    <td class="text-end fw-bold text-dark">₹{{ number_format($pr->earned_salary, 2) }}</td>
+                                    <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($pr->base_salary, 2) }}</td>
+                                    <td class="text-end fw-bold text-dark">{{ restaurant_currency_symbol() }}{{ number_format($pr->earned_salary, 2) }}</td>
                                     <td class="text-end fw-semibold text-danger">
                                         @if($statutoryTotal > 0)
-                                            -₹{{ number_format($statutoryTotal, 2) }}
+                                            -{{ restaurant_currency_symbol() }}{{ number_format($statutoryTotal, 2) }}
                                         @else
-                                            <span class="text-muted">₹0.00</span>
+                                            <span class="text-muted">{{ restaurant_currency_symbol() }}0.00</span>
                                         @endif
                                     </td>
                                     <td class="text-end fw-semibold {{ $extrasImpact >= 0 ? 'text-success' : 'text-danger' }}">
-                                        {{ $extrasImpact >= 0 ? '+' : '' }}₹{{ number_format($extrasImpact, 2) }}
+                                        {{ $extrasImpact >= 0 ? '+' : '' }}{{ restaurant_currency_symbol() }}{{ number_format($extrasImpact, 2) }}
                                     </td>
                                     <td class="text-end fw-bold text-primary" style="font-size: 1rem;">
-                                        ₹{{ number_format($pr->actual_payable, 2) }}
+                                        {{ restaurant_currency_symbol() }}{{ number_format($pr->actual_payable, 2) }}
                                     </td>
                                     <td class="text-center">
                                         @if($pr->is_paid)
@@ -937,19 +937,19 @@
                             <tbody>
                                 <tr>
                                     <td class="text-muted">Base Monthly Salary:</td>
-                                    <td class="text-end fw-semibold" id="modalBaseSalary">₹0.00</td>
+                                    <td class="text-end fw-semibold" id="modalBaseSalary">{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Earned Duty Salary:</td>
-                                    <td class="text-end fw-semibold text-dark" id="modalEarnedSalary">₹0.00</td>
+                                    <td class="text-end fw-semibold text-dark" id="modalEarnedSalary">{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Extra Earnings / Bonus:</td>
-                                    <td class="text-end fw-semibold text-success" id="modalExtraEarnings">+₹0.00</td>
+                                    <td class="text-end fw-semibold text-success" id="modalExtraEarnings">+{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                                 <tr class="border-top">
                                     <td class="fw-bold text-dark">Total Gross Credits:</td>
-                                    <td class="text-end fw-bold text-dark" id="modalTotalGross">₹0.00</td>
+                                    <td class="text-end fw-bold text-dark" id="modalTotalGross">{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -963,31 +963,31 @@
                             <tbody>
                                 <tr>
                                     <td class="text-muted">Absent Deduction:</td>
-                                    <td class="text-end fw-semibold text-danger" id="modalAbsentDeduction">-₹0.00</td>
+                                    <td class="text-end fw-semibold text-danger" id="modalAbsentDeduction">-{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Provident Fund (PF):</td>
-                                    <td class="text-end fw-semibold" id="modalPf">-₹0.00</td>
+                                    <td class="text-end fw-semibold" id="modalPf">-{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">ESI Deduction:</td>
-                                    <td class="text-end fw-semibold" id="modalEsi">-₹0.00</td>
+                                    <td class="text-end fw-semibold" id="modalEsi">-{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Other / P-Tax:</td>
-                                    <td class="text-end fw-semibold" id="modalOther">-₹0.00</td>
+                                    <td class="text-end fw-semibold" id="modalOther">-{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Penalties / Fines:</td>
-                                    <td class="text-end fw-semibold text-danger" id="modalPenalty">-₹0.00</td>
+                                    <td class="text-end fw-semibold text-danger" id="modalPenalty">-{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Advance Recovery:</td>
-                                    <td class="text-end fw-semibold text-warning" id="modalAdvance">-₹0.00</td>
+                                    <td class="text-end fw-semibold text-warning" id="modalAdvance">-{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                                 <tr class="border-top">
                                     <td class="fw-bold text-danger">Total Deductions:</td>
-                                    <td class="text-end fw-bold text-danger" id="modalTotalDeductions">-₹0.00</td>
+                                    <td class="text-end fw-bold text-danger" id="modalTotalDeductions">-{{ restaurant_currency_symbol() }}0.00</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -998,11 +998,11 @@
                 <div class="mt-4 p-3 rounded bg-light border d-flex align-items-center justify-content-between">
                     <div>
                         <div class="text-muted small fw-bold text-uppercase">Net Calculated Salary</div>
-                        <div class="fs-4 fw-bold text-dark" id="modalFinalSalary">₹0.00</div>
+                        <div class="fs-4 fw-bold text-dark" id="modalFinalSalary">{{ restaurant_currency_symbol() }}0.00</div>
                     </div>
                     <div class="text-end">
                         <div class="text-muted small fw-bold text-uppercase">Actual Disbursed Payable</div>
-                        <div class="fs-4 fw-bold text-primary" id="modalActualPayable">₹0.00</div>
+                        <div class="fs-4 fw-bold text-primary" id="modalActualPayable">{{ restaurant_currency_symbol() }}0.00</div>
                     </div>
                 </div>
             </div>
@@ -1224,24 +1224,24 @@ function viewPayslipModal(id) {
             document.getElementById('modalTotalDays').textContent = data.total_days;
             document.getElementById('modalPaidDays').textContent = data.present_days;
 
-            document.getElementById('modalBaseSalary').textContent = '₹' + data.base_salary.toFixed(2);
-            document.getElementById('modalEarnedSalary').textContent = '₹' + data.earned_salary.toFixed(2);
-            document.getElementById('modalExtraEarnings').textContent = '+₹' + data.extra_earnings.toFixed(2);
+            document.getElementById('modalBaseSalary').textContent = '{{ restaurant_currency_symbol() }}' + data.base_salary.toFixed(2);
+            document.getElementById('modalEarnedSalary').textContent = '{{ restaurant_currency_symbol() }}' + data.earned_salary.toFixed(2);
+            document.getElementById('modalExtraEarnings').textContent = '+{{ restaurant_currency_symbol() }}' + data.extra_earnings.toFixed(2);
             const grossCredits = data.earned_salary + data.extra_earnings;
-            document.getElementById('modalTotalGross').textContent = '₹' + grossCredits.toFixed(2);
+            document.getElementById('modalTotalGross').textContent = '{{ restaurant_currency_symbol() }}' + grossCredits.toFixed(2);
 
-            document.getElementById('modalAbsentDeduction').textContent = '-₹' + data.absent_deduction.toFixed(2);
-            document.getElementById('modalPf').textContent = '-₹' + data.pf_amount.toFixed(2);
-            document.getElementById('modalEsi').textContent = '-₹' + data.esi_amount.toFixed(2);
-            document.getElementById('modalOther').textContent = '-₹' + data.other_deductions.toFixed(2);
-            document.getElementById('modalPenalty').textContent = '-₹' + data.extra_deductions.toFixed(2);
-            document.getElementById('modalAdvance').textContent = '-₹' + data.advance_amount.toFixed(2);
+            document.getElementById('modalAbsentDeduction').textContent = '-{{ restaurant_currency_symbol() }}' + data.absent_deduction.toFixed(2);
+            document.getElementById('modalPf').textContent = '-{{ restaurant_currency_symbol() }}' + data.pf_amount.toFixed(2);
+            document.getElementById('modalEsi').textContent = '-{{ restaurant_currency_symbol() }}' + data.esi_amount.toFixed(2);
+            document.getElementById('modalOther').textContent = '-{{ restaurant_currency_symbol() }}' + data.other_deductions.toFixed(2);
+            document.getElementById('modalPenalty').textContent = '-{{ restaurant_currency_symbol() }}' + data.extra_deductions.toFixed(2);
+            document.getElementById('modalAdvance').textContent = '-{{ restaurant_currency_symbol() }}' + data.advance_amount.toFixed(2);
 
             const totalDeductions = data.total_statutory + data.extra_deductions + data.advance_amount;
-            document.getElementById('modalTotalDeductions').textContent = '-₹' + totalDeductions.toFixed(2);
+            document.getElementById('modalTotalDeductions').textContent = '-{{ restaurant_currency_symbol() }}' + totalDeductions.toFixed(2);
 
-            document.getElementById('modalFinalSalary').textContent = '₹' + data.final_salary.toFixed(2);
-            document.getElementById('modalActualPayable').textContent = '₹' + data.actual_payable.toFixed(2);
+            document.getElementById('modalFinalSalary').textContent = '{{ restaurant_currency_symbol() }}' + data.final_salary.toFixed(2);
+            document.getElementById('modalActualPayable').textContent = '{{ restaurant_currency_symbol() }}' + data.actual_payable.toFixed(2);
 
             const modal = new bootstrap.Modal(document.getElementById('userPayslipModal'));
             modal.show();

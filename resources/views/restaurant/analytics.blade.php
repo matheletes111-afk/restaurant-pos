@@ -330,7 +330,7 @@
                     <div class="stat-icon revenue">
                         <i class="fas fa-rupee-sign"></i>
                     </div>
-                    <div class="stat-value">₹{{ number_format(isset($isFiltered) ? $filteredRevenue : $totalRevenue) }}</div>
+                    <div class="stat-value">{{ restaurant_currency_symbol() }}{{ number_format(isset($isFiltered) ? $filteredRevenue : $totalRevenue) }}</div>
                     <div class="stat-label">Total Revenue</div>
                     <div class="d-flex justify-content-between">
                         <small class="text-muted">
@@ -370,7 +370,7 @@
                     <div class="stat-icon revenue">
                         <i class="fas fa-calendar-day"></i>
                     </div>
-                    <div class="stat-value">₹{{ number_format($todayRevenue) }}</div>
+                    <div class="stat-value">{{ restaurant_currency_symbol() }}{{ number_format($todayRevenue) }}</div>
                     <div class="stat-label">Today's Revenue</div>
                     <div class="d-flex justify-content-between">
                         <small class="text-muted">Today's Orders: {{ $todayOrders }}</small>
@@ -384,7 +384,7 @@
                     <div class="stat-icon revenue">
                         <i class="fas fa-calendar-alt"></i>
                     </div>
-                    <div class="stat-value">₹{{ number_format($monthRevenue) }}</div>
+                    <div class="stat-value">{{ restaurant_currency_symbol() }}{{ number_format($monthRevenue) }}</div>
                     <div class="stat-label">This Month Revenue</div>
                     <div class="d-flex justify-content-between">
                         <small class="text-muted">Month Orders: {{ $monthOrders }}</small>
@@ -559,7 +559,7 @@
                                     <tr>
                                         <td>#{{ $order->id }}</td>
                                         <td>{{ $order->customer_name }}</td>
-                                        <td>₹{{ number_format($order->grand_total, 2) }}</td>
+                                        <td>{{ restaurant_currency_symbol() }}{{ number_format($order->grand_total, 2) }}</td>
                                         <td>
                                             @if($order->payment_status == 'PAID')
                                                 <span class="status-badge status-paid">
@@ -622,7 +622,7 @@
                                                 <td>{{ $method->payment_method }}</td>
                                                 <td>{{ $method->count }}</td>
                                                 <td>{{ $totalOrders > 0 ? round(($method->count / $totalOrders) * 100, 1) : 0 }}%</td>
-                                                <td>₹{{ number_format($method->total, 2) }}</td>
+                                                <td>{{ restaurant_currency_symbol() }}{{ number_format($method->total, 2) }}</td>
                                             </tr>
                                             @endforeach
                                         </tbody>
@@ -675,7 +675,7 @@ if (revenueCanvas) {
                 tooltip: {
                     callbacks: {
                         label: function(context) {
-                            return 'Revenue: ₹' + (context.parsed.y || 0).toLocaleString();
+                            return 'Revenue: {{ restaurant_currency_symbol() }}' + (context.parsed.y || 0).toLocaleString();
                         },
                         afterLabel: function(context) {
                             const item = (revenueData || [])[context.dataIndex];
@@ -697,7 +697,7 @@ if (revenueCanvas) {
                     },
                     ticks: {
                         callback: function(value) {
-                            return '₹' + value.toLocaleString();
+                            return '{{ restaurant_currency_symbol() }}' + value.toLocaleString();
                         },
                         font: {
                             size: 11
@@ -705,7 +705,7 @@ if (revenueCanvas) {
                     },
                     title: {
                         display: true,
-                        text: 'Revenue (₹)',
+                        text: 'Revenue ({{ restaurant_currency_symbol() }})',
                         font: {
                             size: 12,
                             weight: 'bold'
@@ -772,7 +772,7 @@ if (paymentCanvas) {
                             const value = context.parsed || 0;
                             const total = context.dataset.data.reduce((a, b) => a + b, 0);
                             const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
-                            return `${context.label}: ₹${value.toLocaleString()} (${percentage}%)`;
+                            return `${context.label}: {{ restaurant_currency_symbol() }}${value.toLocaleString()} (${percentage}%)`;
                         }
                     }
                 }

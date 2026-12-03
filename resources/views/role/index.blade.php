@@ -410,7 +410,7 @@
                                                 @if($plan->price == 0)
                                                     <span style="color: var(--success);">FREE</span>
                                                 @else
-                                                    ₹{{ number_format($plan->price, 2) }}
+                                                    {{ restaurant_currency_symbol() }}{{ number_format($plan->price, 2) }}
                                                     <small>/ {{ ucfirst($plan->billing_cycle) }}</small>
                                                 @endif
                                             </div>

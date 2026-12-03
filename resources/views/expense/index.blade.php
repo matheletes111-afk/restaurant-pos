@@ -149,14 +149,14 @@
         <div class="col-md-4">
           <div class="summary-card" style="border-top-color: #ef4444;">
             <div class="summary-label">Total Expenses</div>
-            <div class="summary-value text-danger">₹{{ number_format($summary['total_expenses'], 2) }}</div>
+            <div class="summary-value text-danger">{{ restaurant_currency_symbol() }}{{ number_format($summary['total_expenses'], 2) }}</div>
             <small class="text-muted"><i class="fas fa-calendar-alt me-1"></i>{{ $summary['date_range'] }}</small>
           </div>
         </div>
         <div class="col-md-4">
           <div class="summary-card" style="border-top-color: #f59e0b;">
             <div class="summary-label">Average Expense</div>
-            <div class="summary-value text-warning">₹{{ number_format($summary['average_expense'], 2) }}</div>
+            <div class="summary-value text-warning">{{ restaurant_currency_symbol() }}{{ number_format($summary['average_expense'], 2) }}</div>
             <small class="text-muted"><i class="fas fa-chart-line me-1"></i>Per expense record</small>
           </div>
         </div>
@@ -209,7 +209,7 @@
                 <tr>
                   <th style="width: 50px;">#</th>
                   <th>Date</th>
-                  <th>Amount (₹)</th>
+                  <th>Amount ({{ restaurant_currency_symbol() }})</th>
                   <th>Payment Mode</th>
                   <th>Remarks / Description</th>
                   <th>Added By</th>
@@ -227,7 +227,7 @@
                       <div class="fw-bold text-dark">{{ \Carbon\Carbon::parse($expense->expense_date)->format('d M Y') }}</div>
                       <small class="text-muted">{{ $expense->created_at ? $expense->created_at->format('h:i A') : '' }}</small>
                     </td>
-                    <td class="amount-cell">₹{{ number_format($expense->amount, 2) }}</td>
+                    <td class="amount-cell">{{ restaurant_currency_symbol() }}{{ number_format($expense->amount, 2) }}</td>
                     <td>
                       <span class="payment-badge badge-{{ strtolower($modeKey) }}">
                         @if($modeKey === 'CASH')
@@ -316,9 +316,9 @@
               <input type="date" name="expense_date" class="form-control" value="{{ date('Y-m-d') }}" required>
             </div>
             <div class="mb-3">
-              <label class="form-label fw-bold">Amount (₹) <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold">Amount ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></label>
               <div class="input-group">
-                <span class="input-group-text fw-bold">₹</span>
+                <span class="input-group-text fw-bold">{{ restaurant_currency_symbol() }}</span>
                 <input type="number" name="amount" class="form-control form-control-lg fw-bold text-danger" step="0.01" min="0.01" placeholder="0.00" required>
               </div>
             </div>
@@ -369,9 +369,9 @@
               <input type="date" name="expense_date" id="edit_expense_date" class="form-control" required>
             </div>
             <div class="mb-3">
-              <label class="form-label fw-bold">Amount (₹) <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold">Amount ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></label>
               <div class="input-group">
-                <span class="input-group-text fw-bold">₹</span>
+                <span class="input-group-text fw-bold">{{ restaurant_currency_symbol() }}</span>
                 <input type="number" name="amount" id="edit_amount" class="form-control form-control-lg fw-bold text-danger" step="0.01" min="0.01" required>
               </div>
             </div>
@@ -562,7 +562,7 @@
         const id = $(this).data('id');
         const amount = $(this).data('amount');
 
-        if (!confirm(`Are you sure you want to delete this expense of ₹${parseFloat(amount).toFixed(2)}?`)) {
+        if (!confirm(`Are you sure you want to delete this expense of {{ restaurant_currency_symbol() }}${parseFloat(amount).toFixed(2)}?`)) {
           return;
         }
 

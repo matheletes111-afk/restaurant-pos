@@ -260,7 +260,7 @@
         <div class="col-xl-3 col-md-6">
           <div class="stat-card bg-gradient-drawer">
             <div class="stat-title">Cash in Drawer (Live)</div>
-            <div class="stat-value">₹{{ number_format($ledgerData['live_balance'], 2) }}</div>
+            <div class="stat-value">{{ restaurant_currency_symbol() }}{{ number_format($ledgerData['live_balance'], 2) }}</div>
             <div class="stat-subtitle">Current Realtime Net Balance</div>
             <i class="fas fa-cash-register stat-icon"></i>
           </div>
@@ -271,7 +271,7 @@
           <div class="stat-card bg-gradient-opening">
             <div class="stat-title">Initial Opening Cash</div>
             <div class="stat-value">
-              ₹{{ number_format($ledgerData['opening_record']->amount ?? 0, 2) }}
+              {{ restaurant_currency_symbol() }}{{ number_format($ledgerData['opening_record']->amount ?? 0, 2) }}
             </div>
             <div class="stat-subtitle">
               {{ $ledgerData['opening_record'] ? 'Set on ' . \Carbon\Carbon::parse($ledgerData['opening_record']->entry_date)->format('d M Y') : 'Not Configured Yet' }}
@@ -284,7 +284,7 @@
         <div class="col-xl-3 col-md-6">
           <div class="stat-card bg-gradient-in">
             <div class="stat-title">Period Cash In (Credit)</div>
-            <div class="stat-value">₹{{ number_format($ledgerData['total_period_credit'], 2) }}</div>
+            <div class="stat-value">{{ restaurant_currency_symbol() }}{{ number_format($ledgerData['total_period_credit'], 2) }}</div>
             <div class="stat-subtitle">Orders & Cash Additions</div>
             <i class="fas fa-arrow-circle-down stat-icon"></i>
           </div>
@@ -294,7 +294,7 @@
         <div class="col-xl-3 col-md-6">
           <div class="stat-card bg-gradient-out">
             <div class="stat-title">Period Cash Out (Debit)</div>
-            <div class="stat-value">₹{{ number_format($ledgerData['total_period_debit'], 2) }}</div>
+            <div class="stat-value">{{ restaurant_currency_symbol() }}{{ number_format($ledgerData['total_period_debit'], 2) }}</div>
             <div class="stat-subtitle">Supplier & Expense Payouts</div>
             <i class="fas fa-arrow-circle-up stat-icon"></i>
           </div>
@@ -349,12 +349,12 @@
             <h5 class="mb-0 fw-bold text-dark"><i class="fas fa-list-alt text-primary me-2"></i>Cash Drawer Ledger</h5>
             <small class="text-muted">
               Showing records from <strong>{{ \Carbon\Carbon::parse($startDate)->format('d M Y') }}</strong> to <strong>{{ \Carbon\Carbon::parse($endDate)->format('d M Y') }}</strong>
-              (Opening Balance: <strong>₹{{ number_format($ledgerData['opening_balance_period'], 2) }}</strong>)
+              (Opening Balance: <strong>{{ restaurant_currency_symbol() }}{{ number_format($ledgerData['opening_balance_period'], 2) }}</strong>)
             </small>
           </div>
           <div>
             <span class="badge bg-light text-dark border px-3 py-2 fs-6">
-              Closing Period Balance: <strong class="text-primary ms-1">₹{{ number_format($ledgerData['closing_balance_period'], 2) }}</strong>
+              Closing Period Balance: <strong class="text-primary ms-1">{{ restaurant_currency_symbol() }}{{ number_format($ledgerData['closing_balance_period'], 2) }}</strong>
             </span>
           </div>
         </div>
@@ -368,8 +368,8 @@
                   <th>Date & Time</th>
                   <th>Type</th>
                   <th>Remarks / Description</th>
-                  <th class="text-end">Debit (₹ Out)</th>
-                  <th class="text-end">Credit (₹ In)</th>
+                  <th class="text-end">Debit ({{ restaurant_currency_symbol() }} Out)</th>
+                  <th class="text-end">Credit ({{ restaurant_currency_symbol() }} In)</th>
                   <th>Recorded By</th>
                   <th class="text-center" style="width: 80px;">Action</th>
                 </tr>
@@ -404,14 +404,14 @@
                     </td>
                     <td class="text-end amount-debit">
                       @if($isDebit)
-                        - ₹{{ number_format($txn->amount, 2) }}
+                        - {{ restaurant_currency_symbol() }}{{ number_format($txn->amount, 2) }}
                       @else
                         -
                       @endif
                     </td>
                     <td class="text-end amount-credit">
                       @if($isCredit)
-                        + ₹{{ number_format($txn->amount, 2) }}
+                        + {{ restaurant_currency_symbol() }}{{ number_format($txn->amount, 2) }}
                       @else
                         -
                       @endif
@@ -459,10 +459,10 @@
                     <i class="fas fa-calculator text-primary me-1"></i> Total (Period Sum):
                   </th>
                   <th class="text-end text-danger fs-6 py-3">
-                    - ₹{{ number_format($ledgerData['total_period_debit'], 2) }}
+                    - {{ restaurant_currency_symbol() }}{{ number_format($ledgerData['total_period_debit'], 2) }}
                   </th>
                   <th class="text-end text-success fs-6 py-3">
-                    + ₹{{ number_format($ledgerData['total_period_credit'], 2) }}
+                    + {{ restaurant_currency_symbol() }}{{ number_format($ledgerData['total_period_credit'], 2) }}
                   </th>
                   <th colspan="2"></th>
                 </tr>
@@ -492,9 +492,9 @@
               <i class="fas fa-info-circle me-1"></i> This is configured <strong>only once</strong> for your restaurant to initialize the live cash drawer.
             </div>
             <div class="mb-3">
-              <label class="form-label fw-bold">Opening Cash Amount (₹) <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold">Opening Cash Amount ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></label>
               <div class="input-group">
-                <span class="input-group-text fw-bold">₹</span>
+                <span class="input-group-text fw-bold">{{ restaurant_currency_symbol() }}</span>
                 <input type="number" step="0.01" min="0" name="amount" class="form-control form-control-lg fw-bold" placeholder="0.00" required>
               </div>
               <small class="text-muted">Enter the physical cash balance available in the drawer right now.</small>
@@ -533,9 +533,9 @@
           </div>
           <div class="modal-body p-4">
             <div class="mb-3">
-              <label class="form-label fw-bold">Amount to Add (₹) <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold">Amount to Add ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></label>
               <div class="input-group">
-                <span class="input-group-text fw-bold bg-light-success text-success">₹</span>
+                <span class="input-group-text fw-bold bg-light-success text-success">{{ restaurant_currency_symbol() }}</span>
                 <input type="number" step="0.01" min="0.01" name="amount" class="form-control form-control-lg fw-bold text-success" placeholder="0.00" required>
               </div>
             </div>
@@ -574,12 +574,12 @@
           <div class="modal-body p-4">
             <div class="alert alert-light border d-flex justify-content-between align-items-center py-2 mb-3">
               <span class="small text-muted">Current Live Balance:</span>
-              <strong class="text-dark fs-6">₹{{ number_format($ledgerData['live_balance'], 2) }}</strong>
+              <strong class="text-dark fs-6">{{ restaurant_currency_symbol() }}{{ number_format($ledgerData['live_balance'], 2) }}</strong>
             </div>
             <div class="mb-3">
-              <label class="form-label fw-bold">Amount to Spend / Withdraw (₹) <span class="text-danger">*</span></label>
+              <label class="form-label fw-bold">Amount to Spend / Withdraw ({{ restaurant_currency_symbol() }}) <span class="text-danger">*</span></label>
               <div class="input-group">
-                <span class="input-group-text fw-bold bg-light-warning text-warning">₹</span>
+                <span class="input-group-text fw-bold bg-light-warning text-warning">{{ restaurant_currency_symbol() }}</span>
                 <input type="number" step="0.01" min="0.01" name="amount" class="form-control form-control-lg fw-bold text-danger" placeholder="0.00" required>
               </div>
             </div>

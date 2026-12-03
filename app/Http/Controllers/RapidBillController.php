@@ -119,43 +119,289 @@ class RapidBillController extends Controller
     }
 
     /**
+     * Offline-capable Invoice Shell for Rapid Bill POS.
+     * Cached by Service Worker and hydrated client-side from IndexedDB using ?uuid=<client_uuid>.
+     */
+    public function offlineInvoice()
+    {
+        $user = auth()->user();
+        $restaurant = RestaurantMaster::find($user->restaurant_id);
+        $restaurantGstin = $restaurant->gstin ?? null;
+        $gstPercentage = floatval($restaurant->gst_percentage ?? 0);
+        $isGstEnabled = !empty($restaurantGstin) || (!empty($restaurant->is_gst_enable) && $restaurant->is_gst_enable != 0);
+
+        return view('order.offline_invoice', compact(
+            'restaurant',
+            'restaurantGstin',
+            'gstPercentage',
+            'isGstEnabled'
+        ));
+    }
+
+    /**
+     * Lightweight connectivity & CSRF refresh endpoint for Offline Rapid Bill POS.
+     */
+    public function ping()
+    {
+        return response()->json([
+            'online'      => true,
+            'csrf_token'  => csrf_token(),
+            'server_time' => Carbon::now()->toIso8601String(),
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    }
+
+    /**
      * Store and process a rapid bill order with split Cash & UPI payment and KOT tracking.
      */
     public function store(Request $request)
     {
-        // Support both 'items' and 'order_items'
-        $rawItems = $request->items ?? $request->order_items ?? [];
-        if (!is_array($rawItems) || empty($rawItems)) {
+        $user = auth()->user();
+        $restaurant = RestaurantMaster::find($user->restaurant_id);
+
+        try {
+            $result = $this->processSingleRapidBill($request->all(), $user, $restaurant);
+        } catch (\InvalidArgumentException $e) {
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Please add at least one item to generate bill.'
+                    'message' => $e->getMessage(),
                 ], 422);
             }
-            return redirect()->back()->with('error', 'Please add at least one item.');
+            return redirect()->back()->with('error', $e->getMessage())->withInput();
+        } catch (\Exception $e) {
+            Log::error('Rapid Bill Store Exception: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Error placing rapid order: ' . $e->getMessage(),
+                ], 500);
+            }
+
+            return redirect()->back()->with('error', 'Error creating bill: ' . $e->getMessage())->withInput();
+        }
+
+        $order = $result['order'];
+        $shouldPrint = $result['should_print'];
+        $invoiceUrl = $result['invoice_url'];
+        $receiptData = $result['receipt_data'];
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success'      => true,
+                'duplicate'    => $result['duplicate'],
+                'message'      => $result['duplicate'] ? 'Order already synced.' : 'Rapid Bill generated successfully!',
+                'order_id'     => $order->id,
+                'order_no'     => $order->order_id,
+                'kot_no'       => $result['kot_no'],
+                'grand_total'  => $result['grand_total'],
+                'total_paid'   => $result['total_paid'],
+                'cash_amount'  => $result['cash_amount'],
+                'upi_amount'   => $result['upi_amount'],
+                'print_bill'   => $shouldPrint,
+                'invoice_url'  => $invoiceUrl,
+                'receipt'      => $receiptData,
+                'receipt_data' => $receiptData,
+            ]);
+        }
+
+        if ($shouldPrint) {
+            return redirect($invoiceUrl);
+        }
+
+        return redirect()->route('rapid.bill')->with('success', "Order #{$order->order_id} placed successfully!");
+    }
+
+    /**
+     * Scalable batch synchronization endpoint for offline Rapid Bills.
+     * Processes up to 25 bills per request, each inside its own isolated DB transaction
+     * with client_uuid idempotency so retries never create duplicates and one bad bill never blocks others.
+     */
+    public function syncBatch(Request $request)
+    {
+        $bills = $request->input('bills');
+        if (!is_array($bills) || empty($bills)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No bills supplied in sync batch.',
+            ], 422);
+        }
+
+        if (count($bills) > 25) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Maximum 25 bills allowed per sync batch. Please chunk requests.',
+            ], 422);
         }
 
         $user = auth()->user();
+        $restaurant = RestaurantMaster::find($user->restaurant_id);
+
+        $syncedCount = 0;
+        $duplicateCount = 0;
+        $failedCount = 0;
+        $results = [];
+
+        foreach ($bills as $index => $billPayload) {
+            if (!is_array($billPayload)) {
+                $failedCount++;
+                $results[] = [
+                    'index'       => $index,
+                    'client_uuid' => null,
+                    'status'      => 'failed',
+                    'message'     => 'Invalid bill payload format.',
+                ];
+                continue;
+            }
+
+            $clientUuid = isset($billPayload['client_uuid']) ? trim((string) $billPayload['client_uuid']) : null;
+
+            try {
+                $res = $this->processSingleRapidBill($billPayload, $user, $restaurant);
+                $order = $res['order'];
+
+                if ($res['duplicate']) {
+                    $duplicateCount++;
+                    $results[] = [
+                        'index'       => $index,
+                        'client_uuid' => $clientUuid,
+                        'status'      => 'duplicate',
+                        'order_id'    => $order->id,
+                        'order_no'    => $order->order_id,
+                        'kot_no'      => $res['kot_no'],
+                        'grand_total' => $res['grand_total'],
+                        'invoice_url' => $res['invoice_url'],
+                    ];
+                } else {
+                    $syncedCount++;
+                    $results[] = [
+                        'index'       => $index,
+                        'client_uuid' => $clientUuid,
+                        'status'      => 'synced',
+                        'order_id'    => $order->id,
+                        'order_no'    => $order->order_id,
+                        'kot_no'      => $res['kot_no'],
+                        'grand_total' => $res['grand_total'],
+                        'invoice_url' => $res['invoice_url'],
+                    ];
+                }
+            } catch (\InvalidArgumentException $e) {
+                $failedCount++;
+                $results[] = [
+                    'index'       => $index,
+                    'client_uuid' => $clientUuid,
+                    'status'      => 'failed',
+                    'retryable'   => false,
+                    'message'     => $e->getMessage(),
+                ];
+            } catch (\Throwable $e) {
+                Log::error('Rapid Bill Batch Sync Item Failed: ' . $e->getMessage(), [
+                    'client_uuid' => $clientUuid,
+                    'user_id'     => $user->id,
+                ]);
+                $failedCount++;
+                $results[] = [
+                    'index'       => $index,
+                    'client_uuid' => $clientUuid,
+                    'status'      => 'failed',
+                    'retryable'   => true,
+                    'message'     => 'Server error syncing bill: ' . $e->getMessage(),
+                ];
+            }
+        }
+
+        return response()->json([
+            'success'         => true,
+            'synced_count'    => $syncedCount,
+            'duplicate_count' => $duplicateCount,
+            'failed_count'    => $failedCount,
+            'results'         => $results,
+            'csrf_token'      => csrf_token(),
+        ]);
+    }
+
+    /**
+     * Core single rapid bill persistence engine shared by real-time store() and offline syncBatch().
+     *
+     * @throws \InvalidArgumentException on validation failure
+     * @throws \Exception on database failure
+     */
+    private function processSingleRapidBill(array $payload, $user, ?RestaurantMaster $restaurant): array
+    {
         $restaurantId = $user->restaurant_id;
-        $restaurant = RestaurantMaster::find($restaurantId);
+        $clientUuid = !empty($payload['client_uuid']) ? substr(trim((string) $payload['client_uuid']), 0, 64) : null;
+
+        // Idempotency guard: if this offline bill was already persisted, return existing order cleanly
+        if ($clientUuid) {
+            $existingOrder = OrderManage::where('restaurant_id', $restaurantId)
+                ->where('client_uuid', $clientUuid)
+                ->first();
+
+            if ($existingOrder) {
+                $existingKot = OrderItems::where('order_id', $existingOrder->id)->value('kot_no');
+                $shouldPrint = !isset($payload['print_bill']) || filter_var($payload['print_bill'], FILTER_VALIDATE_BOOLEAN) || $payload['print_bill'] === '1' || $payload['print_bill'] === 'on' || $payload['print_bill'] === 1;
+                $invoiceUrl = route('order.invoice', $existingOrder->id) . ($shouldPrint ? '?autoprint=1&return=rapid_bill' : '?return=rapid_bill');
+
+                return [
+                    'duplicate'    => true,
+                    'order'        => $existingOrder,
+                    'kot_no'       => $existingKot,
+                    'grand_total'  => floatval($existingOrder->grand_total),
+                    'total_paid'   => floatval($existingOrder->amount_paid),
+                    'cash_amount'  => 0,
+                    'upi_amount'   => 0,
+                    'should_print' => $shouldPrint,
+                    'invoice_url'  => $invoiceUrl,
+                    'receipt_data' => [
+                        'order_id'    => $existingOrder->id,
+                        'order_no'    => $existingOrder->order_id,
+                        'kot_no'      => $existingKot,
+                        'grand_total' => floatval($existingOrder->grand_total),
+                    ],
+                ];
+            }
+        }
+
+        // Support both 'items' and 'order_items'
+        $rawItems = $payload['items'] ?? $payload['order_items'] ?? [];
+        if (!is_array($rawItems) || empty($rawItems)) {
+            throw new \InvalidArgumentException('Please add at least one item to generate bill.');
+        }
+
         $restaurantGstin = $restaurant->gstin ?? null;
         $restaurantGstPercentage = floatval($restaurant->gst_percentage ?? 0);
         $isGstRegistered = !empty($restaurantGstin) || (!empty($restaurant->is_gst_enable) && $restaurant->is_gst_enable != 0);
 
-        $orderDiscountPercent = floatval($request->discount_percentage ?? $request->discount ?? 0);
-        $requestedOrderType = strtoupper(trim($request->order_type ?? ''));
+        $orderDiscountPercent = floatval($payload['discount_percentage'] ?? $payload['discount'] ?? 0);
+        $requestedOrderType = strtoupper(trim((string) ($payload['order_type'] ?? '')));
+        $tableIdInput = $payload['table_id'] ?? null;
+
         if (in_array($requestedOrderType, ['DELIVERY', 'HOME_DELIVERY', 'HOMEDELIVERY'])) {
             $orderType = 'DELIVERY';
         } elseif ($requestedOrderType === 'DINE_IN') {
             $orderType = 'DINE_IN';
         } else {
-            $isTakeaway = empty($request->table_id) || strtolower($request->order_type ?? '') === 'takeaway';
+            $isTakeaway = empty($tableIdInput) || strtolower((string) ($payload['order_type'] ?? '')) === 'takeaway';
             $orderType = $isTakeaway ? 'TAKEAWAY' : 'DINE_IN';
         }
 
         // Customer details default fallback for rapid counter billing
-        $customerName = trim($request->customer_name ?: '') ?: 'Walk-in Customer';
-        $customerPhone = trim($request->customer_phone ?: '');
+        $customerName = trim((string) ($payload['customer_name'] ?? '')) ?: 'Walk-in Customer';
+        $customerPhone = trim((string) ($payload['customer_phone'] ?? ''));
+
+        // Optional offline timestamp (preserve original bill creation time when synced later)
+        $offlineCreatedAt = null;
+        if (!empty($payload['offline_created_at'])) {
+            try {
+                $parsedTs = Carbon::parse($payload['offline_created_at']);
+                if ($parsedTs->lessThanOrEqualTo(Carbon::now()->addMinutes(10))) {
+                    $offlineCreatedAt = $parsedTs;
+                }
+            } catch (\Throwable $e) {
+                $offlineCreatedAt = null;
+            }
+        }
+        $billTimestamp = $offlineCreatedAt ?: Carbon::now();
 
         // 1. Calculate items with GST & Addons
         $calculatedItems = [];
@@ -179,19 +425,19 @@ class RapidBillController extends Controller
                 foreach ($selectedAddons as $addon) {
                     $aPrice = floatval($addon['price'] ?? 0);
                     $aQty = max(1, intval($addon['qty'] ?? $addon['quantity'] ?? 1));
-                    $aName = trim($addon['name'] ?? '');
+                    $aName = trim((string) ($addon['name'] ?? ''));
                     $aId = $addon['id'] ?? null;
                     $addonLineTotal = $aPrice * $aQty;
                     $addonsCost += $addonLineTotal;
                     if ($aName) {
                         $addonNames[] = $aQty > 1 ? "{$aName} x{$aQty}" : $aName;
                         $cleanAddons[] = [
-                            'id' => $aId,
-                            'name' => $aName,
-                            'price' => $aPrice,
-                            'qty' => $aQty,
+                            'id'       => $aId,
+                            'name'     => $aName,
+                            'price'    => $aPrice,
+                            'qty'      => $aQty,
                             'quantity' => $aQty,
-                            'total' => $addonLineTotal,
+                            'total'    => $addonLineTotal,
                         ];
                     }
                 }
@@ -221,9 +467,9 @@ class RapidBillController extends Controller
             $isAddonItem = !empty($item['is_addon']) || str_starts_with(strval($dishId ?? ''), 'addon_') || !is_numeric($dishId);
 
             $isRawDish = !empty($item['is_raw_dish']);
-            $weightInKg = isset($item['weight_in_kg']) ? floatval($item['weight_in_kg']) : null;
-            $weightGram = isset($item['weight_gram']) ? intval($item['weight_gram']) : null;
-            $perKgPrice = isset($item['per_kg_price']) ? floatval($item['per_kg_price']) : null;
+            $weightInKg = isset($item['weight_in_kg']) && $item['weight_in_kg'] !== '' ? floatval($item['weight_in_kg']) : null;
+            $weightGram = isset($item['weight_gram']) && $item['weight_gram'] !== '' ? intval($item['weight_gram']) : null;
+            $perKgPrice = isset($item['per_kg_price']) && $item['per_kg_price'] !== '' ? floatval($item['per_kg_price']) : null;
             if ($dishObj && $dishObj->is_raw_dish) {
                 $isRawDish = true;
                 if ($perKgPrice === null || $perKgPrice <= 0) {
@@ -233,12 +479,12 @@ class RapidBillController extends Controller
 
             if ($isAddonItem && empty($cleanAddons)) {
                 $cleanAddons[] = [
-                    'id' => is_numeric($dishId) ? $dishId : null,
-                    'name' => $dishName ?: 'Add-on',
-                    'price' => $origPrice,
-                    'qty' => 1,
-                    'quantity' => 1,
-                    'total' => $origPrice,
+                    'id'        => is_numeric($dishId) ? $dishId : null,
+                    'name'      => $dishName ?: 'Add-on',
+                    'price'     => $origPrice,
+                    'qty'       => 1,
+                    'quantity'  => 1,
+                    'total'     => $origPrice,
                     'food_type' => $item['food_type'] ?? 'VEG',
                 ];
             }
@@ -281,33 +527,33 @@ class RapidBillController extends Controller
             }
 
             $calculatedItems[] = [
-                'id' => $dishId,
-                'name' => $displayName,
-                'dish_name' => $dishName,
-                'addons' => $cleanAddons,
-                'addons_cost' => $addonsCost,
-                'base_price' => $origPrice,
-                'quantity' => $qty,
-                'original_price' => $origPrice,
-                'discounted_price' => $discountedUnitPrice,
+                'id'                       => $dishId,
+                'name'                     => $displayName,
+                'dish_name'                => $dishName,
+                'addons'                   => $cleanAddons,
+                'addons_cost'              => $addonsCost,
+                'base_price'               => $origPrice,
+                'quantity'                 => $qty,
+                'original_price'           => $origPrice,
+                'discounted_price'         => $discountedUnitPrice,
                 'item_discount_percentage' => $itemDiscountPercent,
-                'taxable_amount' => $taxableAmount,
-                'vat_rate' => $vatRate,
-                'vat_amount' => $lineVat,
-                'bar_variation_id' => $item['bar_variation_id'] ?? null,
-                'bar_variation_name' => $item['bar_variation_name'] ?? null,
-                'bar_variation_ml' => $item['bar_variation_ml'] ?? null,
-                'gst_rate' => $gstRate,
-                'gst_amount' => 0,
-                'cgst_amount' => 0,
-                'sgst_amount' => 0,
-                'igst_amount' => 0,
-                'total_amount' => $taxableAmount,
-                'is_addon_item' => $isAddonItem,
-                'is_raw_dish' => $isRawDish,
-                'weight_in_kg' => $weightInKg,
-                'weight_gram' => $weightGram,
-                'per_kg_price' => $perKgPrice,
+                'taxable_amount'           => $taxableAmount,
+                'vat_rate'                 => $vatRate,
+                'vat_amount'               => $lineVat,
+                'bar_variation_id'         => $item['bar_variation_id'] ?? null,
+                'bar_variation_name'       => $item['bar_variation_name'] ?? null,
+                'bar_variation_ml'         => $item['bar_variation_ml'] ?? null,
+                'gst_rate'                 => $gstRate,
+                'gst_amount'               => 0,
+                'cgst_amount'              => 0,
+                'sgst_amount'              => 0,
+                'igst_amount'              => 0,
+                'total_amount'             => $taxableAmount,
+                'is_addon_item'            => $isAddonItem,
+                'is_raw_dish'              => $isRawDish,
+                'weight_in_kg'             => $weightInKg,
+                'weight_gram'              => $weightGram,
+                'per_kg_price'             => $perKgPrice,
             ];
 
             $originalSubtotal += $lineOriginal;
@@ -315,8 +561,8 @@ class RapidBillController extends Controller
 
         // 2. Compute Overall Order Discount (Percentage or Fixed) on sum of taxable amounts
         $totalTaxableBeforeOrderDiscount = $foodTaxable + $liquorTaxable;
-        $orderDiscountInput = floatval($request->order_discount ?? $request->discount ?? 0);
-        $orderDiscountType = strtoupper(trim($request->order_discount_type ?? $request->discount_type ?? 'FIXED'));
+        $orderDiscountInput = floatval($payload['order_discount'] ?? $payload['discount'] ?? 0);
+        $orderDiscountType = strtoupper(trim((string) ($payload['order_discount_type'] ?? $payload['discount_type'] ?? 'FIXED')));
         if (!in_array($orderDiscountType, ['PERCENT', 'FIXED'])) {
             $orderDiscountType = 'FIXED';
         }
@@ -361,8 +607,8 @@ class RapidBillController extends Controller
         $roundOff = $finalTotal - $grandTotalRaw;
 
         // 3. Payment Split Breakdown
-        $cashAmount = max(0, floatval($request->cash_amount ?? 0));
-        $upiAmount = max(0, floatval($request->upi_amount ?? 0));
+        $cashAmount = max(0, floatval($payload['cash_amount'] ?? 0));
+        $upiAmount = max(0, floatval($payload['upi_amount'] ?? 0));
         $totalPaidInput = $cashAmount + $upiAmount;
 
         // Auto-fill full payment if user did not specify split but completed transaction
@@ -370,13 +616,9 @@ class RapidBillController extends Controller
             $cashAmount = $finalTotal;
             $totalPaidInput = $finalTotal;
         } elseif ($totalPaidInput > ($finalTotal + 0.01)) {
-            if ($request->expectsJson() || $request->ajax()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Total payment amount (₹' . number_format($totalPaidInput, 2) . ') cannot exceed the Grand Total of ₹' . number_format($finalTotal, 2) . '.'
-                ], 422);
-            }
-            return redirect()->back()->with('error', 'Payment amount cannot exceed the Grand Total.');
+            throw new \InvalidArgumentException(
+                'Total payment amount (₹' . number_format($totalPaidInput, 2) . ') cannot exceed the Grand Total of ₹' . number_format($finalTotal, 2) . '.'
+            );
         }
 
         $paymentStatus = 'PENDING';
@@ -393,18 +635,23 @@ class RapidBillController extends Controller
             $paymentMethodLabel = 'UPI';
         }
 
-        // 4. Generate Order & KOT Numbers
-        $todayCount = OrderManage::where('restaurant_id', $restaurantId)
-            ->whereDate('created_at', Carbon::today())
-            ->count() + 1;
-        $prefix = $this->getRestaurantPrefix($restaurantId);
-        $dateStr = Carbon::now()->format('ymd');
-        $orderNo = "{$prefix}-{$dateStr}-" . str_pad($todayCount, 3, '0', STR_PAD_LEFT);
-        $kotNo = $this->generateKOTNumber($restaurantId);
-
+        // 4. Generate Order & KOT Numbers inside transaction
         DB::beginTransaction();
 
         try {
+            $todayCount = OrderManage::withTrashed()
+                ->where('restaurant_id', $restaurantId)
+                ->whereDate('created_at', $billTimestamp->toDateString())
+                ->count() + 1;
+            $prefix = $this->getRestaurantPrefix($restaurantId);
+            $dateStr = $billTimestamp->format('ymd');
+            $orderNo = "{$prefix}-{$dateStr}-" . str_pad($todayCount, 3, '0', STR_PAD_LEFT);
+            while (OrderManage::withTrashed()->where('restaurant_id', $restaurantId)->where('order_id', $orderNo)->exists()) {
+                $todayCount++;
+                $orderNo = "{$prefix}-{$dateStr}-" . str_pad($todayCount, 3, '0', STR_PAD_LEFT);
+            }
+            $kotNo = $this->generateKOTNumber($restaurantId);
+
             // Save Order
             $order = new OrderManage();
             $order->restaurant_id = $restaurantId;
@@ -412,11 +659,13 @@ class RapidBillController extends Controller
             $order->customer_name = $customerName;
             $order->customer_phone = $customerPhone;
             $order->order_id = $orderNo;
-            $order->table_id = $orderType === 'DELIVERY' ? null : ($request->table_id ?: null);
+            $order->client_uuid = $clientUuid;
+            $order->offline_created_at = $offlineCreatedAt;
+            $order->table_id = $orderType === 'DELIVERY' ? null : ($tableIdInput ?: null);
             $order->order_type = $orderType;
-            $order->delivery_address = $request->delivery_address ?? null;
-            $order->delivery_latitude = !empty($request->delivery_latitude) ? floatval($request->delivery_latitude) : null;
-            $order->delivery_longitude = !empty($request->delivery_longitude) ? floatval($request->delivery_longitude) : null;
+            $order->delivery_address = $payload['delivery_address'] ?? null;
+            $order->delivery_latitude = !empty($payload['delivery_latitude']) ? floatval($payload['delivery_latitude']) : null;
+            $order->delivery_longitude = !empty($payload['delivery_longitude']) ? floatval($payload['delivery_longitude']) : null;
             $order->total_amount = $originalSubtotal;
             $order->taxable_amount = $netTotalTaxable;
             $order->vat_amount = $totalVat;
@@ -437,7 +686,12 @@ class RapidBillController extends Controller
             $order->payment_method = $paymentMethodLabel;
             $order->order_complete = ($paymentStatus === 'PAID') ? 'DONE' : 'PENDING';
             $order->order_status = ($paymentStatus === 'PAID') ? 'COMPLETED' : 'PENDING';
-            $order->remarks = $request->remarks ?: null;
+            $offlineRefTag = !empty($payload['offline_order_no']) ? ('[Offline Ref: ' . trim((string) $payload['offline_order_no']) . ']') : '';
+            $baseRemarks = trim((string) ($payload['remarks'] ?? ''));
+            $order->remarks = trim($baseRemarks . ($offlineRefTag ? ($baseRemarks ? ' ' : '') . $offlineRefTag : '')) ?: null;
+            if ($offlineCreatedAt) {
+                $order->created_at = $offlineCreatedAt;
+            }
             $order->save();
 
             // Save Order Items
@@ -491,117 +745,95 @@ class RapidBillController extends Controller
             }
 
             // Record Payments (Split handling)
-            // A. Cash Payment
             if ($cashAmount > 0) {
                 $cashPayment = OrderToPayment::create([
-                    'order_id' => $order->id,
-                    'restaurant_id' => $restaurantId,
-                    'amount' => $cashAmount,
+                    'order_id'       => $order->id,
+                    'restaurant_id'  => $restaurantId,
+                    'amount'         => $cashAmount,
                     'payment_method' => 'CASH',
                     'transaction_no' => null,
-                    'remarks' => $request->cash_remarks ?: null,
-                    'payment_date' => Carbon::now(),
-                    'created_by' => $user->id,
+                    'remarks'        => !empty($payload['cash_remarks']) ? $payload['cash_remarks'] : null,
+                    'payment_date'   => $billTimestamp,
+                    'created_by'     => $user->id,
                 ]);
 
                 // Sync with Cash Drawer
                 app(CashDrawerService::class)->recordOrderPayment($cashPayment, $order);
             }
 
-            // B. UPI Payment
             if ($upiAmount > 0) {
+                $upiRef = !empty($payload['upi_ref']) ? $payload['upi_ref'] : null;
                 OrderToPayment::create([
-                    'order_id' => $order->id,
-                    'restaurant_id' => $restaurantId,
-                    'amount' => $upiAmount,
+                    'order_id'       => $order->id,
+                    'restaurant_id'  => $restaurantId,
+                    'amount'         => $upiAmount,
                     'payment_method' => 'UPI',
-                    'transaction_no' => $request->upi_ref ?: null,
-                    'remarks' => $request->upi_ref ? "Ref: {$request->upi_ref}" : null,
-                    'payment_date' => Carbon::now(),
-                    'created_by' => $user->id,
+                    'transaction_no' => $upiRef,
+                    'remarks'        => $upiRef ? "Ref: {$upiRef}" : null,
+                    'payment_date'   => $billTimestamp,
+                    'created_by'     => $user->id,
                 ]);
             }
 
             // Release table if dine-in and paid
-            if ($request->table_id && $paymentStatus === 'PAID') {
-                TableManage::where('id', $request->table_id)->update([
+            if ($tableIdInput && $orderType !== 'DELIVERY' && $paymentStatus === 'PAID') {
+                TableManage::where('id', $tableIdInput)->update([
                     'table_status' => 'AVAILABLE',
-                    'order_id' => null
+                    'order_id'     => null,
                 ]);
             }
 
             DB::commit();
 
-            $shouldPrint = filter_var($request->print_bill, FILTER_VALIDATE_BOOLEAN) || $request->print_bill === '1' || $request->print_bill === 'on' || $request->print_bill === true || !isset($request->print_bill);
+            $shouldPrint = !isset($payload['print_bill']) || filter_var($payload['print_bill'], FILTER_VALIDATE_BOOLEAN) || $payload['print_bill'] === '1' || $payload['print_bill'] === 'on' || $payload['print_bill'] === 1 || $payload['print_bill'] === true;
             $invoiceUrl = route('order.invoice', $order->id) . ($shouldPrint ? '?autoprint=1&return=rapid_bill' : '?return=rapid_bill');
 
             $receiptData = [
                 'restaurant_name' => $restaurant->name ?? 'Restaurant POS',
-                'address' => $restaurant->address ?? '',
-                'gstin' => $restaurantGstin,
-                'order_id' => $order->id,
-                'order_no' => $order->order_id,
-                'kot_no' => $kotNo,
-                'date' => Carbon::now()->format('d M Y, h:i A'),
-                'customer' => $customerName . ($customerPhone ? " ({$customerPhone})" : ''),
-                'items' => array_map(function($i) {
+                'address'         => $restaurant->address ?? '',
+                'gstin'           => $restaurantGstin,
+                'order_id'        => $order->id,
+                'order_no'        => $order->order_id,
+                'kot_no'          => $kotNo,
+                'date'            => $billTimestamp->format('d M Y, h:i A'),
+                'customer'        => $customerName . ($customerPhone ? " ({$customerPhone})" : ''),
+                'items'           => array_map(function ($i) {
                     return [
-                        'name' => $i['name'],
-                        'qty' => $i['quantity'],
+                        'name'  => $i['name'],
+                        'qty'   => $i['quantity'],
                         'price' => $i['original_price'],
-                        'total' => $i['total_amount']
+                        'total' => $i['total_amount'],
                     ];
                 }, $calculatedItems),
-                'subtotal' => $originalSubtotal,
-                'taxable' => $netTotalTaxable,
-                'gst' => $totalGst,
-                'discount' => $orderDiscountAmount,
-                'grand_total' => $finalTotal,
-                'cash_amount' => $cashAmount,
-                'upi_amount' => $upiAmount,
-                'payments' => array_values(array_filter([
+                'subtotal'       => $originalSubtotal,
+                'taxable'        => $netTotalTaxable,
+                'gst'            => $totalGst,
+                'discount'       => $orderDiscountAmount,
+                'grand_total'    => $finalTotal,
+                'cash_amount'    => $cashAmount,
+                'upi_amount'     => $upiAmount,
+                'payments'       => array_values(array_filter([
                     $cashAmount > 0 ? ['method' => 'Cash', 'amount' => $cashAmount] : null,
                     $upiAmount > 0 ? ['method' => 'UPI', 'amount' => $upiAmount] : null,
                 ])),
                 'payment_status' => $paymentStatus,
             ];
 
-            if ($request->expectsJson() || $request->ajax()) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Rapid Bill generated successfully!',
-                    'order_id' => $order->id,
-                    'order_no' => $order->order_id,
-                    'kot_no' => $kotNo,
-                    'grand_total' => $finalTotal,
-                    'total_paid' => $totalPaidInput,
-                    'cash_amount' => $cashAmount,
-                    'upi_amount' => $upiAmount,
-                    'print_bill' => $shouldPrint,
-                    'invoice_url' => $invoiceUrl,
-                    'receipt' => $receiptData,
-                    'receipt_data' => $receiptData
-                ]);
-            }
-
-            if ($shouldPrint) {
-                return redirect($invoiceUrl);
-            }
-
-            return redirect()->route('rapid.bill')->with('success', "Order #{$order->order_id} placed successfully!");
-
+            return [
+                'duplicate'    => false,
+                'order'        => $order,
+                'kot_no'       => $kotNo,
+                'grand_total'  => $finalTotal,
+                'total_paid'   => $totalPaidInput,
+                'cash_amount'  => $cashAmount,
+                'upi_amount'   => $upiAmount,
+                'should_print' => $shouldPrint,
+                'invoice_url'  => $invoiceUrl,
+                'receipt_data' => $receiptData,
+            ];
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Rapid Bill Store Exception: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
-
-            if ($request->expectsJson() || $request->ajax()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Error placing rapid order: ' . $e->getMessage()
-                ], 500);
-            }
-
-            return redirect()->back()->with('error', 'Error creating bill: ' . $e->getMessage())->withInput();
+            throw $e;
         }
     }
 

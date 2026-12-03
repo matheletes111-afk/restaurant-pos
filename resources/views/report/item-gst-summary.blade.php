@@ -114,7 +114,7 @@
             <div class="rpt-stat-card stat-info">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total Taxable Amount</span>
-                    <span class="rpt-stat-val">₹{{ number_format($totals['total_taxable'], 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($totals['total_taxable'], 2) }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-receipt"></i>
@@ -124,7 +124,7 @@
             <div class="rpt-stat-card stat-success">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total Item Discounts</span>
-                    <span class="rpt-stat-val">₹{{ number_format($totals['total_discount'], 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($totals['total_discount'], 2) }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-tags"></i>
@@ -134,7 +134,7 @@
             <div class="rpt-stat-card stat-warning">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total GST Collected</span>
-                    <span class="rpt-stat-val">₹{{ number_format($totals['total_gst'], 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($totals['total_gst'], 2) }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-percent"></i>
@@ -144,7 +144,7 @@
             <div class="rpt-stat-card stat-purple">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Gross Final Amount</span>
-                    <span class="rpt-stat-val">₹{{ number_format($totals['total_amount'], 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($totals['total_amount'], 2) }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-calculator"></i>
@@ -197,7 +197,7 @@
                             <td class="text-center">
                                 <span class="badge bg-light text-dark border px-2 py-1">{{ $item['quantity'] }}</span>
                             </td>
-                            <td class="text-end fw-semibold">₹{{ number_format($item['original_price'], 2) }}</td>
+                            <td class="text-end fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($item['original_price'], 2) }}</td>
                             <td class="text-center">
                                 @if($item['discount_percentage'] > 0)
                                     <span class="rpt-badge badge-paid">{{ $item['discount_percentage'] }}%</span>
@@ -205,14 +205,14 @@
                                     <span class="text-muted small">-</span>
                                 @endif
                             </td>
-                            <td class="text-end text-danger fw-semibold">₹{{ number_format($item['discount_amount'], 2) }}</td>
-                            <td class="text-end fw-bold text-dark">₹{{ number_format($item['taxable_amount'], 2) }}</td>
+                            <td class="text-end text-danger fw-semibold">{{ restaurant_currency_symbol() }}{{ number_format($item['discount_amount'], 2) }}</td>
+                            <td class="text-end fw-bold text-dark">{{ restaurant_currency_symbol() }}{{ number_format($item['taxable_amount'], 2) }}</td>
                             <td class="text-center">
                                 <span class="rpt-badge badge-gst">{{ $item['gst_rate'] }}%</span>
                             </td>
-                            <td class="text-end text-primary fw-bold">₹{{ number_format($item['gst_amount'], 2) }}</td>
+                            <td class="text-end text-primary fw-bold">{{ restaurant_currency_symbol() }}{{ number_format($item['gst_amount'], 2) }}</td>
                             <td class="text-end text-dark fw-extrabold" style="font-family: 'Outfit', sans-serif; font-size: 0.95rem;">
-                                ₹{{ number_format($item['total_amount'], 2) }}
+                                {{ restaurant_currency_symbol() }}{{ number_format($item['total_amount'], 2) }}
                             </td>
                             <td class="text-muted small">
                                 {{ $item['order_date'] ? $item['order_date']->format('d M Y') : 'N/A' }}
@@ -223,11 +223,11 @@
                     <tfoot>
                         <tr>
                             <th colspan="7" class="text-end">Grand Totals:</th>
-                            <th class="text-end text-danger">₹{{ number_format($totals['total_discount'], 2) }}</th>
-                            <th class="text-end text-dark">₹{{ number_format($totals['total_taxable'], 2) }}</th>
+                            <th class="text-end text-danger">{{ restaurant_currency_symbol() }}{{ number_format($totals['total_discount'], 2) }}</th>
+                            <th class="text-end text-dark">{{ restaurant_currency_symbol() }}{{ number_format($totals['total_taxable'], 2) }}</th>
                             <th></th>
-                            <th class="text-end text-primary">₹{{ number_format($totals['total_gst'], 2) }}</th>
-                            <th class="text-end text-dark">₹{{ number_format($totals['total_amount'], 2) }}</th>
+                            <th class="text-end text-primary">{{ restaurant_currency_symbol() }}{{ number_format($totals['total_gst'], 2) }}</th>
+                            <th class="text-end text-dark">{{ restaurant_currency_symbol() }}{{ number_format($totals['total_amount'], 2) }}</th>
                             <th></th>
                         </tr>
                     </tfoot>
@@ -274,7 +274,7 @@ $(document).ready(function() {
                         body: function(data, row, column, node) {
                             let $node = $(node);
                             if (column === 6) return $node.text().trim().replace('%', '');
-                            if (column === 7 || column === 8 || column === 10 || column === 11) return data.replace('₹', '').trim();
+                            if (column === 7 || column === 8 || column === 10 || column === 11) return data.replace('{{ restaurant_currency_symbol() }}', '').trim();
                             if (column === 12) return $node.text().trim();
                             return data;
                         }

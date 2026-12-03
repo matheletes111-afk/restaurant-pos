@@ -1283,7 +1283,7 @@
                   <thead style="background: #f8fafc; color: #475569;">
                     <tr>
                       <th style="padding: 8px 12px;">Product Name</th>
-                      <th style="padding: 8px 12px;">Price (₹)</th>
+                      <th style="padding: 8px 12px;">Price ({{ restaurant_currency_symbol() }})</th>
                       <th style="padding: 8px 12px;">Food Type</th>
                       <th style="padding: 8px 12px;">Category</th>
                     </tr>

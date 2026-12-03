@@ -93,7 +93,7 @@
                             <i class="fas fa-coins"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value">₹{{ number_format($totalOrderValue, 2) }}</div>
+                    <div class="mr-kpi-value">{{ restaurant_currency_symbol() }}{{ number_format($totalOrderValue, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <span>Gross invoice value</span>
                     </div>
@@ -108,7 +108,7 @@
                             <i class="fas fa-check-double"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value text-success">₹{{ number_format($totalCollected, 2) }}</div>
+                    <div class="mr-kpi-value text-success">{{ restaurant_currency_symbol() }}{{ number_format($totalCollected, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <span class="text-success">Total realized payments</span>
                     </div>
@@ -123,7 +123,7 @@
                             <i class="fas fa-hourglass-half"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value text-danger">₹{{ number_format($totalDue, 2) }}</div>
+                    <div class="mr-kpi-value text-danger">{{ restaurant_currency_symbol() }}{{ number_format($totalDue, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <span class="text-danger">Pending collection balance</span>
                     </div>
@@ -152,9 +152,9 @@
                             <th>Customer Name</th>
                             <th>Phone Number</th>
                             <th>Order Type</th>
-                            <th>Order Value (₹)</th>
-                            <th>Collected (₹)</th>
-                            <th>Due Amount (₹)</th>
+                            <th>Order Value ({{ restaurant_currency_symbol() }})</th>
+                            <th>Collected ({{ restaurant_currency_symbol() }})</th>
+                            <th>Due Amount ({{ restaurant_currency_symbol() }})</th>
                             <th>Payment Status</th>
                             <th>Payment Mode</th>
                             <th>Action</th>
@@ -199,9 +199,9 @@
                                         <span class="badge bg-light text-dark border">{{ ucfirst(str_replace('_', ' ', $order->order_type ?? 'Dine In')) }}</span>
                                     @endif
                                 </td>
-                                <td class="font-weight-bold text-dark">₹{{ number_format($order->grand_total, 2) }}</td>
-                                <td class="text-success font-weight-bold">₹{{ number_format($order->amount_paid ?? 0, 2) }}</td>
-                                <td class="text-danger font-weight-bold">₹{{ number_format($due, 2) }}</td>
+                                <td class="font-weight-bold text-dark">{{ restaurant_currency_symbol() }}{{ number_format($order->grand_total, 2) }}</td>
+                                <td class="text-success font-weight-bold">{{ restaurant_currency_symbol() }}{{ number_format($order->amount_paid ?? 0, 2) }}</td>
+                                <td class="text-danger font-weight-bold">{{ restaurant_currency_symbol() }}{{ number_format($due, 2) }}</td>
                                 <td>
                                     @if($pStatus === 'PAID')
                                         <span class="mr-badge mr-badge-paid"><i class="fas fa-check-circle"></i> Paid</span>

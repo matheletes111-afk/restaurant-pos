@@ -95,7 +95,7 @@
                             <i class="fas fa-rupee-sign"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value text-success">₹{{ number_format($totalItemsRevenue, 2) }}</div>
+                    <div class="mr-kpi-value text-success">{{ restaurant_currency_symbol() }}{{ number_format($totalItemsRevenue, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <span>Cumulative gross dish revenue</span>
                     </div>
@@ -139,11 +139,11 @@
                             <th>Order No</th>
                             <th>Customer Name</th>
                             <th>Customer Phone</th>
-                            <th>Unit Price (₹)</th>
+                            <th>Unit Price ({{ restaurant_currency_symbol() }})</th>
                             <th>Quantity</th>
-                            <th>Taxable (₹)</th>
-                            <th>GST Amount (₹)</th>
-                            <th>Final Amount (₹)</th>
+                            <th>Taxable ({{ restaurant_currency_symbol() }})</th>
+                            <th>GST Amount ({{ restaurant_currency_symbol() }})</th>
+                            <th>Final Amount ({{ restaurant_currency_symbol() }})</th>
                             <th>Date & Time</th>
                         </tr>
                     </thead>
@@ -178,18 +178,18 @@
                                         <span class="text-muted">-</span>
                                     @endif
                                 </td>
-                                <td>₹{{ number_format($item->price, 2) }}</td>
+                                <td>{{ restaurant_currency_symbol() }}{{ number_format($item->price, 2) }}</td>
                                 <td>
                                     <span class="badge bg-dark font-weight-bold px-2 py-1">{{ $item->quantity }}</span>
                                 </td>
-                                <td>₹{{ number_format($item->taxable_amount ?: ($item->price * $item->quantity), 2) }}</td>
+                                <td>{{ restaurant_currency_symbol() }}{{ number_format($item->taxable_amount ?: ($item->price * $item->quantity), 2) }}</td>
                                 <td>
-                                    <div>₹{{ number_format($item->gst_amount ?? 0, 2) }}</div>
+                                    <div>{{ restaurant_currency_symbol() }}{{ number_format($item->gst_amount ?? 0, 2) }}</div>
                                     @if($item->gst_rate)
                                         <small class="text-muted">({{ $item->gst_rate }}%)</small>
                                     @endif
                                 </td>
-                                <td class="font-weight-bold text-success">₹{{ number_format($item->total_amount, 2) }}</td>
+                                <td class="font-weight-bold text-success">{{ restaurant_currency_symbol() }}{{ number_format($item->total_amount, 2) }}</td>
                                 <td>
                                     <div>{{ $item->created_at->format('d M Y') }}</div>
                                     <small class="text-muted">{{ $item->created_at->format('h:i A') }}</small>

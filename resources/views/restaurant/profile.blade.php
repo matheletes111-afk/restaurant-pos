@@ -269,6 +269,25 @@
                             </div>
                         </div>
 
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Restaurant Currency</label>
+                                    @php
+                                        $selectedCurrencyId = old('currency_id', $restaurant->currency_id);
+                                    @endphp
+                                    <select name="currency_id" class="form-control">
+                                        @foreach(($currencies ?? collect()) as $curr)
+                                            <option value="{{ $curr->id }}" {{ ((string) $selectedCurrencyId === (string) $curr->id || (!$selectedCurrencyId && $curr->code === 'INR')) ? 'selected' : '' }}>
+                                                {{ $curr->code }} — {{ $curr->name }} ({{ $curr->symbol }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <small class="info-text">Used across menu, Rapid Bill, orders, receipts, and reports (Default: INR / ₹)</small>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Thermal Print Setup (80mm vs 58mm) -->
                         <div class="row">
                             <div class="col-md-12">
@@ -414,6 +433,12 @@
                         <div class="mb-3">
                             <strong><i class="fas fa-percent me-1"></i> GST Percentage:</strong><br>
                             <span class="text-primary">{{ $restaurant->gst_percentage ?? 0 }}%</span>
+                        </div>
+                        <div class="mb-3 pt-2 border-top">
+                            <strong><i class="fas fa-coins me-1"></i> Active Currency:</strong><br>
+                            <span class="badge bg-success text-white mt-1" style="font-size: 0.78rem;">
+                                {{ $restaurant->currency_code ?? 'INR' }} ({{ $restaurant->currency_symbol ?? '₹' }})
+                            </span>
                         </div>
                         <div class="mb-3 pt-2 border-top">
                             <strong><i class="fas fa-print me-1"></i> Thermal Receipt Setup:</strong><br>

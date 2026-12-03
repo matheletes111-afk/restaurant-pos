@@ -69,10 +69,10 @@
                             <i class="fas fa-receipt"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value">₹{{ number_format($todayOrderValue, 2) }}</div>
+                    <div class="mr-kpi-value">{{ restaurant_currency_symbol() }}{{ number_format($todayOrderValue, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <i class="fas fa-percent text-muted"></i>
-                        <span>GST: ₹{{ number_format($todayTaxAmount, 2) }} | Disc: ₹{{ number_format($todayDiscountAmount, 2) }}</span>
+                        <span>GST: {{ restaurant_currency_symbol() }}{{ number_format($todayTaxAmount, 2) }} | Disc: {{ restaurant_currency_symbol() }}{{ number_format($todayDiscountAmount, 2) }}</span>
                     </div>
                 </div>
             </div>
@@ -86,7 +86,7 @@
                             <i class="fas fa-check-circle"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value text-success">₹{{ number_format($todayCollectedAmount, 2) }}</div>
+                    <div class="mr-kpi-value text-success">{{ restaurant_currency_symbol() }}{{ number_format($todayCollectedAmount, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <i class="fas fa-wallet text-success"></i>
                         <span>Realized Cash & Digital Inflow</span>
@@ -103,7 +103,7 @@
                             <i class="fas fa-clock"></i>
                         </div>
                     </div>
-                    <div class="mr-kpi-value text-danger">₹{{ number_format($todayDueAmount, 2) }}</div>
+                    <div class="mr-kpi-value text-danger">{{ restaurant_currency_symbol() }}{{ number_format($todayDueAmount, 2) }}</div>
                     <div class="mr-kpi-footer">
                         <i class="fas fa-exclamation-circle text-danger"></i>
                         <span>Outstanding Unpaid</span>
@@ -135,19 +135,19 @@
                             <div class="col-6 col-md-3">
                                 <div class="p-3 bg-light rounded-3">
                                     <span class="text-muted small text-uppercase font-weight-bold d-block mb-1">Month Gross Value</span>
-                                    <h4 class="font-weight-bold mb-0 text-primary">₹{{ number_format($monthOrderValue, 2) }}</h4>
+                                    <h4 class="font-weight-bold mb-0 text-primary">{{ restaurant_currency_symbol() }}{{ number_format($monthOrderValue, 2) }}</h4>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
                                 <div class="p-3 bg-light rounded-3">
                                     <span class="text-muted small text-uppercase font-weight-bold d-block mb-1">Month Collected</span>
-                                    <h4 class="font-weight-bold mb-0 text-success">₹{{ number_format($monthCollected, 2) }}</h4>
+                                    <h4 class="font-weight-bold mb-0 text-success">{{ restaurant_currency_symbol() }}{{ number_format($monthCollected, 2) }}</h4>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
                                 <div class="p-3 bg-light rounded-3">
                                     <span class="text-muted small text-uppercase font-weight-bold d-block mb-1">Month Due</span>
-                                    <h4 class="font-weight-bold mb-0 text-danger">₹{{ number_format($monthDue, 2) }}</h4>
+                                    <h4 class="font-weight-bold mb-0 text-danger">{{ restaurant_currency_symbol() }}{{ number_format($monthDue, 2) }}</h4>
                                 </div>
                             </div>
                         </div>
@@ -157,7 +157,7 @@
                                 <div class="border rounded-3 p-3">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
                                         <span class="font-weight-bold text-dark"><i class="fas fa-truck-loading text-warning me-1"></i> Today's Purchases</span>
-                                        <span class="font-weight-bold text-warning">₹{{ number_format($todayPurchases, 2) }}</span>
+                                        <span class="font-weight-bold text-warning">{{ restaurant_currency_symbol() }}{{ number_format($todayPurchases, 2) }}</span>
                                     </div>
                                     <small class="text-muted">Procurement expenses recorded today</small>
                                 </div>
@@ -166,7 +166,7 @@
                                 <div class="border rounded-3 p-3">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
                                         <span class="font-weight-bold text-dark"><i class="fas fa-wallet text-danger me-1"></i> Today's Expenses</span>
-                                        <span class="font-weight-bold text-danger">₹{{ number_format($todayExpenses, 2) }}</span>
+                                        <span class="font-weight-bold text-danger">{{ restaurant_currency_symbol() }}{{ number_format($todayExpenses, 2) }}</span>
                                     </div>
                                     <small class="text-muted">Direct operational expenses logged today</small>
                                 </div>
@@ -198,7 +198,7 @@
                                             <span class="badge bg-primary-subtle text-primary me-2">{{ strtoupper($pm->payment_method) }}</span>
                                             <span class="text-muted small">{{ $pm->count }} order(s)</span>
                                         </div>
-                                        <span class="font-weight-bold text-dark">₹{{ number_format($pm->total, 2) }}</span>
+                                        <span class="font-weight-bold text-dark">{{ restaurant_currency_symbol() }}{{ number_format($pm->total, 2) }}</span>
                                     </div>
                                 @endforeach
                             </div>
@@ -256,9 +256,9 @@
                                 <td>
                                     <span class="badge bg-secondary-subtle text-secondary">{{ $order->items->sum('quantity') }} items</span>
                                 </td>
-                                <td class="font-weight-bold text-dark">₹{{ number_format($order->grand_total, 2) }}</td>
-                                <td class="text-success font-weight-bold">₹{{ number_format($order->amount_paid ?? 0, 2) }}</td>
-                                <td class="text-danger font-weight-bold">₹{{ number_format($due, 2) }}</td>
+                                <td class="font-weight-bold text-dark">{{ restaurant_currency_symbol() }}{{ number_format($order->grand_total, 2) }}</td>
+                                <td class="text-success font-weight-bold">{{ restaurant_currency_symbol() }}{{ number_format($order->amount_paid ?? 0, 2) }}</td>
+                                <td class="text-danger font-weight-bold">{{ restaurant_currency_symbol() }}{{ number_format($due, 2) }}</td>
                                 <td>
                                     @if($pStatus === 'PAID')
                                         <span class="mr-badge mr-badge-paid"><i class="fas fa-check-circle"></i> Paid</span>

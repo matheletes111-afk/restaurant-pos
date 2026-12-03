@@ -247,8 +247,8 @@
                             @endif
                         </td>
                         <td class="text-center">{{ $item->quantity }}</td>
-                        <td class="text-right">₹{{ number_format($item->price, 2) }}</td>
-                        <td class="text-right" style="font-weight: 600;">₹{{ number_format($item->total_amount, 2) }}</td>
+                        <td class="text-right">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($item->price, 2) }}</td>
+                        <td class="text-right" style="font-weight: 600;">{{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($item->total_amount, 2) }}</td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -259,14 +259,14 @@
                 <tr>
                     <td style="padding: 8px 15px; color: #64748b; font-size: 14px;">Subtotal</td>
                     <td style="padding: 8px 15px; text-align: right; font-weight: 600; font-size: 14px; color: #334155;">
-                        ₹{{ number_format($order->total_amount, 2) }}
+                        {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($order->total_amount, 2) }}
                     </td>
                 </tr>
                 @if($order->discount > 0)
                 <tr>
                     <td style="padding: 6px 15px; color: #10b981; font-size: 14px;">Discount</td>
                     <td style="padding: 6px 15px; text-align: right; font-weight: 600; font-size: 14px; color: #10b981;">
-                        - ₹{{ number_format($order->discount, 2) }}
+                        - {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($order->discount, 2) }}
                     </td>
                 </tr>
                 @endif
@@ -274,14 +274,14 @@
                 <tr>
                     <td style="padding: 6px 15px; color: #64748b; font-size: 14px;">GST / Taxes</td>
                     <td style="padding: 6px 15px; text-align: right; font-weight: 600; font-size: 14px; color: #334155;">
-                        ₹{{ number_format($order->gst_amount, 2) }}
+                        {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($order->gst_amount, 2) }}
                     </td>
                 </tr>
                 @endif
                 <tr>
                     <td style="padding: 12px 15px 8px; font-size: 16px; font-weight: 800; color: #7e22ce; border-top: 1px dashed #d8b4fe;">Grand Total</td>
                     <td style="padding: 12px 15px 8px; text-align: right; font-size: 18px; font-weight: 800; color: #7e22ce; border-top: 1px dashed #d8b4fe;">
-                        ₹{{ number_format($order->grand_total, 2) }}
+                        {{ restaurant_currency_symbol($restaurant_details ?? null) }}{{ number_format($order->grand_total, 2) }}
                     </td>
                 </tr>
             </table>

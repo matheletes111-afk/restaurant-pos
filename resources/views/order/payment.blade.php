@@ -23,7 +23,7 @@
         @if($table)
             <p><strong>Table:</strong> {{ $table->name }}</p>
         @endif
-        <p><strong>Grand Total:</strong> ₹{{ number_format($order->grand_total, 2) }}</p>
+        <p><strong>Grand Total:</strong> {{ restaurant_currency_symbol() }}{{ number_format($order->grand_total, 2) }}</p>
 
         <form action="{{ route('order.payment.submit', $order->id) }}" method="POST" class="mt-3">
             @csrf

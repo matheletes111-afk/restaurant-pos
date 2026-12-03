@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\Currency;
 use App\Models\RestaurantMaster;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -34,8 +35,12 @@ class RestaurantProfileController extends Controller
         $restaurant = RestaurantMaster::with('owner')
             ->where('id', $targetRestId)
             ->firstOrFail();
-        
-        return view('restaurant.profile', compact('restaurant'));
+
+        $currencies = Currency::where('is_active', true)
+            ->orderByRaw("CASE WHEN code = 'INR' THEN 0 ELSE 1 END, name ASC")
+            ->get();
+
+        return view('restaurant.profile', compact('restaurant', 'currencies'));
     }
     
     /**
@@ -60,6 +65,7 @@ class RestaurantProfileController extends Controller
             'geofence_enabled' => 'nullable',
             'gst_percentage' => 'nullable|numeric|min:0|max:100',
             'vat_percentage' => 'nullable|numeric|min:0|max:100',
+            'currency_id' => 'nullable|integer|exists:currencies,id',
             'upi_id' => 'nullable|string|max:100',
             'qr_code_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg,gif|max:3072'
@@ -144,6 +150,21 @@ class RestaurantProfileController extends Controller
             $restaurant->fssai_number = $request->fssai_number;
             $restaurant->gst_percentage = $request->gst_percentage ?? 0;
             $restaurant->vat_percentage = $request->vat_percentage ?? 0;
+
+            if ($request->filled('currency_id')) {
+                $selectedCurrency = Currency::find($request->currency_id);
+                if ($selectedCurrency) {
+                    $restaurant->currency_id = $selectedCurrency->id;
+                    $restaurant->currency_code = $selectedCurrency->code;
+                    $restaurant->currency_symbol = $selectedCurrency->symbol;
+                }
+            } elseif (empty($restaurant->currency_code) || empty($restaurant->currency_symbol)) {
+                $inr = Currency::where('code', 'INR')->first();
+                $restaurant->currency_id = $inr ? $inr->id : null;
+                $restaurant->currency_code = 'INR';
+                $restaurant->currency_symbol = '₹';
+            }
+
             $restaurant->upi_id = $request->upi_id;
 
             // Location & Geofence

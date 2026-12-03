@@ -469,7 +469,7 @@
                                 <option value="all">All Plans</option>
                                 <option value="none" {{ request('plan_id') === 'none' ? 'selected' : '' }}>No Plan</option>
                                 @foreach($plans as $p)
-                                    <option value="{{ $p->id }}" {{ request('plan_id') == $p->id ? 'selected' : '' }}>{{ $p->name }} (₹{{ number_format($p->price, 2) }})</option>
+                                    <option value="{{ $p->id }}" {{ request('plan_id') == $p->id ? 'selected' : '' }}>{{ $p->name }} ({{ restaurant_currency_symbol() }}{{ number_format($p->price, 2) }})</option>
                                 @endforeach
                             </select>
                         </div>
@@ -606,7 +606,7 @@
                                                 <i class="fas fa-crown" style="font-size: 0.68rem;"></i> {{ $plan->name }} @if(!$isActive) (Expired) @endif
                                             </a>
                                             <div class="small mt-1" style="font-size: 0.76rem; color: #475569; line-height: 1.45;">
-                                                <div class="fw-semibold text-dark">₹{{ number_format($plan->price, 2) }}</div>
+                                                <div class="fw-semibold text-dark">{{ restaurant_currency_symbol() }}{{ number_format($plan->price, 2) }}</div>
                                                 @if($sub->start_date || $sub->end_date)
                                                     <div class="mt-1 d-flex flex-column gap-1" style="font-size: 0.74rem;">
                                                         @if($sub->start_date)
@@ -1061,7 +1061,7 @@ $(document).ready(function () {
         }
 
         $('#detail_plan_name').text(planName);
-        $('#detail_plan_price').text('₹' + planPrice);
+        $('#detail_plan_price').text('{{ restaurant_currency_symbol() }}' + planPrice);
         
         // Status class mappings
         let statusBadge = $('#detail_sub_status');
@@ -1075,7 +1075,7 @@ $(document).ready(function () {
 
         $('#detail_start_date').text(startDate);
         $('#detail_end_date').text(endDate);
-        $('#detail_payment_amount').text('₹' + amount);
+        $('#detail_payment_amount').text('{{ restaurant_currency_symbol() }}' + amount);
         $('#detail_payment_method').text(method ? method.toUpperCase() : 'N/A');
         
         let payStatusBadge = $('#detail_payment_status');

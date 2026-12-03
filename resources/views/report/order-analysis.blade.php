@@ -80,7 +80,7 @@
             <div class="rpt-stat-card stat-primary">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Total Realized Revenue</span>
-                    <span class="rpt-stat-val">₹{{ number_format($totalAmount, 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($totalAmount, 2) }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-indian-rupee-sign"></i>
@@ -100,7 +100,7 @@
             <div class="rpt-stat-card stat-warning">
                 <div class="rpt-stat-info">
                     <span class="rpt-stat-label">Average Order Value</span>
-                    <span class="rpt-stat-val">₹{{ number_format($avgOrderValue, 2) }}</span>
+                    <span class="rpt-stat-val">{{ restaurant_currency_symbol() }}{{ number_format($avgOrderValue, 2) }}</span>
                 </div>
                 <div class="rpt-stat-icon">
                     <i class="fas fa-scale-balanced"></i>
@@ -148,14 +148,14 @@
                             <div class="rpt-counter-card" style="background: var(--rpt-info-bg); border: 1px solid var(--rpt-info-border);">
                                 <span class="rpt-counter-lbl" style="color: var(--rpt-info-text);"><i class="fas fa-utensils me-1"></i> Dine-In Orders</span>
                                 <span class="rpt-counter-val text-primary mt-1">{{ $dineIn->count }} <small class="fs-6 text-muted fw-bold">({{ number_format($dineInPct, 1) }}%)</small></span>
-                                <span class="rpt-counter-sub text-dark">₹{{ number_format($dineIn->total_amount ?? 0, 2) }}</span>
+                                <span class="rpt-counter-sub text-dark">{{ restaurant_currency_symbol() }}{{ number_format($dineIn->total_amount ?? 0, 2) }}</span>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="rpt-counter-card" style="background: var(--rpt-success-bg); border: 1px solid var(--rpt-success-border);">
                                 <span class="rpt-counter-lbl" style="color: var(--rpt-success-text);"><i class="fas fa-box me-1"></i> Takeaway Orders</span>
                                 <span class="rpt-counter-val text-success mt-1">{{ $takeaway->count }} <small class="fs-6 text-muted fw-bold">({{ number_format($takeawayPct, 1) }}%)</small></span>
-                                <span class="rpt-counter-sub text-dark">₹{{ number_format($takeaway->total_amount ?? 0, 2) }}</span>
+                                <span class="rpt-counter-sub text-dark">{{ restaurant_currency_symbol() }}{{ number_format($takeaway->total_amount ?? 0, 2) }}</span>
                             </div>
                         </div>
                     </div>
@@ -190,14 +190,14 @@
                             <div class="rpt-counter-card" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
                                 <span class="rpt-counter-lbl text-success"><i class="fas fa-check-circle me-1"></i> Settled (PAID)</span>
                                 <span class="rpt-counter-val text-success mt-1">{{ $paid->count }}</span>
-                                <span class="rpt-counter-sub text-dark">₹{{ number_format($paid->total_amount ?? 0, 2) }}</span>
+                                <span class="rpt-counter-sub text-dark">{{ restaurant_currency_symbol() }}{{ number_format($paid->total_amount ?? 0, 2) }}</span>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="rpt-counter-card" style="background: #fef2f2; border: 1px solid #fecaca;">
                                 <span class="rpt-counter-lbl text-danger"><i class="fas fa-exclamation-triangle me-1"></i> Miscellaneous (MISCORDER)</span>
                                 <span class="rpt-counter-val text-danger mt-1">{{ $misc->count }}</span>
-                                <span class="rpt-counter-sub text-dark">₹{{ number_format($misc->total_amount ?? 0, 2) }}</span>
+                                <span class="rpt-counter-sub text-dark">{{ restaurant_currency_symbol() }}{{ number_format($misc->total_amount ?? 0, 2) }}</span>
                             </div>
                         </div>
                     </div>
@@ -257,7 +257,7 @@
                                             <span class="badge bg-light text-dark border px-2 py-1">{{ $methodData->count }}</span>
                                         </td>
                                         <td class="text-end fw-bold text-dark">
-                                            ₹{{ number_format($methodData->total_amount ?? 0, 2) }}
+                                            {{ restaurant_currency_symbol() }}{{ number_format($methodData->total_amount ?? 0, 2) }}
                                         </td>
                                     </tr>
                                 @endforeach
@@ -339,7 +339,7 @@
                     <span class="badge bg-white text-dark fw-bold mb-2 px-3 py-1 text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">Busiest Day Highlight</span>
                     <div class="rpt-peak-date">{{ \Carbon\Carbon::parse($peakDay->order_date)->format('d M Y') }}</div>
                     <div class="rpt-peak-metric">{{ $peakDay->order_count }} Orders Completed</div>
-                    <div class="fs-5 fw-extrabold text-white mt-1">₹{{ number_format($peakDay->total_amount, 2) }} Revenue</div>
+                    <div class="fs-5 fw-extrabold text-white mt-1">{{ restaurant_currency_symbol() }}{{ number_format($peakDay->total_amount, 2) }} Revenue</div>
                 </div>
                 @endif
 
@@ -388,7 +388,7 @@ $(document).ready(function() {
             ],
             datasets: [
                 {
-                    label: 'Revenue (₹)',
+                    label: 'Revenue ({{ restaurant_currency_symbol() }})',
                     data: [
                         @foreach($dailyTrend as $day)
                             {{ $day->total_amount }},
@@ -460,7 +460,7 @@ $(document).ready(function() {
                     },
                     title: {
                         display: true,
-                        text: 'Revenue (₹)',
+                        text: 'Revenue ({{ restaurant_currency_symbol() }})',
                         font: { weight: 'bold' }
                     }
                 }
