@@ -4,7 +4,7 @@
     @include('includes.gtm_head')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $post->title }} - Bill&Bite Blog</title>
+    <title>{{ Str::limit($post->title, 45, '…') }} | Bill&Bite</title>
     <meta name="description" content="{{ $post->meta_description }}">
     <link rel="canonical" href="https://billnbite.com/blog/{{ $post->slug }}">
     <link rel="shortcut icon" href="{{ asset('fav_web.png') }}">
@@ -138,6 +138,7 @@
             <div class="nav-links">
                 <a href="{{ route('home') }}#features">Features</a>
                 <a href="{{ route('home') }}#pricing">Pricing</a>
+                <a href="{{ url('/bar') }}">Bar POS</a>
                 <a href="{{ route('blog.index') }}">Blog</a>
                 <a href="{{ route('home') }}#faq">FAQ</a>
             </div>
@@ -191,6 +192,7 @@
             <div class="footer-bottom" style="text-align: center; padding: 30px 0; color: var(--text-light); font-size: 0.9rem;">
                 <p style="margin-bottom: 10px;">
                     <a href="{{ route('about.us') }}" style="color: var(--text-light); margin: 0 10px;">About Us</a>
+                    <a href="{{ url('/bar') }}" style="color: var(--text-light); margin: 0 10px;">Bar POS</a>
                     <a href="{{ route('blog.index') }}" style="color: var(--text-light); margin: 0 10px;">Blog</a>
                     <a href="{{ route('privacy.policy') }}" style="color: var(--text-light); margin: 0 10px;">Privacy Policy</a>
                     <a href="{{ route('terms.conditions') }}" style="color: var(--text-light); margin: 0 10px;">Terms &amp; Conditions</a>

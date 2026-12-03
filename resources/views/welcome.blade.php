@@ -7,6 +7,35 @@
     <title>Bill&Bite - Complete Restaurant Management System</title>
     <meta name="description" content="Bill&amp;Bite is a complete restaurant management system with QR table ordering, POS, kitchen display, inventory, staff management, and GST billing.">
     <link rel="canonical" href="https://billnbite.com/">
+    @include('includes.seo_social', [
+        'ogTitle' => 'Bill&Bite - Complete Restaurant Management System',
+        'ogDescription' => 'Bill&Bite is a complete restaurant management system with QR table ordering, POS, kitchen display, inventory, staff management, and GST billing.',
+        'ogUrl' => url('/'),
+    ])
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "Organization",
+                "@id": "https://billnbite.com/#organization",
+                "name": "Bill&Bite",
+                "url": "https://billnbite.com/",
+                "logo": "https://billnbite.com/logo.png"
+            },
+            {
+                "@type": "SoftwareApplication",
+                "@id": "https://billnbite.com/#software",
+                "name": "Bill&Bite",
+                "url": "https://billnbite.com/",
+                "applicationCategory": "BusinessApplication",
+                "operatingSystem": "Web",
+                "description": "Complete restaurant management system with QR table ordering, POS, kitchen display, inventory, staff management, and GST billing.",
+                "publisher": { "@id": "https://billnbite.com/#organization" }
+            }
+        ]
+    }
+    </script>
     <link rel="shortcut icon" href="{{ asset('fav_web.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1157,6 +1186,7 @@
                     <h4>Company</h4>
                     <ul>
                         <li><a href="{{ route('about.us') }}">About Us</a></li>
+                        <li><a href="{{ url('/bar') }}">Bar POS</a></li>
                         <li><a href="{{ route('blog.index') }}">Blog</a></li>
                         <li><a href="{{ route('privacy.policy') }}">Privacy Policy</a></li>
                         <li><a href="{{ route('terms.conditions') }}">Terms & Conditions</a></li>
