@@ -104,6 +104,7 @@ return new class extends Migration
             ['SCR', 'Seychellois Rupee', '₨'],
             ['XOF', 'West African CFA Franc', 'CFA'],
             ['XAF', 'Central African CFA Franc', 'FCFA'],
+            ['SLE', 'Sierra Leonean Leone', 'Le'],
         ];
 
         $rows = array_map(fn ($c) => [

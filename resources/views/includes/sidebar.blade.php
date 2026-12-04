@@ -1036,14 +1036,16 @@
 
     <li class="dropdown pc-h-item header-user-profile">
       <a
-        class="pc-head-link dropdown-toggle arrow-none me-0"
+        class="pc-head-link dropdown-toggle arrow-none me-0 justify-content-center gap-2"
         data-bs-toggle="dropdown"
         href="#"
         role="button"
         aria-haspopup="false"
         data-bs-auto-close="outside"
         aria-expanded="false"
+        title="{{ auth()->user()->name }}"
       >
+        <i class="ti ti-user" style="font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;"></i>
         <span>Welcome, {{ auth()->user()->name }}</span>
       </a>
       <div class="dropdown-menu dropdown-user-profile dropdown-menu-end pc-h-dropdown shadow border-0 p-2" style="min-width: 230px; border-radius: 12px;">
