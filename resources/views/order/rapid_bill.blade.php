@@ -2437,7 +2437,7 @@
             <span class="fw-bold" id="lblTotalVat">+{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
           </div>
 
-          <div class="summary-row">
+          <div class="summary-row" id="rowRoundOff" @if(isset($restaurant) && !$restaurant->isRoundOffEnabled()) style="display: none;" @endif>
             <span>Round Off:</span>
             <span id="lblRoundOff">{{ restaurant_currency_symbol($restaurant ?? null) }}0.00</span>
           </div>
@@ -2772,6 +2772,7 @@ $(document).ready(function() {
   // Global POS State
   const RESTAURANT_GST_PERCENT = parseFloat("{{ $gstPercentage ?? 0 }}");
   const IS_GST_ENABLED = {{ $isGstEnabled ? 'true' : 'false' }};
+  const IS_ROUND_OFF_ENABLED = {{ (!isset($restaurant) || $restaurant->isRoundOffEnabled()) ? 'true' : 'false' }};
   
   let cart = {}; // { dishId: { id, name, price, qty, discount_percent } }
   let orderType = 'takeaway';
@@ -4258,7 +4259,7 @@ $(document).ready(function() {
     }
 
     let exactTotal = netFoodTaxable + gstAmount + netLiquorTaxable + totalVat;
-    return Math.round(exactTotal);
+    return IS_ROUND_OFF_ENABLED ? Math.round(exactTotal) : parseFloat(exactTotal.toFixed(2));
   }
 
   function recalculateTotals() {
@@ -4343,8 +4344,8 @@ $(document).ready(function() {
     }
 
     let exactTotal = netFoodTaxable + gstAmount + netLiquorTaxable + totalVat;
-    let grandTotal = Math.round(exactTotal);
-    let roundOff = grandTotal - exactTotal;
+    let grandTotal = IS_ROUND_OFF_ENABLED ? Math.round(exactTotal) : parseFloat(exactTotal.toFixed(2));
+    let roundOff = IS_ROUND_OFF_ENABLED ? (grandTotal - exactTotal) : 0;
 
     $('#lblSubtotal').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + grossSubtotal.toFixed(2));
     
@@ -4387,7 +4388,13 @@ $(document).ready(function() {
       $('#rowTotalVat').hide();
     }
 
-    $('#lblRoundOff').text((roundOff >= 0 ? '+' : '') + '{{ restaurant_currency_symbol($restaurant ?? null) }}' + roundOff.toFixed(2));
+    if (IS_ROUND_OFF_ENABLED) {
+      $('#rowRoundOff').show();
+      $('#lblRoundOff').text((roundOff >= 0 ? '+' : '') + '{{ restaurant_currency_symbol($restaurant ?? null) }}' + roundOff.toFixed(2));
+    } else {
+      $('#rowRoundOff').hide();
+      $('#lblRoundOff').text('{{ restaurant_currency_symbol($restaurant ?? null) }}0.00');
+    }
     $('#lblGrandTotal').text('{{ restaurant_currency_symbol($restaurant ?? null) }}' + grandTotal.toFixed(2));
 
     // Update max attribute on payment input fields

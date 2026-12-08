@@ -603,8 +603,9 @@ class RapidBillController extends Controller
         }
 
         $grandTotalRaw = $netTotalTaxable + $totalGst + $totalVat;
-        $finalTotal = round($grandTotalRaw);
-        $roundOff = $finalTotal - $grandTotalRaw;
+        $isRoundOffEnabled = $restaurant ? $restaurant->isRoundOffEnabled() : true;
+        $finalTotal = $isRoundOffEnabled ? round($grandTotalRaw) : round($grandTotalRaw, 2);
+        $roundOff = $isRoundOffEnabled ? ($finalTotal - $grandTotalRaw) : 0;
 
         // 3. Payment Split Breakdown
         $cashAmount = max(0, floatval($payload['cash_amount'] ?? 0));

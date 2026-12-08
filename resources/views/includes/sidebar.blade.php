@@ -310,6 +310,12 @@
             <span class="pc-mtext">Payment History</span>
           </a>
         </li>
+        <li class="pc-item">
+          <a href="{{route('admin.gst.report')}}" class="pc-link @if(Request::is('*gst-report*')) active_class @endif">
+            <span class="pc-micon"><i class="fas fa-file-invoice-dollar"></i></span>
+            <span class="pc-mtext">GST Report</span>
+          </a>
+        </li>
         @endif
 
         @if($saUser->id == 1 || in_array('admin_crm', $saPerms))

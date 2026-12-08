@@ -19,6 +19,10 @@ class Subscription extends Model
         'end_date',
         'renewal_date',
         'auto_renew',
+        'has_gst',
+        'billing_company_name',
+        'billing_company_details',
+        'billing_gst_number',
         'refund_amount'
     ];
 
@@ -27,6 +31,7 @@ class Subscription extends Model
         'end_date' => 'datetime',
         'renewal_date' => 'datetime',
         'auto_renew' => 'boolean',
+        'has_gst' => 'boolean',
         'refund_amount' => 'decimal:2',
     ];
 

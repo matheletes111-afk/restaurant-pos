@@ -21,7 +21,9 @@
         color: #f8fafc;
     }
     .bb-new-section-modes {
-        background: #ffffff;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        border-top: 1px solid #f1f5f9;
+        border-bottom: 1px solid #f1f5f9;
     }
     .bb-new-section-weight {
         background: linear-gradient(180deg, #fffaf5 0%, #ffffff 100%);
@@ -168,59 +170,104 @@
     .bb-modes-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 24px;
+        gap: 26px;
+        align-items: stretch;
     }
     .bb-mode-card {
         background: #ffffff;
-        border: 1.5px solid #e2e8f0;
-        border-radius: 20px;
-        padding: 30px 26px;
+        border: 1px solid #e2e8f0;
+        border-radius: 22px;
+        padding: 30px 26px 26px;
         display: flex;
         flex-direction: column;
-        transition: all 0.28s ease;
+        height: 100%;
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
         position: relative;
-        box-shadow: 0 8px 26px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+        box-shadow: 0 10px 30px -8px rgba(15, 23, 42, 0.06);
+    }
+    .bb-mode-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #cbd5e1 0%, #94a3b8 100%);
+        transition: background 0.28s ease;
+    }
+    .bb-mode-card.bb-mode-dine::before {
+        background: linear-gradient(90deg, #2563eb 0%, #60a5fa 100%);
+    }
+    .bb-mode-card.bb-mode-takeaway::before {
+        background: linear-gradient(90deg, #059669 0%, #34d399 100%);
+    }
+    .bb-mode-card.bb-mode-delivery::before {
+        background: linear-gradient(90deg, #ff6a00 0%, #fb923c 100%);
     }
     .bb-mode-card:hover {
         transform: translateY(-6px);
-        box-shadow: 0 20px 40px rgba(15, 23, 42, 0.09);
+        box-shadow: 0 22px 44px -12px rgba(15, 23, 42, 0.12);
         border-color: #cbd5e1;
     }
-    .bb-mode-card.bb-mode-featured {
-        border: 2px solid #ff6a00;
-        background: linear-gradient(180deg, #fffaf5 0%, #ffffff 42%);
-        box-shadow: 0 16px 38px rgba(255, 106, 0, 0.12);
+    .bb-mode-card.bb-mode-delivery {
+        background: linear-gradient(180deg, #fffaf5 0%, #ffffff 38%);
+        border-color: #fed7aa;
     }
-    .bb-mode-ribbon {
-        position: absolute;
-        top: 16px;
-        right: 16px;
-        background: linear-gradient(135deg, #ff6a00 0%, #ea580c 100%);
-        color: #ffffff;
+    .bb-mode-card.bb-mode-delivery:hover {
+        border-color: #fb923c;
+        box-shadow: 0 22px 44px -12px rgba(255, 106, 0, 0.16);
+    }
+    .bb-mode-card-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    .bb-mode-badge {
         font-size: 0.7rem;
         font-weight: 800;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.06em;
         text-transform: uppercase;
-        padding: 4px 10px;
+        padding: 5px 12px;
         border-radius: 9999px;
+        white-space: nowrap;
+    }
+    .bb-mode-badge-dine {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+    }
+    .bb-mode-badge-takeaway {
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+    }
+    .bb-mode-badge-delivery {
+        background: linear-gradient(135deg, #ff6a00 0%, #ea580c 100%);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(255, 106, 0, 0.25);
     }
     .bb-mode-icon {
-        width: 58px;
-        height: 58px;
+        width: 56px;
+        height: 56px;
         border-radius: 16px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 28px;
-        margin-bottom: 20px;
+        font-size: 26px;
+        flex-shrink: 0;
     }
     .bb-mode-icon-dine {
-        background: #eff6ff;
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
         color: #2563eb;
+        border: 1px solid #bfdbfe;
     }
     .bb-mode-icon-takeaway {
-        background: #ecfdf5;
+        background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
         color: #059669;
+        border: 1px solid #a7f3d0;
     }
     .bb-mode-icon-delivery {
         background: linear-gradient(135deg, #ff6a00 0%, #ff8c42 100%);
@@ -228,16 +275,18 @@
         box-shadow: 0 8px 20px rgba(255, 106, 0, 0.28);
     }
     .bb-mode-card h3 {
-        font-size: 1.3rem;
+        font-size: 1.24rem;
         font-weight: 800;
         color: #0f172a;
-        margin-bottom: 10px;
+        margin: 0 0 10px;
+        line-height: 1.3;
     }
     .bb-mode-card > p {
-        font-size: 0.94rem;
+        font-size: 0.92rem;
         color: #64748b;
-        line-height: 1.6;
-        margin-bottom: 18px;
+        line-height: 1.62;
+        margin: 0 0 20px;
+        min-height: 3.2em;
     }
     .bb-mode-list {
         list-style: none;
@@ -245,42 +294,60 @@
         margin: 0;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 11px;
         flex-grow: 1;
     }
     .bb-mode-list li {
         display: flex;
         align-items: flex-start;
-        gap: 9px;
-        font-size: 0.9rem;
+        gap: 10px;
+        font-size: 0.89rem;
         color: #334155;
         font-weight: 500;
-        line-height: 1.45;
+        line-height: 1.5;
     }
     .bb-mode-list li i {
-        color: #ff6a00;
         font-size: 1.05rem;
         margin-top: 2px;
         flex-shrink: 0;
     }
-    .bb-map-preview-chip {
-        margin-top: 18px;
+    .bb-mode-dine .bb-mode-list li i { color: #2563eb; }
+    .bb-mode-takeaway .bb-mode-list li i { color: #059669; }
+    .bb-mode-delivery .bb-mode-list li i { color: #ff6a00; }
+
+    .bb-mode-footer-chip {
+        margin-top: 22px;
         padding: 12px 14px;
         border-radius: 12px;
-        background: #fff7ed;
-        border: 1px dashed #fdba74;
         display: flex;
         align-items: center;
         gap: 10px;
-        font-size: 0.83rem;
-        color: #9a3412;
+        font-size: 0.82rem;
         font-weight: 600;
+        line-height: 1.45;
     }
-    .bb-map-preview-chip i {
-        font-size: 1.25rem;
-        color: #ea580c;
+    .bb-mode-footer-chip i {
+        font-size: 1.2rem;
         flex-shrink: 0;
     }
+    .bb-mode-footer-dine {
+        background: #eff6ff;
+        border: 1px dashed #93c5fd;
+        color: #1e40af;
+    }
+    .bb-mode-footer-dine i { color: #2563eb; }
+    .bb-mode-footer-takeaway {
+        background: #ecfdf5;
+        border: 1px dashed #6ee7b7;
+        color: #065f46;
+    }
+    .bb-mode-footer-takeaway i { color: #059669; }
+    .bb-mode-footer-delivery {
+        background: #fff7ed;
+        border: 1px dashed #fdba74;
+        color: #9a3412;
+    }
+    .bb-mode-footer-delivery i { color: #ea580c; }
 
     /* Section 3: Weight-Wise Food Ordering */
     .bb-weight-layout {
@@ -508,49 +575,65 @@
 
         <div class="bb-modes-grid">
             <!-- Dine-In -->
-            <div class="bb-mode-card">
-                <div class="bb-mode-icon bb-mode-icon-dine">
-                    <i class="ph-fill ph-armchair"></i>
+            <div class="bb-mode-card bb-mode-dine">
+                <div class="bb-mode-card-top">
+                    <div class="bb-mode-icon bb-mode-icon-dine">
+                        <i class="ph-fill ph-armchair"></i>
+                    </div>
+                    <span class="bb-mode-badge bb-mode-badge-dine">Table Dining</span>
                 </div>
                 <h3>Dine-In Table Service</h3>
                 <p>Deliver a smooth floor experience with visual table occupancy, branded QR self-ordering, and instant waiter alerts.</p>
                 <ul class="bb-mode-list">
-                    <li><i class="ph-fill ph-check-circle"></i> Table-wise QR menu with add-more-items &amp; add-ons</li>
-                    <li><i class="ph-fill ph-check-circle"></i> Instant "Call Waiter" push alerts to assigned staff</li>
-                    <li><i class="ph-fill ph-check-circle"></i> Split bills, running KOT sync &amp; live kitchen tracking</li>
+                    <li><i class="ph-fill ph-check-circle"></i> <span><strong>Table-Wise QR Menu</strong> with add-more-items &amp; add-ons</span></li>
+                    <li><i class="ph-fill ph-check-circle"></i> <span>Instant <strong>"Call Waiter"</strong> push alerts to assigned staff</span></li>
+                    <li><i class="ph-fill ph-check-circle"></i> <span>Split bills, running <strong>KOT sync</strong> &amp; live kitchen tracking</span></li>
                 </ul>
+                <div class="bb-mode-footer-chip bb-mode-footer-dine">
+                    <i class="ph-fill ph-chair"></i>
+                    <span>Live table status, KOT batches &amp; bills synced across Order Master &amp; Kitchen!</span>
+                </div>
             </div>
 
             <!-- Takeaway -->
-            <div class="bb-mode-card">
-                <div class="bb-mode-icon bb-mode-icon-takeaway">
-                    <i class="ph-fill ph-bag"></i>
+            <div class="bb-mode-card bb-mode-takeaway">
+                <div class="bb-mode-card-top">
+                    <div class="bb-mode-icon bb-mode-icon-takeaway">
+                        <i class="ph-fill ph-bag"></i>
+                    </div>
+                    <span class="bb-mode-badge bb-mode-badge-takeaway">Express Counter</span>
                 </div>
                 <h3>Express Takeaway / Parcel</h3>
                 <p>Clear rush-hour queues fast with one-screen Rapid Billing built specifically for quick counter pickup orders.</p>
                 <ul class="bb-mode-list">
-                    <li><i class="ph-fill ph-check-circle"></i> Fast 1-click counter checkout with Cash, UPI &amp; Card</li>
-                    <li><i class="ph-fill ph-check-circle"></i> Auto-print 58mm / 80mm thermal parcel KOT &amp; bill</li>
-                    <li><i class="ph-fill ph-check-circle"></i> Instant digital invoice sharing directly on WhatsApp</li>
+                    <li><i class="ph-fill ph-check-circle"></i> <span>Fast <strong>1-Click Checkout</strong> with split Cash, UPI &amp; Card</span></li>
+                    <li><i class="ph-fill ph-check-circle"></i> <span>Auto-print <strong>58mm / 80mm</strong> thermal parcel KOT &amp; bill</span></li>
+                    <li><i class="ph-fill ph-check-circle"></i> <span>Instant digital invoice sharing directly on <strong>WhatsApp</strong></span></li>
                 </ul>
+                <div class="bb-mode-footer-chip bb-mode-footer-takeaway">
+                    <i class="ph-fill ph-lightning"></i>
+                    <span>Works both online &amp; offline with automatic batch sync when internet returns!</span>
+                </div>
             </div>
 
             <!-- Home Delivery with Google Maps -->
-            <div class="bb-mode-card bb-mode-featured">
-                <span class="bb-mode-ribbon">Google Maps GPS</span>
-                <div class="bb-mode-icon bb-mode-icon-delivery">
-                    <i class="ph-fill ph-moped"></i>
+            <div class="bb-mode-card bb-mode-delivery">
+                <div class="bb-mode-card-top">
+                    <div class="bb-mode-icon bb-mode-icon-delivery">
+                        <i class="ph-fill ph-moped"></i>
+                    </div>
+                    <span class="bb-mode-badge bb-mode-badge-delivery">Google Maps GPS</span>
                 </div>
                 <h3>Home Delivery with Google Maps</h3>
-                <p>Accept direct doorstep orders from your QR menu or POS counter with pinpoint Google Maps delivery addresses and zero third-party commission.</p>
+                <p>Accept direct doorstep orders from your QR menu or POS counter with pinpoint Google Maps addresses and zero commission.</p>
                 <ul class="bb-mode-list">
-                    <li><i class="ph-fill ph-check-circle"></i> <strong>Google Maps Address Search</strong> &amp; draggable location pin</li>
-                    <li><i class="ph-fill ph-check-circle"></i> One-tap <strong>"Locate Me (GPS)"</strong> auto-fills exact customer coordinates</li>
-                    <li><i class="ph-fill ph-check-circle"></i> Flat/House/Landmark details + 1-click Google Maps navigation for riders</li>
+                    <li><i class="ph-fill ph-check-circle"></i> <span><strong>Google Maps Address Search</strong> &amp; draggable location pin</span></li>
+                    <li><i class="ph-fill ph-check-circle"></i> <span>One-tap <strong>"Locate Me (GPS)"</strong> auto-fills exact coordinates</span></li>
+                    <li><i class="ph-fill ph-check-circle"></i> <span>Landmark details + <strong>1-click Google Maps</strong> navigation for riders</span></li>
                 </ul>
-                <div class="bb-map-preview-chip">
+                <div class="bb-mode-footer-chip bb-mode-footer-delivery">
                     <i class="ph-fill ph-map-pin-line"></i>
-                    <span>Delivery address &amp; map pin visible in Pending Orders, Order Master, KDS &amp; Invoices!</span>
+                    <span>Delivery address &amp; map pin visible in Pending Orders, Order Master &amp; Invoices!</span>
                 </div>
             </div>
         </div>

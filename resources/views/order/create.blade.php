@@ -905,6 +905,7 @@
 <script>
 let orderItems = [];
 let isGstRegistered = {{ isset($restaurant_gstin) && $restaurant_gstin ? 'true' : 'false' }};
+let isRoundOffEnabled = {{ (!isset($is_round_off_enabled) || $is_round_off_enabled) ? 'true' : 'false' }};
 let restaurantGstPercentage = {{ $restaurant_gst_percentage ?? 0 }};
 let currentCustomizingDish = null;
 window.POS_RESTAURANT_ADDONS = @json($restaurant_addons ?? []);
@@ -1042,8 +1043,8 @@ function updateSummary() {
     }
 
     let grandTotal = netTotalTaxable + totalGst + totalVat;
-    let finalTotal = Math.round(grandTotal);
-    let roundOff = finalTotal - grandTotal;
+    let finalTotal = isRoundOffEnabled ? Math.round(grandTotal) : parseFloat(grandTotal.toFixed(2));
+    let roundOff = isRoundOffEnabled ? (finalTotal - grandTotal) : 0;
     
     $('#original_subtotal').text(originalSubtotal.toFixed(2));
     $('#item_discount_total').text(totalItemDiscount.toFixed(2));
@@ -1068,7 +1069,7 @@ function updateSummary() {
         $('#order_discount_amount').text('0.00');
     }
     
-    if (Math.abs(roundOff) > 0.01) {
+    if (isRoundOffEnabled && Math.abs(roundOff) > 0.01) {
         $('#round_off_item').show();
         $('#round_off').text(`{{ restaurant_currency_symbol() }}${roundOff.toFixed(2)}`);
     } else {

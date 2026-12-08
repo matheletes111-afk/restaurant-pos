@@ -154,6 +154,16 @@
                                                         @endif
                                                     </td>
                                                 </tr>
+                                                @if(!empty($billing_gst_data['has_gst']))
+                                                <tr>
+                                                    <th>Billing GST Details:</th>
+                                                    <td>
+                                                        <div class="fw-bold">{{ $billing_gst_data['billing_company_name'] ?? '' }}</div>
+                                                        <div class="small text-muted">{{ $billing_gst_data['billing_company_details'] ?? '' }}</div>
+                                                        <div class="small fw-bold text-primary mt-1">GSTIN: {{ $billing_gst_data['billing_gst_number'] ?? '' }}</div>
+                                                    </td>
+                                                </tr>
+                                                @endif
                                                 @if(isset($is_upgrade) && $is_upgrade && isset($existing_subscription) && $existing_subscription)
                                                 <tr>
                                                     <th>Previous Plan:</th>
@@ -345,6 +355,10 @@
                         formData.append('razorpay_signature', response.razorpay_signature || '');
                         formData.append('plan_id', config.planId);
                         formData.append('user_id', config.userId);
+                        formData.append('has_gst', {{ !empty($billing_gst_data['has_gst']) ? '1' : '0' }});
+                        formData.append('billing_company_name', @json($billing_gst_data['billing_company_name'] ?? ''));
+                        formData.append('billing_company_details', @json($billing_gst_data['billing_company_details'] ?? ''));
+                        formData.append('billing_gst_number', @json($billing_gst_data['billing_gst_number'] ?? ''));
                         formData.append('is_one_time', config.isOneTime ? '1' : '0');
 
                         if (config.existingSubscriptionId) {

@@ -585,6 +585,8 @@ Route::match(['get', 'post'], 'admin/temp-order/reject/{id}', [App\Http\Controll
     
         Route::get('/payment-history', [App\Http\Controllers\PaymentHistoryController::class, 'index'])->name('admin.payment.history');
         Route::get('/payment-history/{id}', [App\Http\Controllers\PaymentHistoryController::class, 'show'])->name('admin.payment.history.show');
+        Route::get('/admin/gst-report', [App\Http\Controllers\Admin\SubscriptionGstReportController::class, 'index'])->name('admin.gst.report');
+        Route::get('/admin/gst-report/export', [App\Http\Controllers\Admin\SubscriptionGstReportController::class, 'exportExcel'])->name('admin.gst.report.export');
    
 
 

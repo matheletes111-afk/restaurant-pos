@@ -286,6 +286,29 @@
                                     <small class="info-text">Used across menu, Rapid Bill, orders, receipts, and reports (Default: INR / ₹)</small>
                                 </div>
                             </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="d-block">Bill Round Off Calculation</label>
+                                    @php
+                                        $isRoundOffEnabled = old('round_off_enabled', $restaurant->round_off_enabled ?? true);
+                                    @endphp
+                                    <div class="d-flex align-items-center justify-content-between p-3 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                                        <div>
+                                            <div class="fw-semibold text-dark" style="font-size: 0.92rem;">
+                                                <i class="fas fa-calculator text-primary me-1"></i> Auto Round Off Grand Total
+                                            </div>
+                                            <small class="text-muted d-block">
+                                                Applies across Rapid Billing, Order Management &amp; QR / Temp Orders (Default: ON)
+                                            </small>
+                                        </div>
+                                        <div class="form-check form-switch m-0 ms-3">
+                                            <input class="form-check-input" type="checkbox" role="switch" id="roundOffEnabledToggle" name="round_off_enabled" value="1"
+                                                   style="width: 3em; height: 1.5em; cursor: pointer;"
+                                                   {{ $isRoundOffEnabled ? 'checked' : '' }}>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Thermal Print Setup (80mm vs 58mm) -->
@@ -439,6 +462,14 @@
                             <span class="badge bg-success text-white mt-1" style="font-size: 0.78rem;">
                                 {{ $restaurant->currency_code ?? 'INR' }} ({{ $restaurant->currency_symbol ?? '₹' }})
                             </span>
+                        </div>
+                        <div class="mb-3 pt-2 border-top">
+                            <strong><i class="fas fa-calculator me-1"></i> Round Off Setting:</strong><br>
+                            @if($restaurant->isRoundOffEnabled())
+                                <span class="badge bg-success text-white mt-1" style="font-size: 0.75rem;">ON (Auto Round Off)</span>
+                            @else
+                                <span class="badge bg-secondary text-white mt-1" style="font-size: 0.75rem;">OFF (Exact Decimals)</span>
+                            @endif
                         </div>
                         <div class="mb-3 pt-2 border-top">
                             <strong><i class="fas fa-print me-1"></i> Thermal Receipt Setup:</strong><br>

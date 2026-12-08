@@ -158,7 +158,9 @@ class OrderApiController extends Controller
         }
         
         // Calculate order totals
-        $totals = $this->calculateOrderTotals($calculatedItems, $orderDiscountPercent, $isGstRegistered);
+        $apiRestaurant = RestaurantMaster::find($restaurantId);
+        $isRoundOffEnabled = $apiRestaurant ? $apiRestaurant->isRoundOffEnabled() : true;
+        $totals = $this->calculateOrderTotals($calculatedItems, $orderDiscountPercent, $isGstRegistered, $isRoundOffEnabled);
         
         // Generate order number
         $todayCount = OrderManage::where('restaurant_id', $restaurantId)
@@ -460,8 +462,10 @@ class OrderApiController extends Controller
             $totalBeforeDiscount = $totalTaxable + $totalGst;
             $discountAmount = ($totalBeforeDiscount * $orderDiscountPercent) / 100;
             $grandTotal = $totalBeforeDiscount - $discountAmount;
-            $finalTotal = round($grandTotal);
-            $roundOff = $finalTotal - $grandTotal;
+            $apiRestaurant = RestaurantMaster::find($restaurantId);
+            $isRoundOffEnabled = $apiRestaurant ? $apiRestaurant->isRoundOffEnabled() : true;
+            $finalTotal = $isRoundOffEnabled ? round($grandTotal) : round($grandTotal, 2);
+            $roundOff = $isRoundOffEnabled ? ($finalTotal - $grandTotal) : 0;
 
             // Update order with recalculated totals
             $order->total_amount = $originalSubtotal;
@@ -560,8 +564,10 @@ class OrderApiController extends Controller
             $totalBeforeDiscount = $totalTaxable + $totalGst;
             $discountAmount = ($totalBeforeDiscount * $orderDiscountPercent) / 100;
             $grandTotal = $totalBeforeDiscount - $discountAmount;
-            $finalTotal = round($grandTotal);
-            $roundOff = $finalTotal - $grandTotal;
+            $apiRestaurant = RestaurantMaster::find($restaurantId);
+            $isRoundOffEnabled = $apiRestaurant ? $apiRestaurant->isRoundOffEnabled() : true;
+            $finalTotal = $isRoundOffEnabled ? round($grandTotal) : round($grandTotal, 2);
+            $roundOff = $isRoundOffEnabled ? ($finalTotal - $grandTotal) : 0;
 
             // Update order with recalculated totals
             $order->total_amount = $originalSubtotal;
@@ -1033,7 +1039,7 @@ class OrderApiController extends Controller
     /**
      * Calculate order totals
      */
-    private function calculateOrderTotals($items, $orderDiscountPercent = 0, $isGstRegistered = false)
+    private function calculateOrderTotals($items, $orderDiscountPercent = 0, $isGstRegistered = false, $isRoundOffEnabled = true)
     {
         $originalSubtotal = 0;
         $totalTaxable = 0;
@@ -1058,8 +1064,8 @@ class OrderApiController extends Controller
         $totalBeforeDiscount = $totalTaxable + $totalGst;
         $orderDiscountAmount = ($totalBeforeDiscount * $orderDiscountPercent) / 100;
         $grandTotal = $totalBeforeDiscount - $orderDiscountAmount;
-        $finalTotal = round($grandTotal);
-        $roundOff = $finalTotal - $grandTotal;
+        $finalTotal = $isRoundOffEnabled ? round($grandTotal) : round($grandTotal, 2);
+        $roundOff = $isRoundOffEnabled ? ($finalTotal - $grandTotal) : 0;
         
         return [
             'original_subtotal' => $originalSubtotal,

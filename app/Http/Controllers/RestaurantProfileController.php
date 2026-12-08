@@ -150,6 +150,7 @@ class RestaurantProfileController extends Controller
             $restaurant->fssai_number = $request->fssai_number;
             $restaurant->gst_percentage = $request->gst_percentage ?? 0;
             $restaurant->vat_percentage = $request->vat_percentage ?? 0;
+            $restaurant->round_off_enabled = $request->boolean('round_off_enabled');
 
             if ($request->filled('currency_id')) {
                 $selectedCurrency = Currency::find($request->currency_id);

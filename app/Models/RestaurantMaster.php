@@ -24,6 +24,7 @@ class RestaurantMaster extends Model
         'fssai_number',
         'gst_percentage',
         'vat_percentage',
+        'round_off_enabled',
         'currency_id',
         'currency_code',
         'currency_symbol',
@@ -41,7 +42,8 @@ class RestaurantMaster extends Model
     
     protected $casts = [
         'gst_percentage' => 'decimal:2',
-        'vat_percentage' => 'decimal:2'
+        'vat_percentage' => 'decimal:2',
+        'round_off_enabled' => 'boolean'
     ];
 
     /**
@@ -52,6 +54,9 @@ class RestaurantMaster extends Model
         static::creating(function ($restaurant) {
             if (empty($restaurant->restaurant_id_unique)) {
                 $restaurant->restaurant_id_unique = static::generateUniqueRestaurantId();
+            }
+            if ($restaurant->round_off_enabled === null) {
+                $restaurant->round_off_enabled = true;
             }
             if (empty($restaurant->currency_code)) {
                 $restaurant->currency_code = 'INR';
@@ -69,6 +74,11 @@ class RestaurantMaster extends Model
                 clear_restaurant_currency_cache((int) $restaurant->id);
             }
         });
+    }
+
+    public function isRoundOffEnabled(): bool
+    {
+        return $this->round_off_enabled === null ? true : (bool) $this->round_off_enabled;
     }
 
     public function currency()

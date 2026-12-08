@@ -434,6 +434,12 @@ public function store(Request $request)
         $orderType = $rawOrderType;
     }
 
+    $tempRestaurant = RestaurantMaster::find($request->restaurant_id);
+    $isRoundOffEnabled = $tempRestaurant ? $tempRestaurant->isRoundOffEnabled() : true;
+    $rawTempGrandTotal = $totalTaxable + $totalGst + $totalVat;
+    $finalTempGrandTotal = $isRoundOffEnabled ? round($rawTempGrandTotal) : round($rawTempGrandTotal, 2);
+    $tempRoundOff = $isRoundOffEnabled ? ($finalTempGrandTotal - $rawTempGrandTotal) : 0;
+
     $tempOrder = TempOrder::create([
         'table_id' => $orderType === 'DELIVERY' ? null : $request->table_id,
         'order_id' => $orderNo,
@@ -453,8 +459,8 @@ public function store(Request $request)
         'vat_amount' => $totalVat,
         'discount' => $totalItemDiscount,
         'discount_percentage' => 0,
-        'grand_total' => $totalTaxable + $totalGst + $totalVat,
-        'round_off' => 0,
+        'grand_total' => $finalTempGrandTotal,
+        'round_off' => $tempRoundOff,
         'is_gst_bill' => $isGstRegistered ? 'YES' : 'NO',
         'restaurant_gst_percentage' => $restaurantGstPercentage,
         'restaurant_gstin' => $restaurantGstin,
@@ -780,9 +786,12 @@ public function store(Request $request)
         $gstAmount = $computedGst;
         $vatAmount = floatval($mainOrder->vat_amount > 0 ? $mainOrder->vat_amount : $computedVat);
         $discount = $totalDiscount;
-        $grandTotal = round(($taxableAmount - $orderDiscAmt) + $gstAmount + $vatAmount);
+        $rawOrderGrandTotal = ($taxableAmount - $orderDiscAmt) + $gstAmount + $vatAmount;
+        $isRoundOffEnabled = $restaurant_details ? $restaurant_details->isRoundOffEnabled() : true;
+        $grandTotal = $isRoundOffEnabled ? round($rawOrderGrandTotal) : round($rawOrderGrandTotal, 2);
+        $computedRoundOff = $isRoundOffEnabled ? ($grandTotal - $rawOrderGrandTotal) : 0;
 
-        if (abs(floatval($mainOrder->grand_total) - $grandTotal) > 0.01) {
+        if (abs(floatval($mainOrder->grand_total) - $grandTotal) > 0.01 || abs(floatval($mainOrder->round_off ?? 0) - $computedRoundOff) > 0.01) {
             $mainOrder->update([
                 'total_amount' => $subtotal,
                 'taxable_amount' => $taxableAmount,
@@ -790,7 +799,7 @@ public function store(Request $request)
                 'vat_amount' => $vatAmount,
                 'discount' => $discount,
                 'grand_total' => $grandTotal,
-                'round_off' => $grandTotal - (($taxableAmount - $orderDiscAmt) + $gstAmount + $vatAmount),
+                'round_off' => $computedRoundOff,
             ]);
         }
         $isGstBill = ($mainOrder->is_gst_bill ?? 'NO') === 'YES';

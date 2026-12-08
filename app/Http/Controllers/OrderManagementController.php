@@ -75,6 +75,7 @@ class OrderManagementController extends Controller
         $data['restaurant_gstin'] = $restaurant->gstin ?? null;
         $data['restaurant_gst_percentage'] = $restaurant->gst_percentage ?? 0;
         $data['is_gst_registered'] = !empty($restaurant->gstin);
+        $data['is_round_off_enabled'] = $restaurant ? $restaurant->isRoundOffEnabled() : true;
         
         // Get all active restaurant addons
         $data['restaurant_addons'] = DishAddon::where('restaurant_id', auth()->user()->restaurant_id)
@@ -198,12 +199,16 @@ class OrderManagementController extends Controller
             ? floatval($order->discount_percentage ?? 0)
             : floatval($order->discount ?? 0);
 
+        $isRoundOffEnabled = $restaurant ? $restaurant->isRoundOffEnabled() : true;
+        $data['is_round_off_enabled'] = $isRoundOffEnabled;
+
         $totals = $this->calculateOrderTotals(
             $calcItems,
             $orderDiscountValue,
             $orderDiscountType,
             $is_gst_registered,
-            $restaurant_gst_percentage
+            $restaurant_gst_percentage,
+            $isRoundOffEnabled
         );
 
         $originalSubtotal = $totals['original_subtotal'];
@@ -366,7 +371,7 @@ class OrderManagementController extends Controller
     /**
      * Calculate order totals with overall order discount applied on taxable amount before GST/VAT
      */
-    private function calculateOrderTotals($items, $orderDiscountValue = 0, $orderDiscountType = 'FIXED', $isGstRegistered = false, $restaurantGstPercentage = 0)
+    private function calculateOrderTotals($items, $orderDiscountValue = 0, $orderDiscountType = 'FIXED', $isGstRegistered = false, $restaurantGstPercentage = 0, $isRoundOffEnabled = true)
     {
         $originalSubtotal = 0;
         $foodTaxable = 0;
@@ -432,8 +437,8 @@ class OrderManagementController extends Controller
         }
 
         $grandTotal = $netTotalTaxable + $totalGst + $totalVat;
-        $finalTotal = round($grandTotal);
-        $roundOff = $finalTotal - $grandTotal;
+        $finalTotal = $isRoundOffEnabled ? round($grandTotal) : round($grandTotal, 2);
+        $roundOff = $isRoundOffEnabled ? ($finalTotal - $grandTotal) : 0;
         
         return [
             'original_subtotal' => $originalSubtotal,
@@ -588,7 +593,9 @@ class OrderManagementController extends Controller
         }
         
         // Calculate order totals
-        $totals = $this->calculateOrderTotals($calculatedItems, $orderDiscountValue, $orderDiscountType, $isGstRegistered, $restaurantGstPercentage);
+        $storeRestaurant = RestaurantMaster::find(auth()->user()->restaurant_id);
+        $isRoundOffEnabled = $storeRestaurant ? $storeRestaurant->isRoundOffEnabled() : true;
+        $totals = $this->calculateOrderTotals($calculatedItems, $orderDiscountValue, $orderDiscountType, $isGstRegistered, $restaurantGstPercentage, $isRoundOffEnabled);
         
         // Generate order number
         $restaurantId = auth()->user()->restaurant_id;
@@ -1080,12 +1087,15 @@ class OrderManagementController extends Controller
                 ];
             }
 
+            $updateRestaurant = RestaurantMaster::find(auth()->user()->restaurant_id);
+            $isRoundOffEnabled = $updateRestaurant ? $updateRestaurant->isRoundOffEnabled() : true;
             $totals = $this->calculateOrderTotals(
                 $calcItems,
                 $orderDiscountValue,
                 $orderDiscountType,
                 $isGstRegistered,
-                $restaurantGstPercentage
+                $restaurantGstPercentage,
+                $isRoundOffEnabled
             );
 
             $finalTotal = $totals['final_total'];
@@ -1432,8 +1442,9 @@ private function prepareReceiptData($order)
     $totalBeforeOrderDiscount = $totalTaxable + $totalGst + $totalVat;
     $orderDiscountAmount = ($totalBeforeOrderDiscount * $orderDiscountPercent) / 100;
     $grandTotal = (float)($order->grand_total ?? ($totalBeforeOrderDiscount - $orderDiscountAmount));
-    $finalTotal = round($grandTotal);
-    $roundOff = (float)($order->round_off ?? ($finalTotal - $grandTotal));
+    $isRoundOffEnabled = $restaurant_details ? $restaurant_details->isRoundOffEnabled() : true;
+    $finalTotal = $isRoundOffEnabled ? round($grandTotal) : round($grandTotal, 2);
+    $roundOff = $isRoundOffEnabled ? (float)($order->round_off ?? ($finalTotal - $grandTotal)) : 0;
 
     $payments = OrderToPayment::where('order_id', $order->id)
         ->orderBy('created_at', 'desc')

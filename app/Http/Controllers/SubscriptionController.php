@@ -47,7 +47,8 @@ class SubscriptionController extends Controller
                 ->with('warning', 'You already have an active subscription for this plan.');
         }
         
-        return view('admin.subscriptions.create', compact('plan', 'user'));
+        $restaurant = RestaurantMaster::find($subRestaurantId);
+        return view('admin.subscriptions.create', compact('plan', 'user', 'restaurant'));
     }
 
     // Process subscription creation - UPDATED TO HANDLE FREE PLANS
@@ -69,18 +70,55 @@ class SubscriptionController extends Controller
             return redirect()->route('plans.index')
                 ->with('warning', 'You already have an active subscription for this plan.');
         }
+
+        // Validate optional/conditional GST billing details before proceeding
+        $gstValidator = Validator::make($request->all(), [
+            'has_gst' => 'nullable|boolean',
+            'billing_company_name' => 'required_if:has_gst,1,true,on|nullable|string|max:255',
+            'billing_company_details' => 'required_if:has_gst,1,true,on|nullable|string|max:1000',
+            'billing_gst_number' => 'required_if:has_gst,1,true,on|nullable|string|max:50',
+        ], [
+            'billing_company_name.required_if' => 'Please enter the Billing Company Name.',
+            'billing_company_details.required_if' => 'Please enter the Billing Company Details / Address.',
+            'billing_gst_number.required_if' => 'Please enter the Billing GST Number.',
+        ]);
+
+        if ($gstValidator->fails()) {
+            return redirect()->back()
+                ->withErrors($gstValidator)
+                ->withInput();
+        }
         
         // Handle FREE PLAN (price = 0)
         if ($plan->price == 0) {
-            return $this->activateFreePlan($user, $plan);
+            return $this->activateFreePlan($user, $plan, $request);
         }
         
         // Handle PAID PLAN (price > 0)
         return $this->processPaidPlan($user, $plan, $request);
     }
 
+    private function extractBillingGstData(?Request $request): array
+    {
+        if (!$request || !$request->boolean('has_gst')) {
+            return [
+                'has_gst' => false,
+                'billing_company_name' => null,
+                'billing_company_details' => null,
+                'billing_gst_number' => null,
+            ];
+        }
+
+        return [
+            'has_gst' => true,
+            'billing_company_name' => trim((string) $request->input('billing_company_name', '')) ?: null,
+            'billing_company_details' => trim((string) $request->input('billing_company_details', '')) ?: null,
+            'billing_gst_number' => strtoupper(trim((string) $request->input('billing_gst_number', ''))) ?: null,
+        ];
+    }
+
     // Activate free plan with trial check
-    private function activateFreePlan($user, $plan)
+    private function activateFreePlan($user, $plan, ?Request $request = null)
     {
         $subRestaurantId = $user->getSubscriptionRestaurantId() ?? $user->restaurant_id;
 
@@ -99,6 +137,8 @@ class SubscriptionController extends Controller
         DB::beginTransaction();
         
         try {
+            $billingGstData = $this->extractBillingGstData($request);
+
             // 1. Create subscription record
             $subscription = new Subscription();
             $subscription->user_id = $subRestaurantId;
@@ -110,6 +150,10 @@ class SubscriptionController extends Controller
             $subscription->end_date = now()->addDays(30);
             $subscription->renewal_date = now()->addDays($plan->duration_days);
             $subscription->auto_renew = 0; // Free plans don't auto-renew
+            $subscription->has_gst = $billingGstData['has_gst'];
+            $subscription->billing_company_name = $billingGstData['billing_company_name'];
+            $subscription->billing_company_details = $billingGstData['billing_company_details'];
+            $subscription->billing_gst_number = $billingGstData['billing_gst_number'];
             $subscription->save();
 
             // 2. Create payment record for free plan
@@ -156,6 +200,7 @@ class SubscriptionController extends Controller
 
         try {
             $subRestaurantId = $user->getSubscriptionRestaurantId() ?? $user->restaurant_id;
+            $billingGstData = $this->extractBillingGstData($request);
 
             // 1. Customer Management (Self-healing & verified with Razorpay API)
             $restaurant = RestaurantMaster::find($subRestaurantId);
@@ -290,7 +335,8 @@ class SubscriptionController extends Controller
                 'currency' => $currency ?? strtoupper($plan->currency ?? 'INR'),
                 'existing_subscription_id' => $existingSubscription->id ?? null,
                 'refund_amount' => $refundAmount,
-                'credit_amount' => $refundAmount
+                'credit_amount' => $refundAmount,
+                'billing_gst_data' => $billingGstData,
             ]);
 
             // 6. Return to payment page
@@ -305,7 +351,8 @@ class SubscriptionController extends Controller
                 'currency' => $currency ?? strtoupper($plan->currency ?? 'INR'),
                 'is_upgrade' => isset($existingSubscription),
                 'existing_subscription' => $existingSubscription ?? null,
-                'refund_amount' => $refundAmount
+                'refund_amount' => $refundAmount,
+                'billing_gst_data' => $billingGstData,
             ]);
 
         } catch (\Exception $e) {
@@ -472,7 +519,13 @@ class SubscriptionController extends Controller
             'is_upgrade' => session('existing_subscription_id') ? true : false,
             'existing_subscription' => session('existing_subscription_id') ? Subscription::find(session('existing_subscription_id')) : null,
             'is_payment_method_update' => session('is_payment_method_update', false),
-            'old_subscription_id' => session('old_subscription_id')
+            'old_subscription_id' => session('old_subscription_id'),
+            'billing_gst_data' => session('billing_gst_data', [
+                'has_gst' => false,
+                'billing_company_name' => null,
+                'billing_company_details' => null,
+                'billing_gst_number' => null,
+            ]),
         ]);
     }
 
@@ -785,6 +838,11 @@ class SubscriptionController extends Controller
                     $subscription->user_id = $subRestaurantId;
                 }
 
+                $billingGstData = session('billing_gst_data');
+                if (!is_array($billingGstData)) {
+                    $billingGstData = $this->extractBillingGstData($request);
+                }
+
                 $subscription->plan_id = $plan->id;
                 $subscription->razorpay_subscription_id = $targetRzpSubId;
                 $subscription->razorpay_plan_id = $plan->razorpay_plan_id;
@@ -793,6 +851,10 @@ class SubscriptionController extends Controller
                 $subscription->end_date = $endDate;
                 $subscription->renewal_date = $renewalDate;
                 $subscription->auto_renew = $autoRenew; // 0 for 365 days plan
+                $subscription->has_gst = !empty($billingGstData['has_gst']);
+                $subscription->billing_company_name = $billingGstData['billing_company_name'] ?? null;
+                $subscription->billing_company_details = $billingGstData['billing_company_details'] ?? null;
+                $subscription->billing_gst_number = $billingGstData['billing_gst_number'] ?? null;
                 $subscription->save();
             }
 
@@ -834,6 +896,7 @@ class SubscriptionController extends Controller
                 'user_id',
                 'payable_amount',
                 'existing_subscription_id',
+                'billing_gst_data',
                 'credit_amount',
                 'refund_amount',
                 'is_payment_method_update',
@@ -1078,6 +1141,7 @@ class SubscriptionController extends Controller
                 'user_id',
                 'payable_amount',
                 'existing_subscription_id',
+                'billing_gst_data',
                 'credit_amount',
                 'refund_amount',
                 'is_payment_method_update',

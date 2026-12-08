@@ -493,13 +493,81 @@
                             </div>
                             
                             <!-- Form Actions -->
+                            @php
+                                $billRest = $restaurant ?? ($user->restaurant ?? null);
+                                $billRestGstin = trim((string) ($billRest->gstin ?? ''));
+                                $billRestName = trim((string) ($billRest->name ?? ''));
+                                $billRestAddr = trim((string) ($billRest->address ?? ''));
+                                if (!empty($billRest->pincode)) {
+                                    $billRestAddr = trim($billRestAddr . ($billRestAddr !== '' ? ', ' : '') . $billRest->pincode);
+                                }
+                                $defaultHasGst = old('_token') !== null
+                                    ? (bool) old('has_gst')
+                                    : ($billRestGstin !== '');
+                            @endphp
                             <div class="checkout-actions-wrapper">
                                 <form action="{{ route('admin.subscriptions.store', $plan->id) }}" method="POST">
                                     @csrf
                                     <input type="hidden" name="plan_id" value="{{ $plan->id }}">
+
+                                    {{-- Optional GST Billing Details (Per-Subscription Snapshot) --}}
+                                    <div class="mb-3 p-3 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0; text-align: left; max-width: 560px; margin: 0 auto 16px;">
+                                        <div class="form-check d-flex align-items-center gap-2 mb-0">
+                                            <input class="form-check-input mt-0" type="checkbox" name="has_gst" id="checkout_has_gst_checkbox" value="1" {{ $defaultHasGst ? 'checked' : '' }} style="cursor: pointer; width: 1.2em; height: 1.2em; accent-color: var(--primary);">
+                                            <label class="form-check-label fw-bold text-dark mb-0" for="checkout_has_gst_checkbox" style="font-size: 0.92rem; cursor: pointer;">
+                                                Do you have a GST? <span class="text-muted fw-normal small">(Optional — for GST tax invoice)</span>
+                                            </label>
+                                        </div>
+
+                                        <div id="billing_gst_fields_box" class="mt-3 pt-3 border-top" style="display: {{ $defaultHasGst ? 'block' : 'none' }}; border-color: #e2e8f0 !important;">
+                                            <div class="mb-2">
+                                                <label for="billing_company_name" class="form-label small fw-bold text-dark mb-1">
+                                                    Billing Company Name <span class="text-danger">*</span>
+                                                </label>
+                                                <input type="text" class="form-control form-control-sm @error('billing_company_name') is-invalid @enderror"
+                                                       id="billing_company_name" name="billing_company_name"
+                                                       value="{{ old('billing_company_name', $billRestName) }}"
+                                                       placeholder="Enter legal / billing company name"
+                                                       {{ $defaultHasGst ? 'required' : '' }}>
+                                                @error('billing_company_name')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+
+                                            <div class="mb-2">
+                                                <label for="billing_company_details" class="form-label small fw-bold text-dark mb-1">
+                                                    Billing Company Details / Address <span class="text-danger">*</span>
+                                                </label>
+                                                <textarea class="form-control form-control-sm @error('billing_company_details') is-invalid @enderror"
+                                                          id="billing_company_details" name="billing_company_details" rows="2"
+                                                          placeholder="Enter billing company address & details"
+                                                          {{ $defaultHasGst ? 'required' : '' }}>{{ old('billing_company_details', $billRestAddr) }}</textarea>
+                                                @error('billing_company_details')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+
+                                            <div class="mb-1">
+                                                <label for="billing_gst_number" class="form-label small fw-bold text-dark mb-1">
+                                                    Billing GST Number (GSTIN) <span class="text-danger">*</span>
+                                                </label>
+                                                <input type="text" class="form-control form-control-sm text-uppercase @error('billing_gst_number') is-invalid @enderror"
+                                                       id="billing_gst_number" name="billing_gst_number"
+                                                       value="{{ old('billing_gst_number', $billRestGstin) }}"
+                                                       placeholder="e.g. 27ABCDE1234F1Z5" maxlength="50"
+                                                       {{ $defaultHasGst ? 'required' : '' }}>
+                                                @error('billing_gst_number')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+                                            <small class="text-muted d-block mt-1" style="font-size: 0.76rem;">
+                                                You can edit these pre-filled details for this subscription invoice.
+                                            </small>
+                                        </div>
+                                    </div>
                                     
                                     {{-- Terms & Conditions Acceptance Checkbox --}}
-                                    <div class="terms-card-wrapper mb-3 p-3 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0; text-align: left; max-width: 480px; margin: 0 auto 20px;">
+                                    <div class="terms-card-wrapper mb-3 p-3 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0; text-align: left; max-width: 560px; margin: 0 auto 20px;">
                                         <div class="form-check d-flex align-items-start gap-2 mb-0">
                                             <input class="form-check-input mt-1" type="checkbox" name="terms" id="checkout_terms_checkbox" style="cursor: pointer; width: 1.2em; height: 1.2em; accent-color: var(--primary);">
                                             <label class="form-check-label text-muted mb-0" for="checkout_terms_checkbox" style="font-size: 0.85rem; cursor: pointer; line-height: 1.45;">
@@ -555,6 +623,26 @@
                     submitBtn.classList.remove('is-active-ready');
                 }
             });
+        }
+
+        const gstCheckbox = document.getElementById('checkout_has_gst_checkbox');
+        const gstBox = document.getElementById('billing_gst_fields_box');
+        const gstRequiredInputs = ['billing_company_name', 'billing_company_details', 'billing_gst_number']
+            .map(id => document.getElementById(id))
+            .filter(Boolean);
+
+        function syncGstFieldsVisibility() {
+            if (!gstCheckbox || !gstBox) return;
+            const checked = gstCheckbox.checked;
+            gstBox.style.display = checked ? 'block' : 'none';
+            gstRequiredInputs.forEach(function(el) {
+                el.required = checked;
+            });
+        }
+
+        if (gstCheckbox) {
+            gstCheckbox.addEventListener('change', syncGstFieldsVisibility);
+            syncGstFieldsVisibility();
         }
     });
     </script>
