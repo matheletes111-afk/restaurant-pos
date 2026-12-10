@@ -19,6 +19,7 @@ class RestaurantMaster extends Model
         'address',
         'pincode',
         'gstin',
+        'show_gstin_on_bill',
         'vatin',
         'thermal_print_size',
         'fssai_number',
@@ -43,7 +44,8 @@ class RestaurantMaster extends Model
     protected $casts = [
         'gst_percentage' => 'decimal:2',
         'vat_percentage' => 'decimal:2',
-        'round_off_enabled' => 'boolean'
+        'round_off_enabled' => 'boolean',
+        'show_gstin_on_bill' => 'boolean'
     ];
 
     /**
@@ -57,6 +59,9 @@ class RestaurantMaster extends Model
             }
             if ($restaurant->round_off_enabled === null) {
                 $restaurant->round_off_enabled = true;
+            }
+            if ($restaurant->show_gstin_on_bill === null) {
+                $restaurant->show_gstin_on_bill = true;
             }
             if (empty($restaurant->currency_code)) {
                 $restaurant->currency_code = 'INR';
@@ -79,6 +84,11 @@ class RestaurantMaster extends Model
     public function isRoundOffEnabled(): bool
     {
         return $this->round_off_enabled === null ? true : (bool) $this->round_off_enabled;
+    }
+
+    public function shouldShowGstinOnBill(): bool
+    {
+        return $this->show_gstin_on_bill === null ? true : (bool) $this->show_gstin_on_bill;
     }
 
     public function currency()

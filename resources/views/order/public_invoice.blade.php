@@ -402,7 +402,10 @@
                         @if(!empty($order->restaurant->phone_number))
                             <i class="fa-solid fa-phone me-1"></i> {{ $order->restaurant->phone_number }}
                         @endif
-                        @if(!empty($order->restaurant->gstin))
+                        @php
+                            $pubShowGstin = !empty($order->restaurant->gstin) && $order->restaurant->shouldShowGstinOnBill();
+                        @endphp
+                        @if($pubShowGstin)
                             | <strong>GSTIN:</strong> {{ $order->restaurant->gstin }}
                         @endif
                         @if(!empty($order->restaurant->vatin))
@@ -450,6 +453,7 @@
                     @endif
                 </span>
             </div>
+            @endif
             <div class="pub-meta-item">
                 <span class="label">Invoice Type</span>
                 <span class="val">{{ $order->is_gst_bill == 'YES' ? 'Tax Invoice' : 'Retail Bill' }}</span>
@@ -700,7 +704,7 @@
 
                 @if($order->is_gst_bill == 'YES' && $pubDisplayGst > 0)
                     <div class="pub-calc-row text-primary">
-                        <span>GST ({{ $order->restaurant_gst_percentage ?? 0 }}%) @if(!empty($order->restaurant->gstin))<small class="text-muted">({{ $order->restaurant->gstin }})</small>@endif:</span>
+                        <span>GST ({{ $order->restaurant_gst_percentage ?? 0 }}%) @if($pubShowGstin ?? false)<small class="text-muted">({{ $order->restaurant->gstin }})</small>@endif:</span>
                         <span>+ {{ restaurant_currency_symbol($order->restaurant ?? null) }}{{ number_format($pubDisplayGst, 2) }}</span>
                     </div>
                 @endif

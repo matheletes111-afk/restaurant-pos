@@ -1038,7 +1038,7 @@
                                             @if(!empty($order->restaurant->pincode)) - {{ $order->restaurant->pincode }} @endif
                                             <br>
                                         @endif
-                                        @if(!empty($order->restaurant->gstin))
+                                        @if(!empty($order->restaurant->gstin) && $order->restaurant->shouldShowGstinOnBill())
                                             <strong>GSTIN:</strong> {{ $order->restaurant->gstin }} |
                                         @endif
                                         @if(!empty($order->restaurant->vatin))

@@ -311,11 +311,14 @@
                             @if(!empty($restaurant->phone_number ?? $restaurant->phone))
                                 Tel: {{ $restaurant->phone_number ?? $restaurant->phone }}<br>
                             @endif
-                            @if(!empty($restaurantGstin))
+                            @php
+                                $showOfflineGstin = !empty($restaurantGstin) && (!isset($restaurant) || $restaurant->shouldShowGstinOnBill());
+                            @endphp
+                            @if($showOfflineGstin)
                                 <strong>GSTIN:</strong> {{ $restaurantGstin }}
                             @endif
                             @if(!empty($restaurant->vatin))
-                                @if(!empty($restaurantGstin)) | @endif
+                                @if($showOfflineGstin) | @endif
                                 <strong>VATIN:</strong> {{ $restaurant->vatin }}
                             @endif
                         </div>
@@ -705,7 +708,7 @@
             restaurantName: @json($restaurant->name ?? 'Restaurant POS'),
             restaurantAddress: @json($restaurant->address ?? ''),
             restaurantPhone: @json($restaurant->phone_number ?? $restaurant->phone ?? ''),
-            restaurantGstin: @json($restaurantGstin ?? ''),
+            restaurantGstin: @json((!empty($restaurantGstin) && (!isset($restaurant) || $restaurant->shouldShowGstinOnBill())) ? $restaurantGstin : ''),
             restaurantVatin: @json($restaurant->vatin ?? ''),
             restaurantUpiId: @json($restaurant->upi_id ?? ''),
             restaurantQrUrl: @json(!empty($restaurant->qr_code_image) ? asset('storage/restaurant/' . $restaurant->qr_code_image) : ''),

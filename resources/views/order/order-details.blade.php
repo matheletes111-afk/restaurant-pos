@@ -720,7 +720,7 @@
                             <strong class="ml-2">GST Bill</strong>
                         </div>
                         <div>
-                            @if($order->restaurant_gstin)
+                            @if($order->restaurant_gstin && (!$order->restaurant || $order->restaurant->shouldShowGstinOnBill()))
                             <span class="badge badge-success">GSTIN: {{ $order->restaurant_gstin }}</span>
                             @endif
                             <span class="badge badge-info ml-1">GST: {{ $gstPercentage }}%</span>

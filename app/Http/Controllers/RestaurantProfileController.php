@@ -145,6 +145,7 @@ class RestaurantProfileController extends Controller
             $restaurant->address = $request->address;
             $restaurant->pincode = $request->pincode;
             $restaurant->gstin = $request->gstin;
+            $restaurant->show_gstin_on_bill = $request->has('show_gstin_on_bill') ? $request->boolean('show_gstin_on_bill') : true;
             $restaurant->vatin = $request->vatin ? trim($request->vatin) : null;
             $restaurant->thermal_print_size = $request->thermal_print_size ?: '80mm';
             $restaurant->fssai_number = $request->fssai_number;

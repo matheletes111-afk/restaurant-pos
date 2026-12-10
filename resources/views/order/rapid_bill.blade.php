@@ -1963,7 +1963,7 @@
             <span class="rapid-badge-speed">⚡ Fast POS</span>
           </h1>
           <div style="font-size: 0.78rem; color: #94a3b8;">
-            {{ $restaurant->name ?? 'Restaurant' }} @if(!empty($restaurant->gstin)) • GSTIN: {{ $restaurant->gstin }} @endif
+            {{ $restaurant->name ?? 'Restaurant' }} @if(!empty($restaurant->gstin) && $restaurant->shouldShowGstinOnBill()) • GSTIN: {{ $restaurant->gstin }} @endif
           </div>
         </div>
       </div>
@@ -5335,7 +5335,7 @@ function showRapidOfflineToast(message, type) {
       restaurantName: @json($restaurant->name ?? 'Restaurant POS'),
       restaurantAddress: @json($restaurant->address ?? ''),
       restaurantPhone: @json($restaurant->phone_number ?? $restaurant->phone ?? ''),
-      restaurantGstin: @json($restaurantGstin ?? ''),
+      restaurantGstin: @json((!empty($restaurantGstin) && (!isset($restaurant) || $restaurant->shouldShowGstinOnBill())) ? $restaurantGstin : ''),
       restaurantVatin: @json($restaurant->vatin ?? ''),
       restaurantUpiId: @json($restaurant->upi_id ?? ''),
       restaurantQrUrl: @json(!empty($restaurant->qr_code_image) ? asset('storage/restaurant/' . $restaurant->qr_code_image) : ''),

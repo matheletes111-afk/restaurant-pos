@@ -208,11 +208,14 @@
                 @if(!empty($restaurant_details->phone))
                 Tel: {{ $restaurant_details->phone }}<br>
                 @endif
-                @if(!empty($restaurant_details->gstin))
+                @php
+                    $showGstin = !empty($restaurant_details->gstin) && (!method_exists($restaurant_details, 'shouldShowGstinOnBill') || $restaurant_details->shouldShowGstinOnBill());
+                @endphp
+                @if($showGstin)
                 <strong>GSTIN:</strong> {{ $restaurant_details->gstin }}
                 @endif
                 @if(!empty($restaurant_details->vatin))
-                @if(!empty($restaurant_details->gstin)) | @endif
+                @if($showGstin) | @endif
                 <strong>VATIN:</strong> {{ $restaurant_details->vatin }}
                 @endif
             </div>

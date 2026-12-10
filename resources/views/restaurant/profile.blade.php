@@ -195,10 +195,26 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>GSTIN Number</label>
-                                    <input type="text" name="gstin" class="form-control" 
+                                    <input type="text" name="gstin" id="gstinInputField" class="form-control" 
                                            value="{{ old('gstin', $restaurant->gstin) }}" 
                                            placeholder="22AAAAA0000A1Z">
                                     <small class="info-text">Format: 15 characters (e.g., 29ABCDE1234F1Z5)</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row" id="showGstinOnBillRow" style="{{ old('gstin', $restaurant->gstin) ? '' : 'display: none;' }}">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Show GSTIN Number on Bill / Receipt</label>
+                                    @php
+                                        $showGstinVal = old('show_gstin_on_bill', ($restaurant->show_gstin_on_bill ?? true) ? '1' : '0');
+                                    @endphp
+                                    <select name="show_gstin_on_bill" class="form-control">
+                                        <option value="1" {{ (string) $showGstinVal === '1' ? 'selected' : '' }}>Yes (Show GSTIN on Receipt)</option>
+                                        <option value="0" {{ (string) $showGstinVal === '0' ? 'selected' : '' }}>No (Hide GSTIN on Receipt)</option>
+                                    </select>
+                                    <small class="info-text">By default Yes. Choose No to hide your GSTIN number from printed bills &amp; receipts.</small>
                                 </div>
                             </div>
                         </div>
@@ -576,6 +592,10 @@ gstInput.addEventListener('input', function () {
     this.value = this.value.toUpperCase().trim();
 
     const gstValue = this.value;
+    const showGstinRow = document.getElementById('showGstinOnBillRow');
+    if (showGstinRow) {
+        showGstinRow.style.display = gstValue !== '' ? '' : 'none';
+    }
 
     // GSTIN Regex
     const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
