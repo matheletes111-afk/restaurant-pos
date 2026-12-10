@@ -32,7 +32,9 @@ class Plan extends Model
         'multi_outlet_checkbox',
         'report_management_checkbox',
         'bar_management_checkbox',
+        'hrm_management_checkbox',
         'total_number_of_outlets',
+        'max_staff_count',
         'is_default_free',
         'is_default_paid',
         'is_default_plan',
@@ -50,6 +52,7 @@ class Plan extends Model
         'gst_amount' => 'decimal:2',
         'end_date' => 'datetime',
         'total_number_of_outlets' => 'integer',
+        'max_staff_count' => 'integer',
     ];
 
     public function isInternational(): bool
@@ -70,6 +73,20 @@ class Plan extends Model
     public function isBarManagementEnabled(): bool
     {
         return ($this->bar_management_checkbox === 'Y');
+    }
+
+    public function isHrmEnabled(): bool
+    {
+        return ($this->hrm_management_checkbox !== 'N');
+    }
+
+    public function getMaxStaffCount(): ?int
+    {
+        if ($this->max_staff_count === null || (int) $this->max_staff_count <= 0) {
+            return null;
+        }
+
+        return (int) $this->max_staff_count;
     }
 
     public function getMaxOutlets(): int

@@ -311,6 +311,27 @@
                       <small class="text-muted">Maximum number of branch outlets permitted (e.g. 2, 5, 10, or 0 for Unlimited)</small>
                     </div>
                   </div>
+
+                  <div class="col-md-6">
+                    <div class="form-group">
+                      <label for="max_staff_count">Maximum Staff Count</label>
+                      <input type="number" class="form-control" id="max_staff_count"
+                             name="max_staff_count"
+                             value="{{ old('max_staff_count') }}" min="1" placeholder="Leave empty for Unlimited">
+                      <small class="text-muted">Maximum staff members allowed (Leave empty = Unlimited)</small>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <div class="form-group">
+                      <label for="hrm_management_checkbox">HRM Management (Admin &amp; User HRM)</label>
+                      <select class="form-control" id="hrm_management_checkbox" name="hrm_management_checkbox">
+                        <option value="Y" {{ old('hrm_management_checkbox', 'Y') == 'Y' ? 'selected' : '' }}>Yes (Enabled)</option>
+                        <option value="N" {{ old('hrm_management_checkbox') == 'N' ? 'selected' : '' }}>No (Disabled)</option>
+                      </select>
+                      <small class="text-muted">Enable Attendance, Leave, Salary, User HRM &amp; Attendance Report</small>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="form-group">

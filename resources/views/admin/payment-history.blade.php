@@ -200,10 +200,13 @@
                                         @php
                                             $restaurantName = 'N/A';
                                             $restaurantOwner = 'N/A';
-                                            if ($payment->subscription && $payment->subscription->restaurant_details) {
-                                                $restaurantName = $payment->subscription->restaurant_details->name;
-                                                if ($payment->subscription->restaurant_details->owner) {
-                                                    $restaurantOwner = $payment->subscription->restaurant_details->owner->name;
+                                            $restObj = ($payment->subscription && $payment->subscription->restaurant_details)
+                                                ? $payment->subscription->restaurant_details
+                                                : $payment->restaurant;
+                                            if ($restObj) {
+                                                $restaurantName = $restObj->name;
+                                                if ($restObj->owner) {
+                                                    $restaurantOwner = $restObj->owner->name;
                                                 }
                                             }
                                         @endphp

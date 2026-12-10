@@ -35,12 +35,23 @@
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                @if(isset($maxStaffCount) && $maxStaffCount !== null)
+                    <span class="badge {{ ($canAddStaff ?? true) ? 'bg-info text-dark' : 'bg-danger text-white' }} px-3 py-2" style="font-size: 0.85rem;">
+                        <i class="fas fa-users me-1"></i> {{ $currentStaffCount ?? 0 }} / {{ $maxStaffCount }} Staff
+                    </span>
+                @endif
+                @if($isHrmEnabled ?? true)
                 <a href="{{ route('restaurant.attendance.index') }}" class="btn-staff-secondary" style="border-color: #cbd5e1; text-decoration: none;">
                     <i class="fas fa-user-clock text-primary me-1"></i>
                     <span>Daily Attendance</span>
                 </a>
+                @endif
                 @if(auth()->user()->hasPermission('staff', 'add'))
                 <button type="button" class="btn-staff-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+                <button type="button" class="btn-staff-primary" data-bs-toggle="modal" data-bs-target="#addModal"
+                        {{ !($canAddStaff ?? true) ? 'disabled' : '' }}
+                        title="{{ !($canAddStaff ?? true) ? 'Staff limit reached for your current plan' : 'Add Staff Member' }}">
                     <i class="fas fa-user-plus"></i>
                     <span>Add Staff Member</span>
                 </button>
@@ -205,7 +216,7 @@
                                     @endif
                                     <span>{{ $value->role_type }}</span>
                                 </span>
-                                @if($value->salary)
+                                @if(($isHrmEnabled ?? true) && $value->salary)
                                     <div class="mt-1" id="staffSalaryBadge_{{ $value->id }}">
                                         @if($value->salary->employment_type === 'hourly')
                                             <span class="badge bg-light text-secondary border small" title="Hourly Compensation" style="font-weight: 500;">
@@ -255,7 +266,7 @@
                                     </button>
                                     @endif
 
-                                    @if(auth()->user()->hasPermission('staff', 'edit') || auth()->user()->role_type === 'ADMIN')
+                                    @if(($isHrmEnabled ?? true) && (auth()->user()->hasPermission('staff', 'edit') || auth()->user()->role_type === 'ADMIN'))
                                     <a href="{{ route('restaurant.staff.operations', $value->id) }}"
                                        class="staff-btn-action btn-operation"
                                        title="Operation Type (Salary Management)">
@@ -359,7 +370,7 @@
                         <span class="staff-role-badge {{ $roleClass }}">
                             <span>{{ $value->role_type }}</span>
                         </span>
-                        @if($value->salary)
+                        @if(($isHrmEnabled ?? true) && $value->salary)
                             @if($value->salary->employment_type === 'hourly')
                                 <span class="badge bg-light text-secondary border small" title="Hourly Compensation">
                                     <i class="fas fa-clock text-warning me-1"></i>{{ restaurant_currency_symbol() }}{{ number_format($value->salary->hourly_wage, 2) }}/hr
@@ -396,7 +407,7 @@
                     </button>
                     @endif
 
-                    @if(auth()->user()->hasPermission('staff', 'edit') || auth()->user()->role_type === 'ADMIN')
+                    @if(($isHrmEnabled ?? true) && (auth()->user()->hasPermission('staff', 'edit') || auth()->user()->role_type === 'ADMIN'))
                     <a href="{{ route('restaurant.staff.operations', $value->id) }}"
                        class="btn btn-sm btn-outline-teal rounded-pill px-3">
                         <i class="fas fa-sliders-h me-1"></i> Operations

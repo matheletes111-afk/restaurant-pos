@@ -281,7 +281,9 @@ public function store(Request $request)
         $plan->multi_outlet_checkbox = $request->multi_outlet_checkbox ?? 'N';
         $plan->report_management_checkbox = $request->report_management_checkbox ?? 'Y';
         $plan->bar_management_checkbox = $request->bar_management_checkbox ?? 'N';
+        $plan->hrm_management_checkbox = ($request->input('hrm_management_checkbox', 'Y') === 'N') ? 'N' : 'Y';
         $plan->total_number_of_outlets = ($request->multi_outlet_checkbox === 'Y') ? (int) ($request->total_number_of_outlets ?? 1) : 1;
+        $plan->max_staff_count = ($request->filled('max_staff_count') && (int) $request->max_staff_count > 0) ? (int) $request->max_staff_count : null;
         $plan->is_default_plan = $request->is_default_plan ?? 'N';
         $plan->is_delete = 'N';
         $plan->plan_status = 'A';
@@ -319,7 +321,9 @@ public function store(Request $request)
         $history->multi_outlet_checkbox = $request->multi_outlet_checkbox ?? 'N';
         $history->report_management_checkbox = $request->report_management_checkbox ?? 'Y';
         $history->bar_management_checkbox = $request->bar_management_checkbox ?? 'N';
+        $history->hrm_management_checkbox = ($request->input('hrm_management_checkbox', 'Y') === 'N') ? 'N' : 'Y';
         $history->total_number_of_outlets = ($request->multi_outlet_checkbox === 'Y') ? (int) ($request->total_number_of_outlets ?? 1) : 1;
+        $history->max_staff_count = ($request->filled('max_staff_count') && (int) $request->max_staff_count > 0) ? (int) $request->max_staff_count : null;
         $history->save();
 
         return redirect()->route('plans.index')
@@ -509,7 +513,9 @@ public function update(Request $request, $id)
         $newUpdatedPlan->multi_outlet_checkbox = $request->multi_outlet_checkbox ?? 'N';
         $newUpdatedPlan->report_management_checkbox = $request->report_management_checkbox ?? 'Y';
         $newUpdatedPlan->bar_management_checkbox = $request->bar_management_checkbox ?? 'N';
+        $newUpdatedPlan->hrm_management_checkbox = ($request->input('hrm_management_checkbox', 'Y') === 'N') ? 'N' : 'Y';
         $newUpdatedPlan->total_number_of_outlets = ($request->multi_outlet_checkbox === 'Y') ? (int) ($request->total_number_of_outlets ?? 1) : 1;
+        $newUpdatedPlan->max_staff_count = ($request->filled('max_staff_count') && (int) $request->max_staff_count > 0) ? (int) $request->max_staff_count : null;
         $newUpdatedPlan->is_default_plan = $request->is_default_plan ?? 'N';
         $newUpdatedPlan->sort_order = $plan->sort_order ?? 0;
         $newUpdatedPlan->plan_status = 'A';
@@ -551,7 +557,9 @@ public function update(Request $request, $id)
         $insHis->multi_outlet_checkbox = $request->multi_outlet_checkbox ?? 'N';
         $insHis->report_management_checkbox = $request->report_management_checkbox ?? 'Y';
         $insHis->bar_management_checkbox = $request->bar_management_checkbox ?? 'N';
+        $insHis->hrm_management_checkbox = ($request->input('hrm_management_checkbox', 'Y') === 'N') ? 'N' : 'Y';
         $insHis->total_number_of_outlets = ($request->multi_outlet_checkbox === 'Y') ? (int) ($request->total_number_of_outlets ?? 1) : 1;
+        $insHis->max_staff_count = ($request->filled('max_staff_count') && (int) $request->max_staff_count > 0) ? (int) $request->max_staff_count : null;
         $insHis->save();
 
         return redirect()->route('plans.index')

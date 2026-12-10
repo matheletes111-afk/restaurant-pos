@@ -12,6 +12,7 @@ use App\Models\OrderManage;
 use App\Models\OrderItems;
 use App\Models\RestaurantMaster;
 use App\Models\DishAddon;
+use App\Models\TableReservation;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -49,15 +50,43 @@ class OrderManagementController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
+        $upcomingReservations = [];
+        foreach ($data['data'] as $tbl) {
+            $warnRes = TableReservation::getUpcomingWarningForTable((int) $tbl->id, (int) $restaurantId);
+            if ($warnRes) {
+                $upcomingReservations[$tbl->id] = [
+                    'id' => $warnRes->id,
+                    'customer_name' => $warnRes->customer_name,
+                    'time' => $warnRes->formatted_time,
+                ];
+            }
+        }
+        $data['upcomingReservations'] = $upcomingReservations;
+
         return view('order.index', $data);
     }
 
     // In OrderManagementController.php - create() method
-    public function create($table_id = null)
+    public function create($table_id = null, Request $request = null)
     {
+        $request = $request ?: request();
         $data = [];
         $data['takeaway'] = false;
         $data['table'] = null;
+        $data['prefill_customer_name'] = '';
+        $data['prefill_customer_phone'] = '';
+        $data['reservation_id'] = null;
+
+        if ($request->filled('reservation_id')) {
+            $res = TableReservation::where('id', (int) $request->input('reservation_id'))
+                ->where('restaurant_id', auth()->user()->restaurant_id)
+                ->first();
+            if ($res) {
+                $data['prefill_customer_name'] = $res->customer_name;
+                $data['prefill_customer_phone'] = $res->customer_phone;
+                $data['reservation_id'] = $res->id;
+            }
+        }
 
         if ($table_id === 'TAKEAWAY') {
             $data['takeaway'] = true;
@@ -694,6 +723,17 @@ class OrderManagementController extends Controller
             $order->restaurant_id = auth()->user()->restaurant_id;
             $order->user_id = auth()->user()->id;
             $order->save();
+
+            if ($request->filled('reservation_id')) {
+                TableReservation::where('id', (int) $request->input('reservation_id'))
+                    ->where('restaurant_id', auth()->user()->restaurant_id)
+                    ->update([
+                        'order_id' => $order->id,
+                        'status' => 'Allotted',
+                        'allotted_at' => now(),
+                        'updated_by' => auth()->id(),
+                    ]);
+            }
 
             // Record split payments in OrderToPayment history
             if ($cashAmount > 0) {

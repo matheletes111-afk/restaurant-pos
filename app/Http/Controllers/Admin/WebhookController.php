@@ -198,8 +198,17 @@ class WebhookController extends Controller
         }
 
         // Create or update payment record
-        $existingPayment = Payment::where('razorpay_order_id', $subscription['id'])
-            ->where('status', 'pending')
+        $orderIdFromPayment = $payment['order_id'] ?? null;
+        $existingPayment = Payment::where(function ($q) use ($subscription, $orderIdFromPayment, $payment) {
+                $q->where('razorpay_order_id', $subscription['id']);
+                if ($orderIdFromPayment) {
+                    $q->orWhere('razorpay_order_id', $orderIdFromPayment);
+                }
+                if (!empty($payment['id'])) {
+                    $q->orWhere('razorpay_payment_id', $payment['id']);
+                }
+            })
+            ->orderByDesc('id')
             ->first();
 
         $paymentData = [
@@ -388,16 +397,68 @@ class WebhookController extends Controller
 
         Log::info('Razorpay Payment Captured/Authorized: ' . ($payment['id'] ?? 'unknown'));
 
-        // Check if payment is already recorded
-        if (isset($payment['id'])) {
-            $existing = Payment::where('razorpay_payment_id', $payment['id'])->first();
-            if ($existing) {
-                $existing->update([
-                    'status' => 'success',
-                    'payment_method' => $payment['method'] ?? $existing->payment_method,
-                    'razorpay_response' => json_encode($payload)
-                ]);
+        $paymentId = $payment['id'] ?? null;
+        $orderId = $payment['order_id'] ?? ($payment['notes']['order_id'] ?? null);
+        $subscriptionId = $payment['subscription_id'] ?? ($payment['notes']['razorpay_subscription_id'] ?? null);
+
+        $existing = Payment::where(function ($q) use ($paymentId, $orderId, $subscriptionId) {
+                if ($paymentId) {
+                    $q->where('razorpay_payment_id', $paymentId);
+                }
+                if ($orderId) {
+                    $q->orWhere('razorpay_order_id', $orderId);
+                }
+                if ($subscriptionId) {
+                    $q->orWhere('razorpay_order_id', $subscriptionId);
+                }
+            })
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$existing) {
+            return;
+        }
+
+        $existing->update([
+            'razorpay_payment_id' => $paymentId ?: $existing->razorpay_payment_id,
+            'status' => 'success',
+            'payment_method' => $payment['method'] ?? $existing->payment_method,
+            'razorpay_response' => json_encode($payload),
+        ]);
+
+        // Ensure subscription is activated and linked if payment was still pending without subscription_id
+        if (empty($existing->subscription_id) && $existing->user_id && $existing->plan_id) {
+            $plan = Plan::find($existing->plan_id);
+            $durationDays = $plan ? ($plan->duration_days ?: 30) : 30;
+            $targetRzpSubId = $subscriptionId ?: (str_starts_with((string) $existing->razorpay_order_id, 'sub_') ? $existing->razorpay_order_id : null);
+
+            $sub = null;
+            if ($targetRzpSubId) {
+                $sub = Subscription::where('razorpay_subscription_id', $targetRzpSubId)->first();
             }
+
+            if (!$sub) {
+                $sub = Subscription::create([
+                    'user_id' => $existing->user_id,
+                    'plan_id' => $existing->plan_id,
+                    'razorpay_subscription_id' => $targetRzpSubId,
+                    'razorpay_plan_id' => $plan ? $plan->razorpay_plan_id : null,
+                    'status' => 'active',
+                    'start_date' => now()->startOfDay(),
+                    'end_date' => now()->addDays($durationDays - 1),
+                    'renewal_date' => now()->addDays($durationDays),
+                    'auto_renew' => $targetRzpSubId ? 1 : 0,
+                ]);
+            } elseif ($sub->status !== 'active') {
+                $sub->update(['status' => 'active']);
+            }
+
+            Subscription::where('user_id', $existing->user_id)
+                ->where('id', '!=', $sub->id)
+                ->where('status', 'active')
+                ->update(['status' => 'expired', 'auto_renew' => 0, 'end_date' => now()]);
+
+            $existing->update(['subscription_id' => $sub->id]);
         }
     }
 

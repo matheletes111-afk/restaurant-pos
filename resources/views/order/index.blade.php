@@ -686,6 +686,7 @@
                 $isInactive = ($table->table_status == 'INACTIVE');
                 $isOccupied = (!$isInactive && $activeBillsCount > 0);
                 $isAvailable = (!$isInactive && $activeBillsCount == 0);
+                $upcomingRes = $upcomingReservations[$table->id] ?? null;
 
                 if ($isInactive) {
                     $cardType = 'inactive';
@@ -734,6 +735,9 @@
                        ];
                    })) }}"
                  @endif
+                 @if($isAvailable && $upcomingRes)
+                   onclick="return confirm(@js($upcomingRes['customer_name'] . ' reserved this table today at ' . $upcomingRes['time'] . '. Are you sure you want to proceed?'));"
+                 @endif
                  style="{{ $cursorStyle }}">
                 
                 <div class="compact-table-card {{ $themeClass }}">
@@ -749,6 +753,8 @@
                         <i class="fa-solid fa-fire text-warning"></i> {{ $statusText }}
                       @elseif($isInactive)
                         <i class="fa-solid fa-ban text-muted"></i> {{ $statusText }}
+                      @elseif($upcomingRes)
+                        <i class="fa-solid fa-clock text-warning"></i> Reserved {{ $upcomingRes['time'] }}
                       @else
                         <span class="pulse-dot"></span> {{ $statusText }}
                       @endif

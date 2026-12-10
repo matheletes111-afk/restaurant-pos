@@ -116,13 +116,14 @@
             <div class="row g-3">
               <div class="col-md-6">
                 <label class="pos-form-label">Customer Name <span class="text-danger">*</span></label>
-                <input type="text" class="pos-form-control" id="customer_name" placeholder="Enter guest or customer name" required autofocus>
+                <input type="text" class="pos-form-control" id="customer_name" value="{{ $prefill_customer_name ?? '' }}" placeholder="Enter guest or customer name" required autofocus>
               </div>
               <div class="col-md-6">
                 <label class="pos-form-label">Customer Mobile <span class="text-muted fw-normal">(Optional)</span></label>
-                <input type="tel" class="pos-form-control" id="customer_phone" placeholder="e.g. 9876543210" inputmode="numeric" onkeydown="if(['e','E','+','-','.'].includes(event.key)) event.preventDefault();" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                <input type="tel" class="pos-form-control" id="customer_phone" value="{{ $prefill_customer_phone ?? '' }}" placeholder="e.g. 9876543210" inputmode="numeric" onkeydown="if(['e','E','+','-','.'].includes(event.key)) event.preventDefault();" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
               </div>
               <input type="hidden" id="table_id" value="{{ isset($table) && $table ? $table->id : '' }}">
+              <input type="hidden" id="reservation_id" value="{{ $reservation_id ?? '' }}">
             </div>
 
             <!-- Home Delivery Location with Interactive Google Map -->
@@ -2207,6 +2208,7 @@ $(document).ready(function() {
                 customer_name: customer_name,
                 customer_phone: customer_phone,
                 table_id: currentPosOrderType === 'DINE_IN' ? table_id : null,
+                reservation_id: $('#reservation_id').val() || null,
                 order_type: currentPosOrderType,
                 delivery_address: finalPosDeliveryAddress,
                 delivery_latitude: $('#pos_delivery_lat').val() || null,

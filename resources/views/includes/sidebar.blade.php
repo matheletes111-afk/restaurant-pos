@@ -316,6 +316,12 @@
             <span class="pc-mtext">GST Report</span>
           </a>
         </li>
+        <li class="pc-item">
+          <a href="{{route('admin.whatsapp.wallet.index')}}" class="pc-link @if(Request::is('*whatsapp-wallet*')) active_class @endif">
+            <span class="pc-micon"><i class="fab fa-whatsapp"></i></span>
+            <span class="pc-mtext">WhatsApp Wallet &amp; Rate</span>
+          </a>
+        </li>
         @endif
 
         @if($saUser->id == 1 || in_array('admin_crm', $saPerms))
@@ -408,6 +414,7 @@
           $plan_details = $active ? DB::table('plans')->where('id', $active->plan_id)->first() : null;
           $disabledClass = empty($active) ? 'sidebar-disabled-item' : '';
           $isBarPlanEnabled = (auth()->user()->role === 'SA') || ($plan_details && ($plan_details->bar_management_checkbox ?? 'N') === 'Y');
+          $isHrmPlanEnabled = (auth()->user()->role === 'SA') || !$plan_details || (($plan_details->hrm_management_checkbox ?? 'Y') !== 'N');
         @endphp
 
         @if(auth()->user()->role == "RES")
@@ -610,6 +617,7 @@
         </li>
 
         {{-- Admin HRM Dropdown Menu --}}
+        @if($isHrmPlanEnabled)
         @php
           $isHrmActive = (Request::is('*attendance*') && !Request::is('*report*') && !Request::is('*user-hrm*')) 
                       || Request::is('*leave-management*') 
@@ -657,8 +665,10 @@
           </ul>
         </li>
         @endif
+        @endif
 
         {{-- User HRM (Staff Self-Service Portal) --}}
+        @if($isHrmPlanEnabled)
         @php
           $isUserHrmActive = Request::is('*user-hrm*');
         @endphp
@@ -700,6 +710,7 @@
             </li>
           </ul>
         </li>
+        @endif
 
         @if(auth()->user()->hasPermission('cash_drawer'))
         <li class="pc-item {{ $disabledClass }}">
@@ -915,12 +926,14 @@
               </a>
             </li>
 
+            @if($isHrmPlanEnabled)
             <li class="pc-item">
               <a href="{{ route('report.staff.attendance') }}" class="pc-link @if(Request::is('*report-staff-attendance*')) active_class @endif">
                 <span class="pc-micon"><i class="fas fa-user-clock text-warning"></i></span>
                 <span class="pc-mtext">Attendance Report</span>
               </a>
             </li>
+            @endif
 
             <!-- Live Stocks -->
             @if(@$plan_details->inventory_checkbox=="Y" || $active == "")
@@ -934,6 +947,28 @@
           </ul>
         </li>
         @endif
+
+        {{-- Hidden for now: Restaurant Reservation, WhatsApp Wallet, WhatsApp Campaigns
+        <li class="pc-item {{ $disabledClass }}">
+          <a href="{{ route('restaurant.reservations.index') }}" class="pc-link @if(Request::is('*restaurant-reservations*')) active_class @endif">
+            <span class="pc-micon"><i class="fas fa-calendar-check text-warning"></i></span>
+            <span class="pc-mtext">Restaurant Reservation</span>
+          </a>
+        </li>
+
+        <li class="pc-item {{ $disabledClass }}">
+          <a href="{{ route('restaurant.whatsapp.wallet') }}" class="pc-link @if(Request::is('*whatsapp-wallet*')) active_class @endif">
+            <span class="pc-micon"><i class="fab fa-whatsapp text-success"></i></span>
+            <span class="pc-mtext">WhatsApp Wallet</span>
+          </a>
+        </li>
+        <li class="pc-item {{ $disabledClass }}">
+          <a href="{{ route('restaurant.whatsapp.campaigns.index') }}" class="pc-link @if(Request::is('*whatsapp-campaigns*')) active_class @endif">
+            <span class="pc-micon"><i class="fas fa-bullhorn text-success"></i></span>
+            <span class="pc-mtext">WhatsApp Campaigns</span>
+          </a>
+        </li>
+        --}}
 
         {{-- ==================== END RESTAURANT ROUTES ==================== --}}
         @endif
@@ -1072,7 +1107,7 @@
           <i class="fas fa-user-circle me-2 fs-5"></i>
           <span>Restaurant Profile</span>
         </a>
-        @else
+        @elseif(auth()->user()->hasHrmAccess())
         <a href="{{ route('user.hrm.index') }}" class="dropdown-item d-flex align-items-center py-2 px-3 rounded mb-1" style="color: #ff6a00; font-weight: 600;">
           <i class="fas fa-id-card-alt me-2 fs-5"></i>
           <span>My User HRM</span>

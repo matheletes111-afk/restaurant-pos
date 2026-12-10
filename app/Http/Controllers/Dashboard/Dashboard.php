@@ -22,15 +22,22 @@ class Dashboard extends Controller
 
         $isStaff = $user->isStaff();
         $hasAnyPerm = $user->hasAnyPermission();
+        $isHrmEnabled = $user->hasHrmAccess();
 
         // 1. If staff user has NO permissions assigned yet, show ONLY the welcome dashboard
         if ($isStaff && !$hasAnyPerm) {
             $todayAttendance = StaffAttendance::where('user_id', $user->id)
                 ->whereDate('attendance_date', $today)
                 ->first();
+            $todayAttendance = $isHrmEnabled
+                ? StaffAttendance::where('user_id', $user->id)
+                    ->whereDate('attendance_date', $today)
+                    ->first()
+                : null;
 
             return view("dashboard.index", [
                 'hasNoPermissions' => true,
+                'isHrmEnabled' => $isHrmEnabled,
                 'todayAttendance' => $todayAttendance,
                 'totalDishes' => 0, 'totalVeg' => 0, 'totalNonVeg' => 0, 'totalStaff' => 0,
                 'totalTables' => 0, 'occupiedTables' => 0,
@@ -47,6 +54,11 @@ class Dashboard extends Controller
         $todayAttendance = StaffAttendance::where('user_id', $user->id)
             ->whereDate('attendance_date', $today)
             ->first();
+        $todayAttendance = $isHrmEnabled
+            ? StaffAttendance::where('user_id', $user->id)
+                ->whereDate('attendance_date', $today)
+                ->first()
+            : null;
 
         $kitchenPendingCount = OrderItems::where('restaurant_id', $restaurantId)
             ->whereIn('order_status', ['PENDING', 'COOKING'])
@@ -160,6 +172,7 @@ class Dashboard extends Controller
 
         return view("dashboard.index", compact(
             "hasNoPermissions", "todayAttendance", "kitchenPendingCount",
+            "hasNoPermissions", "isHrmEnabled", "todayAttendance", "kitchenPendingCount",
             "totalDishes", "totalVeg", "totalNonVeg", "totalStaff",
             "totalTables", "occupiedTables",
             "totalOrdersToday", "totalRevenueToday", "avgOrderValue",

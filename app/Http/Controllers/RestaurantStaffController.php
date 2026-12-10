@@ -38,7 +38,18 @@ class RestaurantStaffController extends Controller
                 ->orderBy('id', 'DESC')
                 ->get();
 
-        return view('staff', compact('data', 'availableOutlets'));
+        $maxStaffCount = $user->getMaxStaffCount();
+        $allOutlets = $user->role === 'SA'
+            ? $outletIds
+            : ($user->getAvailableOutlets()->isNotEmpty() ? $user->getAvailableOutlets()->pluck('id')->toArray() : [$user->restaurant_id]);
+        $currentStaffCount = User::whereIn('restaurant_id', $allOutlets)
+            ->where('role_type', '!=', 'ADMIN')
+            ->where('status', '!=', 'D')
+            ->count();
+        $canAddStaff = ($maxStaffCount === null || $currentStaffCount < $maxStaffCount);
+        $isHrmEnabled = $user->hasHrmAccess();
+
+        return view('staff', compact('data', 'availableOutlets', 'maxStaffCount', 'currentStaffCount', 'canAddStaff', 'isHrmEnabled'));
     }
 
     // INSERT
@@ -54,6 +65,10 @@ class RestaurantStaffController extends Controller
         ]);
 
         $user = auth()->user();
+        if ($user->role !== 'SA' && !$user->hasHrmAccess()) {
+            abort(403, 'HRM module is not enabled in your current subscription plan.');
+        }
+
         if ($user->role === 'SA') {
             $availableOutlets = \App\Models\RestaurantMaster::where('status', '!=', 'D')->get();
             $targetRestaurantId = $request->restaurant_id ?: ($availableOutlets->first() ? $availableOutlets->first()->id : 1);
@@ -62,6 +77,18 @@ class RestaurantStaffController extends Controller
             $availableOutlets = $user->getAvailableOutlets();
             if ($availableOutlets->isNotEmpty() && !$availableOutlets->contains('id', $targetRestaurantId)) {
                 return back()->with('error', 'Invalid outlet selected.');
+            }
+
+            $maxStaffCount = $user->getMaxStaffCount();
+            if ($maxStaffCount !== null) {
+                $outletIds = $availableOutlets->isNotEmpty() ? $availableOutlets->pluck('id')->toArray() : [$user->restaurant_id];
+                $currentStaffCount = User::whereIn('restaurant_id', $outletIds)
+                    ->where('role_type', '!=', 'ADMIN')
+                    ->where('status', '!=', 'D')
+                    ->count();
+                if ($currentStaffCount >= $maxStaffCount) {
+                    return back()->with('error', "Staff limit reached ({$currentStaffCount}/{$maxStaffCount}). Please upgrade your plan to add more staff members.");
+                }
             }
         }
 
@@ -297,6 +324,10 @@ class RestaurantStaffController extends Controller
     protected function getAuthorizedStaff($id)
     {
         $user = auth()->user();
+        if ($user->role !== 'SA' && !$user->hasHrmAccess()) {
+            abort(403, 'HRM module is not enabled in your current subscription plan.');
+        }
+
         if ($user->role !== 'SA' && !$user->hasPermission('staff', 'view') && $user->role_type !== 'ADMIN') {
             abort(403, 'Unauthorized access to staff operations.');
         }

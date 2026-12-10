@@ -574,12 +574,18 @@
                         </h2>
                         <p class="text-muted mb-0" style="font-size: 0.95rem; max-width: 760px; line-height: 1.6;">
                             Your staff account is currently active. Your restaurant manager has not yet assigned menu operational permissions. While you await setup, you have full access to your personalized HRM portal below to mark daily attendance, submit leave requests, and view your salary records.
+                            @if($isHrmEnabled ?? true)
+                                Your staff account is currently active. Your restaurant manager has not yet assigned menu operational permissions. While you await setup, you have full access to your personalized HRM portal below to mark daily attendance, submit leave requests, and view your salary records.
+                            @else
+                                Your staff account is currently active. Please contact your restaurant manager to assign your operational module permissions.
+                            @endif
                         </p>
                     </div>
                 </div>
             </div>
 
             {{-- User HRM Action Cards --}}
+            @if($isHrmEnabled ?? true)
             <div class="row g-4 mb-4">
                 {{-- Card 1: Attendance --}}
                 <div class="col-lg-4 col-md-6">
@@ -660,6 +666,7 @@
                     </div>
                 </div>
             </div>
+            @endif
         @else
             {{-- ======================================================== --}}
             {{-- 2. Standard Dashboard (Admin or Permitted Staff)        --}}
@@ -704,7 +711,7 @@
                             <i class="fa-solid fa-boxes-stacked"></i> Live Stocks
                         </a>
                     @endif
-                    @if(auth()->user()->isStaff())
+                    @if(auth()->user()->isStaff() && ($isHrmEnabled ?? true))
                         <a href="{{ route('user.hrm.index') }}" class="btn-dash-action btn-dash-secondary">
                             <i class="fa-solid fa-fingerprint"></i> My Attendance & HRM
                         </a>

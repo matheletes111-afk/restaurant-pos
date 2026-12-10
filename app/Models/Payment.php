@@ -36,6 +36,11 @@ class Payment extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function restaurant()
+    {
+        return $this->belongsTo(RestaurantMaster::class, 'user_id');
+    }
+
     public function subscription()
     {
         return $this->belongsTo(Subscription::class);

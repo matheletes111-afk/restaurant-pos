@@ -33,7 +33,9 @@ class PlanHistory extends Model
         'multi_outlet_checkbox',
         'report_management_checkbox',
         'bar_management_checkbox',
+        'hrm_management_checkbox',
         'total_number_of_outlets',
+        'max_staff_count',
         'is_default_free',
         'is_default_paid'
     ];

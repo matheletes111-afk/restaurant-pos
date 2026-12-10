@@ -104,6 +104,10 @@ Route::get('/bill/download/{id}', [App\Http\Controllers\OrderManagementControlle
 Route::get('/public/invoice/{id}', [App\Http\Controllers\OrderManagementController::class, 'publicInvoice']);
 Route::get('/public/order/{id}/download', [App\Http\Controllers\OrderManagementController::class, 'publicDownloadInvoice']);
 
+// Public Table Reservation per Restaurant (using restaurant_id_unique)
+Route::get('/reserve/{restaurant_id_unique}', [App\Http\Controllers\PublicReservationController::class, 'show'])->name('public.reservation.form');
+Route::post('/reserve/{restaurant_id_unique}', [App\Http\Controllers\PublicReservationController::class, 'store'])->name('public.reservation.store');
+
 // QR Order Notifications (Accessible to all authenticated staff & admins)
 Route::middleware('auth')->group(function () {
     Route::get('/restaurant/qr-notifications', [App\Http\Controllers\QrNotificationController::class, 'getNotifications'])->name('restaurant.qr.notifications');
@@ -587,6 +591,11 @@ Route::match(['get', 'post'], 'admin/temp-order/reject/{id}', [App\Http\Controll
         Route::get('/payment-history/{id}', [App\Http\Controllers\PaymentHistoryController::class, 'show'])->name('admin.payment.history.show');
         Route::get('/admin/gst-report', [App\Http\Controllers\Admin\SubscriptionGstReportController::class, 'index'])->name('admin.gst.report');
         Route::get('/admin/gst-report/export', [App\Http\Controllers\Admin\SubscriptionGstReportController::class, 'exportExcel'])->name('admin.gst.report.export');
+
+        // WhatsApp Wallet & Global Per-SMS Rate (Admin)
+        Route::get('/admin/whatsapp-wallet', [App\Http\Controllers\Admin\WhatsappWalletAdminController::class, 'index'])->name('admin.whatsapp.wallet.index');
+        Route::post('/admin/whatsapp-wallet/rate', [App\Http\Controllers\Admin\WhatsappWalletAdminController::class, 'updateRate'])->name('admin.whatsapp.wallet.rate.update');
+        Route::post('/admin/whatsapp-wallet/adjust', [App\Http\Controllers\Admin\WhatsappWalletAdminController::class, 'adjustWallet'])->name('admin.whatsapp.wallet.adjust');
    
 
 
@@ -805,6 +814,36 @@ Route::prefix('restaurant/profile')->name('restaurant.profile.')->group(function
     Route::get('/', [App\Http\Controllers\RestaurantProfileController::class, 'showProfile'])->name('index');
     Route::post('/update', [App\Http\Controllers\RestaurantProfileController::class, 'updateProfile'])->name('update');
     Route::post('/update-password', [App\Http\Controllers\RestaurantProfileController::class, 'updatePassword'])->name('password.update');
+});
+
+// Restaurant WhatsApp Wallet Routes
+Route::prefix('whatsapp-wallet')->group(function () {
+    Route::get('/', [App\Http\Controllers\WhatsappWalletController::class, 'index'])->name('restaurant.whatsapp.wallet');
+    Route::post('/create-order', [App\Http\Controllers\WhatsappWalletController::class, 'createRechargeOrder'])->name('restaurant.whatsapp.wallet.create_order');
+    Route::post('/verify-payment', [App\Http\Controllers\WhatsappWalletController::class, 'verifyRecharge'])->name('restaurant.whatsapp.wallet.verify');
+});
+
+// Restaurant WhatsApp Campaign Routes
+Route::prefix('whatsapp-campaigns')->group(function () {
+    Route::get('/', [App\Http\Controllers\WhatsappCampaignController::class, 'index'])->name('restaurant.whatsapp.campaigns.index');
+    Route::post('/', [App\Http\Controllers\WhatsappCampaignController::class, 'store'])->name('restaurant.whatsapp.campaigns.store');
+    Route::get('/sample-csv', [App\Http\Controllers\WhatsappCampaignController::class, 'downloadSampleCsv'])->name('restaurant.whatsapp.campaigns.sample_csv');
+    Route::get('/{campaign}/users', [App\Http\Controllers\WhatsappCampaignController::class, 'users'])->name('restaurant.whatsapp.campaigns.users');
+    Route::post('/{campaign}/users', [App\Http\Controllers\WhatsappCampaignController::class, 'storeUser'])->name('restaurant.whatsapp.campaigns.users.store');
+    Route::put('/{campaign}/users/{user}', [App\Http\Controllers\WhatsappCampaignController::class, 'updateUser'])->name('restaurant.whatsapp.campaigns.users.update');
+    Route::delete('/{campaign}/users/{user}', [App\Http\Controllers\WhatsappCampaignController::class, 'destroyUser'])->name('restaurant.whatsapp.campaigns.users.destroy');
+    Route::post('/{campaign}/users/bulk', [App\Http\Controllers\WhatsappCampaignController::class, 'bulkUploadUsers'])->name('restaurant.whatsapp.campaigns.users.bulk');
+    Route::get('/{campaign}/import-customers', [App\Http\Controllers\WhatsappCampaignController::class, 'importCustomersPage'])->name('restaurant.whatsapp.campaigns.import_customers');
+    Route::post('/{campaign}/import-customers', [App\Http\Controllers\WhatsappCampaignController::class, 'importCustomersStore'])->name('restaurant.whatsapp.campaigns.import_customers.store');
+});
+
+// Restaurant Table Reservations
+Route::prefix('restaurant-reservations')->group(function () {
+    Route::get('/', [App\Http\Controllers\RestaurantReservationController::class, 'index'])->name('restaurant.reservations.index');
+    Route::get('/{id}', [App\Http\Controllers\RestaurantReservationController::class, 'show'])->name('restaurant.reservations.show')->where('id', '[0-9]+');
+    Route::post('/{id}/update', [App\Http\Controllers\RestaurantReservationController::class, 'update'])->name('restaurant.reservations.update')->where('id', '[0-9]+');
+    Route::post('/{id}/allot', [App\Http\Controllers\RestaurantReservationController::class, 'allot'])->name('restaurant.reservations.allot')->where('id', '[0-9]+');
+    Route::delete('/{id}', [App\Http\Controllers\RestaurantReservationController::class, 'destroy'])->name('restaurant.reservations.destroy')->where('id', '[0-9]+');
 });
 
 });

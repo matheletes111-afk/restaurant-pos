@@ -263,6 +263,56 @@ class User extends Authenticatable implements JWTSubject
         return false;
     }
 
+    public function getActivePlan(): ?\App\Models\Plan
+    {
+        $subRestId = $this->getSubscriptionRestaurantId();
+        if (!$subRestId) {
+            return null;
+        }
+
+        $activeSub = \App\Models\Subscription::where('user_id', $subRestId)
+            ->where(function ($query) {
+                $query->where('status', 'active')
+                      ->orWhere(function ($q) {
+                          $q->where('status', 'completed')
+                            ->whereDate('end_date', '>=', now());
+                      });
+            })
+            ->with('plan')
+            ->latest('id')
+            ->first();
+
+        return $activeSub ? $activeSub->plan : null;
+    }
+
+    public function hasHrmAccess(): bool
+    {
+        if ($this->role === 'SA') {
+            return true;
+        }
+
+        $plan = $this->getActivePlan();
+        if (!$plan) {
+            return true;
+        }
+
+        return ($plan->hrm_management_checkbox ?? 'Y') !== 'N';
+    }
+
+    public function getMaxStaffCount(): ?int
+    {
+        if ($this->role === 'SA') {
+            return null;
+        }
+
+        $plan = $this->getActivePlan();
+        if (!$plan || $plan->max_staff_count === null || (int) $plan->max_staff_count <= 0) {
+            return null;
+        }
+
+        return (int) $plan->max_staff_count;
+    }
+
     /**
      * Get the appropriate dashboard/destination URL based on user role and subscription status.
      *

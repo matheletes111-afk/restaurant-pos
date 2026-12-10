@@ -1170,6 +1170,8 @@ class SubscriptionController extends Controller
         $user = auth()->user();
         $subRestaurantId = $user->getSubscriptionRestaurantId() ?? $user->restaurant_id;
 
+        $this->reconcilePendingPaymentsForUser((int) $subRestaurantId);
+
         $subscriptions = Subscription::where('user_id', $subRestaurantId)
             ->with(['plan', 'payments'])
             ->orderBy('created_at', 'desc')
@@ -1183,6 +1185,122 @@ class SubscriptionController extends Controller
             ->exists();
 
         return view('admin.subscriptions.index', compact('subscriptions', 'hasUsedFreeTrial'));
+    }
+
+    /**
+     * Reconcile pending Razorpay payments if browser callback was interrupted.
+     */
+    private function reconcilePendingPaymentsForUser(int $restaurantId): void
+    {
+        static::reconcilePendingPayments($restaurantId, 5);
+    }
+
+    public static function reconcilePendingPayments(?int $restaurantId = null, int $limit = 5): int
+    {
+        $keyId = config('services.razorpay.key_id') ?: env('RAZORPAY_KEY_ID');
+        $keySecret = config('services.razorpay.key_secret') ?: env('RAZORPAY_KEY_SECRET');
+        if (empty($keyId) || empty($keySecret)) {
+            return 0;
+        }
+
+        $razorpay = new Api($keyId, $keySecret);
+        $query = Payment::where('status', 'pending')
+            ->whereNotNull('razorpay_order_id')
+            ->where('created_at', '>=', now()->subDays(30))
+            ->orderByDesc('id');
+
+        if ($restaurantId) {
+            $query->where('user_id', $restaurantId);
+        }
+
+        $pendingPayments = $query->take($limit)->get();
+        $reconciledCount = 0;
+
+        foreach ($pendingPayments as $pending) {
+            try {
+                $refId = (string) $pending->razorpay_order_id;
+                $capturedPaymentId = null;
+                $paymentMethod = $pending->payment_method;
+                $isPaid = false;
+
+                if (str_starts_with($refId, 'order_')) {
+                    $rzpPayments = $razorpay->order->fetch($refId)->payments();
+                    foreach ($rzpPayments->items ?? [] as $item) {
+                        if (($item->status ?? '') === 'captured') {
+                            $isPaid = true;
+                            $capturedPaymentId = $item->id ?? null;
+                            $paymentMethod = $item->method ?? $paymentMethod;
+                            break;
+                        }
+                    }
+                } elseif (str_starts_with($refId, 'sub_')) {
+                    $rzpSub = $razorpay->subscription->fetch($refId);
+                    if (in_array($rzpSub->status ?? '', ['active', 'completed'], true)) {
+                        $isPaid = true;
+                    }
+                    try {
+                        $invoices = $razorpay->invoice->all(['subscription_id' => $refId]);
+                        foreach ($invoices->items ?? [] as $inv) {
+                            if (($inv->status ?? '') === 'paid') {
+                                $isPaid = true;
+                                $capturedPaymentId = $inv->payment_id ?? $capturedPaymentId;
+                                break;
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        // Ignore invoice fetch failure
+                    }
+                }
+
+                if ($isPaid) {
+                    DB::transaction(function () use ($pending, $capturedPaymentId, $paymentMethod, $refId, &$reconciledCount) {
+                        $pending->update([
+                            'razorpay_payment_id' => $capturedPaymentId ?: $pending->razorpay_payment_id,
+                            'status' => 'success',
+                            'payment_method' => $paymentMethod ?: 'Online / Gateway',
+                        ]);
+
+                        if (empty($pending->subscription_id) && $pending->plan_id) {
+                            $plan = Plan::find($pending->plan_id);
+                            $durationDays = $plan ? ($plan->duration_days ?: 30) : 30;
+                            $isSub = str_starts_with($refId, 'sub_');
+
+                            $sub = $isSub
+                                ? Subscription::where('razorpay_subscription_id', $refId)->first()
+                                : null;
+
+                            if (!$sub) {
+                                $sub = Subscription::create([
+                                    'user_id' => $pending->user_id,
+                                    'plan_id' => $pending->plan_id,
+                                    'razorpay_subscription_id' => $isSub ? $refId : null,
+                                    'razorpay_plan_id' => $plan ? $plan->razorpay_plan_id : null,
+                                    'status' => 'active',
+                                    'start_date' => now()->startOfDay(),
+                                    'end_date' => now()->addDays($durationDays - 1),
+                                    'renewal_date' => now()->addDays($durationDays),
+                                    'auto_renew' => $isSub ? 1 : 0,
+                                ]);
+                            } elseif ($sub->status !== 'active') {
+                                $sub->update(['status' => 'active']);
+                            }
+
+                            Subscription::where('user_id', $pending->user_id)
+                                ->where('id', '!=', $sub->id)
+                                ->where('status', 'active')
+                                ->update(['status' => 'expired', 'auto_renew' => 0, 'end_date' => now()]);
+
+                            $pending->update(['subscription_id' => $sub->id]);
+                        }
+                        $reconciledCount++;
+                    });
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Pending payment reconciliation skipped for payment #' . $pending->id . ': ' . $e->getMessage());
+            }
+        }
+
+        return $reconciledCount;
     }
 
     // Get subscription details for modal view

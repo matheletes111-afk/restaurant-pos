@@ -17,8 +17,11 @@ class PaymentHistoryController extends Controller
      */
     public function index(Request $request)
     {
+        // Reconcile recent pending Razorpay payments automatically when viewing Payment History
+        SubscriptionController::reconcilePendingPayments(null, 5);
+
         // Base query with relationships
-        $query = Payment::with(['subscription.restaurant_details', 'subscription.plan', 'plan'])
+        $query = Payment::with(['subscription.restaurant_details.owner', 'subscription.plan', 'restaurant.owner', 'plan'])
             ->orderBy('created_at', 'desc');
         
         // Apply filters
@@ -84,13 +87,15 @@ class PaymentHistoryController extends Controller
      */
     public function show($id)
     {
-        $payment = Payment::with(['subscription.restaurant_details', 'subscription.plan', 'plan'])
+        $payment = Payment::with(['subscription.restaurant_details.owner', 'subscription.plan', 'restaurant.owner', 'plan'])
             ->findOrFail($id);
         
-        // Get restaurant details from subscription
+        // Get restaurant details from subscription or direct restaurant link
         $restaurant = null;
-        if ($payment->subscription) {
+        if ($payment->subscription && $payment->subscription->restaurant_details) {
             $restaurant = $payment->subscription->restaurant_details;
+        } elseif ($payment->restaurant) {
+            $restaurant = $payment->restaurant;
         }
         
         return response()->json([
