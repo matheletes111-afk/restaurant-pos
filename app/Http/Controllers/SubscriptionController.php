@@ -1195,7 +1195,7 @@ class SubscriptionController extends Controller
         static::reconcilePendingPayments($restaurantId, 5);
     }
 
-    public static function reconcilePendingPayments(?int $restaurantId = null, int $limit = 5): int
+    public static function reconcilePendingPayments(?int $restaurantId = null, int $limit = 5, ?int $onlyPaymentId = null): int
     {
         $keyId = config('services.razorpay.key_id') ?: env('RAZORPAY_KEY_ID');
         $keySecret = config('services.razorpay.key_secret') ?: env('RAZORPAY_KEY_SECRET');
@@ -1209,7 +1209,9 @@ class SubscriptionController extends Controller
             ->where('created_at', '>=', now()->subDays(30))
             ->orderByDesc('id');
 
-        if ($restaurantId) {
+        if ($onlyPaymentId) {
+            $query->where('id', $onlyPaymentId);
+        } elseif ($restaurantId) {
             $query->where('user_id', $restaurantId);
         }
 

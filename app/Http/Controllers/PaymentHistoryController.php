@@ -17,8 +17,8 @@ class PaymentHistoryController extends Controller
      */
     public function index(Request $request)
     {
-        // Reconcile recent pending Razorpay payments automatically when viewing Payment History
-        SubscriptionController::reconcilePendingPayments(null, 5);
+        // Reconcile only pending Razorpay payment #116 for now when viewing Payment History
+        SubscriptionController::reconcilePendingPayments(null, 1, 116);
 
         // Base query with relationships
         $query = Payment::with(['subscription.restaurant_details.owner', 'subscription.plan', 'restaurant.owner', 'plan'])
