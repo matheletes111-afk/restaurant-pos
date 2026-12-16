@@ -41,7 +41,9 @@ class SubscriptionGstReportController extends Controller
         $rows = $subscriptions->getCollection()->map(fn ($sub) => $this->formatSubscriptionRow($sub));
         $subscriptions->setCollection($rows);
 
-        $restaurants = RestaurantMaster::orderBy('name', 'asc')->get(['id', 'name']);
+        $restaurants = RestaurantMaster::where(function ($q) {
+            $q->whereNull('status')->orWhere('status', '!=', 'D');
+        })->orderBy('name', 'asc')->get(['id', 'name']);
         $plans = Plan::where('is_delete', 'N')->orderBy('name', 'asc')->get(['id', 'name']);
 
         $statistics = [
@@ -164,7 +166,11 @@ class SubscriptionGstReportController extends Controller
             'payments' => function ($q) {
                 $q->whereIn('status', ['captured', 'success'])->orderBy('id', 'desc');
             },
-        ])->orderBy('id', 'desc');
+        ])->whereHas('restaurant_details', function ($rq) {
+            $rq->where(function ($sq) {
+                $sq->whereNull('status')->orWhere('status', '!=', 'D');
+            });
+        })->orderBy('id', 'desc');
 
         if ($request->filled('restaurant_id')) {
             $query->where('user_id', (int) $request->restaurant_id);

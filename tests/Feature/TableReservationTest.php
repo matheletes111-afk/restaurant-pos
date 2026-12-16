@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\NewTableReservationMail;
 use App\Models\Plan;
 use App\Models\RestaurantMaster;
 use App\Models\Subscription;
@@ -10,6 +11,7 @@ use App\Models\TableReservation;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class TableReservationTest extends TestCase
@@ -76,7 +78,8 @@ class TableReservationTest extends TestCase
             ->assertSee('42 MG Road, Bengaluru')
             ->assertSee('9876543210');
 
-        // Submit reservation
+        // Submit reservation (verifies email sent to restaurant email)
+        Mail::fake();
         $today = Carbon::today()->format('Y-m-d');
         $this->post(route('public.reservation.store', $ctx['restaurant']->restaurant_id_unique), [
             'customer_name' => 'Aarav Verma',
@@ -86,6 +89,10 @@ class TableReservationTest extends TestCase
             'guest_count' => 4,
             'special_message' => 'Window table please',
         ])->assertRedirect(route('public.reservation.form', $ctx['restaurant']->restaurant_id_unique));
+
+        Mail::assertSent(NewTableReservationMail::class, function ($mail) use ($ctx) {
+            return $mail->hasTo($ctx['owner']->email);
+        });
 
         $res = TableReservation::where('restaurant_id', $ctx['restaurant']->id)->firstOrFail();
         $this->assertEquals('Pending', $res->status);

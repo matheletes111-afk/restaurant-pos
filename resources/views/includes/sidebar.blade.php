@@ -487,6 +487,13 @@
         </li>
         @endif
 
+        <li class="pc-item {{ $disabledClass }}">
+          <a href="{{ route('restaurant.reservations.index') }}" class="pc-link @if(Request::is('*restaurant-reservations*')) active_class @endif">
+            <span class="pc-micon"><i class="fas fa-calendar-check text-warning"></i></span>
+            <span class="pc-mtext">Restaurant Reservation</span>
+          </a>
+        </li>
+
         {{-- Bar Management Dropdown --}}
         @if($isBarPlanEnabled && (auth()->user()->hasPermission('bar_management') || auth()->user()->hasPermission('menu_master')))
         @php
@@ -948,14 +955,7 @@
         </li>
         @endif
 
-        {{-- Hidden for now: Restaurant Reservation, WhatsApp Wallet, WhatsApp Campaigns
-        <li class="pc-item {{ $disabledClass }}">
-          <a href="{{ route('restaurant.reservations.index') }}" class="pc-link @if(Request::is('*restaurant-reservations*')) active_class @endif">
-            <span class="pc-micon"><i class="fas fa-calendar-check text-warning"></i></span>
-            <span class="pc-mtext">Restaurant Reservation</span>
-          </a>
-        </li>
-
+        {{-- Hidden for now: WhatsApp Wallet, WhatsApp Campaigns
         <li class="pc-item {{ $disabledClass }}">
           <a href="{{ route('restaurant.whatsapp.wallet') }}" class="pc-link @if(Request::is('*whatsapp-wallet*')) active_class @endif">
             <span class="pc-micon"><i class="fab fa-whatsapp text-success"></i></span>

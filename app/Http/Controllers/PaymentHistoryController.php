@@ -20,8 +20,19 @@ class PaymentHistoryController extends Controller
         // Reconcile only pending Razorpay payment #116 for now when viewing Payment History
         SubscriptionController::reconcilePendingPayments(null, 1, 116);
 
-        // Base query with relationships
+        $excludeDeletedRestaurants = function ($q) {
+            $q->where(function ($inner) {
+                $inner->whereHas('restaurant', function ($rq) {
+                    $rq->whereNull('status')->orWhere('status', '!=', 'D');
+                })->orWhereHas('subscription.restaurant_details', function ($rq) {
+                    $rq->whereNull('status')->orWhere('status', '!=', 'D');
+                });
+            });
+        };
+
+        // Base query with relationships (excluding soft-deleted restaurants)
         $query = Payment::with(['subscription.restaurant_details.owner', 'subscription.plan', 'restaurant.owner', 'plan'])
+            ->where($excludeDeletedRestaurants)
             ->orderBy('created_at', 'desc');
         
         // Apply filters
@@ -59,14 +70,15 @@ class PaymentHistoryController extends Controller
         // Get all plans for filter
         $plans = Plan::where('is_delete', 'N')->where('plan_status', 'A')->orderBy('name', 'asc')->get();
         
-        // Statistics
+        // Statistics (excluding soft-deleted restaurants)
+        $statsBase = Payment::query()->where($excludeDeletedRestaurants);
         $statistics = [
-            'total_amount' => Payment::whereIn('status', ['captured', 'success'])->sum('amount') ?? 0,
-            'total_payments' => Payment::count(),
-            'successful_payments' => Payment::whereIn('status', ['captured', 'success'])->count(),
-            'failed_payments' => Payment::where('status', 'failed')->count(),
-            'pending_payments' => Payment::where('status', 'pending')->count(),
-            'this_month_amount' => Payment::whereIn('status', ['captured', 'success'])
+            'total_amount' => (clone $statsBase)->whereIn('status', ['captured', 'success'])->sum('amount') ?? 0,
+            'total_payments' => (clone $statsBase)->count(),
+            'successful_payments' => (clone $statsBase)->whereIn('status', ['captured', 'success'])->count(),
+            'failed_payments' => (clone $statsBase)->where('status', 'failed')->count(),
+            'pending_payments' => (clone $statsBase)->where('status', 'pending')->count(),
+            'this_month_amount' => (clone $statsBase)->whereIn('status', ['captured', 'success'])
                 ->whereMonth('created_at', now()->month)
                 ->whereYear('created_at', now()->year)
                 ->sum('amount') ?? 0,

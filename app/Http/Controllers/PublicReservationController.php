@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\NewTableReservationMail;
 use App\Models\RestaurantMaster;
 use App\Models\TableReservation;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class PublicReservationController extends Controller
 {
@@ -53,6 +56,16 @@ class PublicReservationController extends Controller
 
         $reservation->reservation_code = 'RES-' . str_pad((string) $reservation->id, 4, '0', STR_PAD_LEFT);
         $reservation->save();
+
+        $owner = $restaurant->owner_id ? User::find($restaurant->owner_id) : null;
+        $recipientEmail = $restaurant->email ?: ($owner->email ?? null);
+        if (!empty($recipientEmail)) {
+            try {
+                Mail::to($recipientEmail)->send(new NewTableReservationMail($reservation, $restaurant));
+            } catch (\Throwable $e) {
+                Log::warning('Failed to send table reservation email: ' . $e->getMessage());
+            }
+        }
 
         return redirect()
             ->route('public.reservation.form', $restaurant->restaurant_id_unique)
