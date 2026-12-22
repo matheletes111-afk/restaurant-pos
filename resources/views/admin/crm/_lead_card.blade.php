@@ -12,13 +12,20 @@
 <div class="lead-card draggable-card" draggable="true" data-lead-id="{{ $lead->id }}" data-status="{{ $lead->status }}">
     
     <!-- Source Badge -->
-    <span class="lead-badge {{ $badgeClass }}">
-        {{ $lead->source ?? 'Direct Lead' }}
-    </span>
+    <div class="d-flex align-items-center justify-content-between gap-1 flex-wrap">
+        <span class="lead-badge {{ $badgeClass }}">
+            {{ $lead->source ?? 'Direct Lead' }}
+        </span>
+        @if(!empty($lead->region))
+            <span class="lead-badge" style="background: {{ $lead->region === 'US' ? '#dbeafe' : ($lead->region === 'EU' ? '#ede9fe' : '#ffedd5') }}; color: {{ $lead->region === 'US' ? '#1d4ed8' : ($lead->region === 'EU' ? '#6d28d9' : '#c2410c') }};">
+                {{ $lead->region }}
+            </span>
+        @endif
+    </div>
     
     <!-- Lead Contact Info -->
     <div class="lead-name">
-        <a href="{{ route('admin.crm.show', $lead->id) }}" style="color: inherit; text-decoration: none;" class="hover-underline">
+        <a href="{{ route(($crmRoutePrefix ?? 'admin.crm') . '.show', $lead->id) }}" style="color: inherit; text-decoration: none;" class="hover-underline">
             {{ $lead->full_name }}
         </a>
     </div>
@@ -34,13 +41,20 @@
     @endif
     
     <div class="lead-details">
-        <a href="mailto:{{ $lead->email_address }}">
-            <i class="fa-regular fa-envelope me-1 text-muted"></i> {{ $lead->email_address }}
-        </a>
+        @if($lead->email_address)
+            <a href="mailto:{{ $lead->email_address }}">
+                <i class="fa-regular fa-envelope me-1 text-muted"></i> {{ $lead->email_address }}
+            </a>
+        @endif
         @if($lead->phone_number)
             <a href="tel:{{ $lead->phone_number }}" class="mt-1">
                 <i class="fa-solid fa-phone me-1 text-muted"></i> {{ $lead->phone_number }}
             </a>
+        @endif
+        @if(!empty($lead->city))
+            <span class="mt-1 text-muted" style="font-size: 0.8rem;">
+                <i class="fa-solid fa-location-dot me-1"></i> {{ $lead->city }}
+            </span>
         @endif
     </div>
 

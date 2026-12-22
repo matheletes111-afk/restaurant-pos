@@ -17,12 +17,25 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
 class AdminCrmController extends Controller
 {
+    protected string $leadModel = DemoLead::class;
+    protected string $interactionModel = DemoLeadInteraction::class;
+    protected string $taskModel = DemoLeadTask::class;
+    protected string $leadForeignKey = 'demo_lead_id';
+    protected string $crmRoutePrefix = 'admin.crm';
+    protected string $crmTitle = 'Admin CRM';
+    protected bool $isEuUsCrm = false;
+
     /**
      * Display the CRM Kanban board
      */
     public function index(Request $request)
     {
-        $query = DemoLead::query();
+        $leadModel = $this->leadModel;
+        $query = $leadModel::query();
+
+        if ($this->isEuUsCrm && $request->filled('region') && $request->input('region') !== 'all') {
+            $query->where('region', strtoupper((string) $request->input('region')));
+        }
 
         // Filter by Search Query (Name or Email or Restaurant Name)
         if ($request->filled('search')) {
@@ -73,20 +86,31 @@ class AdminCrmController extends Controller
 
         // Stats calculation
         $statistics = [
-            'total'     => DemoLead::count(),
-            'contacted' => DemoLead::where('status', 'Contacted')->count(),
-            'qualified' => DemoLead::where('status', 'Qualified')->count(),
-            'nurturing' => DemoLead::where('status', 'Nurturing')->count(),
-            'converted' => DemoLead::where('status', 'Converted')->count(),
-            'lost'      => DemoLead::where('status', 'Lost')->count(),
+            'total'     => $leadModel::count(),
+            'contacted' => $leadModel::where('status', 'Contacted')->count(),
+            'qualified' => $leadModel::where('status', 'Qualified')->count(),
+            'nurturing' => $leadModel::where('status', 'Nurturing')->count(),
+            'converted' => $leadModel::where('status', 'Converted')->count(),
+            'lost'      => $leadModel::where('status', 'Lost')->count(),
         ];
 
         // Sources list for filters (unique sources present in the system, plus standard ones)
         $predefinedSources = ['Social Media', 'Search Engine', 'Friend/Colleague'];
-        $dbSources = DemoLead::whereNotNull('source')->distinct()->pluck('source')->toArray();
+        $dbSources = $leadModel::whereNotNull('source')->distinct()->pluck('source')->toArray();
         $sources = array_unique(array_merge($predefinedSources, $dbSources));
 
-        return view('admin.crm.index', compact('leadsByStatus', 'statistics', 'sources'));
+        $crmRoutePrefix = $this->crmRoutePrefix;
+        $crmTitle = $this->crmTitle;
+        $isEuUsCrm = $this->isEuUsCrm;
+
+        return view('admin.crm.index', compact(
+            'leadsByStatus',
+            'statistics',
+            'sources',
+            'crmRoutePrefix',
+            'crmTitle',
+            'isEuUsCrm'
+        ));
     }
 
     /**
@@ -103,14 +127,19 @@ class AdminCrmController extends Controller
             'status' => 'required|in:Contacted,Qualified,Nurturing,Converted,Lost',
         ]);
 
-        DemoLead::create([
+        $leadModel = $this->leadModel;
+        $payload = [
             'full_name' => $request->full_name,
             'restaurant_name' => $request->restaurant_name,
             'phone_number' => $request->phone_number,
             'email_address' => $request->email_address,
             'source' => $request->source,
             'status' => $request->status,
-        ]);
+        ];
+        if ($this->isEuUsCrm) {
+            $payload['region'] = strtoupper((string) $request->input('region', 'EU/US'));
+        }
+        $leadModel::create($payload);
 
         return redirect()->back()->with('success', 'Lead created successfully.');
     }
@@ -125,7 +154,9 @@ class AdminCrmController extends Controller
         ]);
 
         try {
-            $lead = DemoLead::findOrFail($id);
+            $leadModel = $this->leadModel;
+            $interactionModel = $this->interactionModel;
+            $lead = $leadModel::findOrFail($id);
             $oldStatus = $lead->status;
             
             if ($oldStatus !== $request->status) {
@@ -133,8 +164,8 @@ class AdminCrmController extends Controller
                 $lead->save();
 
                 // Automatically log status change interaction in timeline
-                DemoLeadInteraction::create([
-                    'demo_lead_id' => $lead->id,
+                $interactionModel::create([
+                    $this->leadForeignKey => $lead->id,
                     'user_id' => Auth::id(),
                     'notes' => 'Lead pipeline stage updated to ' . strtoupper($request->status) . '.'
                 ]);
@@ -172,7 +203,8 @@ class AdminCrmController extends Controller
         ]);
 
         try {
-            $lead = DemoLead::findOrFail($id);
+            $leadModel = $this->leadModel;
+            $lead = $leadModel::findOrFail($id);
             $lead->followup_date = $request->followup_date;
             $lead->followup_notes = $request->followup_notes;
             $lead->save();
@@ -203,7 +235,8 @@ class AdminCrmController extends Controller
      */
     public function show($id)
     {
-        $lead = DemoLead::with([
+        $leadModel = $this->leadModel;
+        $lead = $leadModel::with([
             'interactions' => function($q) {
                 $q->orderBy('created_at', 'desc');
             },
@@ -213,7 +246,11 @@ class AdminCrmController extends Controller
             }
         ])->findOrFail($id);
 
-        return view('admin.crm.show', compact('lead'));
+        $crmRoutePrefix = $this->crmRoutePrefix;
+        $crmTitle = $this->crmTitle;
+        $isEuUsCrm = $this->isEuUsCrm;
+
+        return view('admin.crm.show', compact('lead', 'crmRoutePrefix', 'crmTitle', 'isEuUsCrm'));
     }
 
     /**
@@ -226,8 +263,9 @@ class AdminCrmController extends Controller
         ]);
 
         try {
-            DemoLeadInteraction::create([
-                'demo_lead_id' => $id,
+            $interactionModel = $this->interactionModel;
+            $interactionModel::create([
+                $this->leadForeignKey => $id,
                 'user_id' => Auth::id(),
                 'notes' => $request->notes,
             ]);
@@ -265,8 +303,9 @@ class AdminCrmController extends Controller
         ]);
 
         try {
-            DemoLeadTask::create([
-                'demo_lead_id' => $id,
+            $taskModel = $this->taskModel;
+            $taskModel::create([
+                $this->leadForeignKey => $id,
                 'task_title' => $request->task_title,
                 'due_date' => $request->due_date,
                 'description' => $request->description,
@@ -300,7 +339,8 @@ class AdminCrmController extends Controller
     public function toggleTask(Request $request, $taskId)
     {
         try {
-            $task = DemoLeadTask::findOrFail($taskId);
+            $taskModel = $this->taskModel;
+        $task = $taskModel::findOrFail($taskId);
             $task->is_completed = !$task->is_completed;
             $task->save();
 
@@ -515,7 +555,8 @@ class AdminCrmController extends Controller
                     }
 
                     // 4. Validation: Check if email already exists in database
-                    if (DemoLead::where('email_address', $email)->exists()) {
+                    $leadModel = $this->leadModel;
+                if ($leadModel::where('email_address', $email)->exists()) {
                         $errors[] = "Row {$rowNum}: Email '{$email}' already exists in the system.";
                     }
                 }
@@ -546,14 +587,19 @@ class AdminCrmController extends Controller
             // Pass 2: Save all leads atomically in a transaction
             DB::beginTransaction();
 
+            $leadModel = $this->leadModel;
+            $interactionModel = $this->interactionModel;
             $authId = Auth::id();
             foreach ($leadsToInsert as $leadData) {
                 $notes = $leadData['followup_notes'];
-                $lead = DemoLead::create($leadData);
+                if ($this->isEuUsCrm) {
+                    $leadData['region'] = strtoupper((string) $request->input('region', 'EU/US'));
+                }
+                $lead = $leadModel::create($leadData);
 
                 // Create initial interaction in timeline
-                DemoLeadInteraction::create([
-                    'demo_lead_id' => $lead->id,
+                $interactionModel::create([
+                    $this->leadForeignKey => $lead->id,
                     'user_id'      => $authId,
                     'notes'        => 'Lead imported via Excel Bulk Upload into "Contacted" pipeline stage.' . ($notes ? " Note: {$notes}" : '')
                 ]);
@@ -562,7 +608,7 @@ class AdminCrmController extends Controller
             DB::commit();
 
             $count = count($leadsToInsert);
-            return redirect()->route('admin.crm.index')
+            return redirect()->route($this->crmRoutePrefix . '.index')
                 ->with('success', "Successfully uploaded and added {$count} lead(s) into the 'Contacted' stage.");
 
         } catch (\Exception $e) {

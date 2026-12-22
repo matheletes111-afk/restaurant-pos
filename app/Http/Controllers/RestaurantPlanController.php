@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Plan;
+use App\Models\RestaurantMaster;
 use App\Models\RestaurantToCustomPlan;
 use App\Models\Subscription;
 use Illuminate\Support\Facades\Auth;
@@ -17,18 +18,29 @@ public function showPlans()
 {
     $user = Auth::user();
     $restaurantId = $user->restaurant_id;
+    $subRestaurantId = $user->getSubscriptionRestaurantId() ?? $restaurantId;
+    $restaurantRegion = strtoupper((string) (RestaurantMaster::where('id', $subRestaurantId)->value('region') ?: 'IND'));
+    if (!in_array($restaurantRegion, ['IND', 'EU', 'US'], true)) {
+        $restaurantRegion = 'IND';
+    }
     
     // Get assigned plan IDs for this restaurant from custom assignments
     $assignedPlanIds = RestaurantToCustomPlan::where('restaurant_id', $restaurantId)
         ->pluck('plan_id')
         ->toArray();
     
-    // Get all active default plans (free plan or plan marked as default)
+    // Get all active default plans for the restaurant's region (free plan or plan marked as default)
     $defaultPlans = Plan::where(function($q) {
             $q->where('is_default_plan', 'Y')
               ->orWhere('is_default_free', 'Y')
               ->orWhere('is_default_paid', 'Y')
               ->orWhere('price', 0);
+        })
+        ->where(function ($q) use ($restaurantRegion) {
+            $q->where('showing_plan', $restaurantRegion);
+            if ($restaurantRegion === 'IND') {
+                $q->orWhereNull('showing_plan');
+            }
         })
         ->where('is_delete', 'N')
         ->where('plan_status', 'A')

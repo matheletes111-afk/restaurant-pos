@@ -11,10 +11,13 @@ class BlogPost extends Model
 
     protected $fillable = [
         'title',
+        'image',
         'slug',
         'excerpt',
         'content',
+        'meta_title',
         'meta_description',
+        'schema_markup',
         'status',
         'author_name',
         'published_at',

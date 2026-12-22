@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\Plan;
 use App\Models\RestaurantToCustomPlan;
 use App\Models\PlanHistory;
+use App\Services\StripePlanService;
 use Razorpay\Api\Api;
 use Illuminate\Support\Facades\DB;
 use App\Models\Subscription;
@@ -20,6 +21,10 @@ class PlanController extends Controller
             return redirect()->route('restaurant.plans');
         }
         $plans = Plan::where('is_delete', 'N')
+                    ->where(function ($q) {
+                        $q->where('showing_plan', 'IND')
+                          ->orWhereNull('showing_plan');
+                    })
                     ->orderByRaw("CASE WHEN is_default_plan = 'Y' AND plan_status = 'A' THEN 0 WHEN plan_status = 'A' THEN 1 ELSE 2 END")
                     ->orderBy('sort_order', 'asc')
                     ->orderBy('id', 'desc')
@@ -32,18 +37,28 @@ public function selectPlan()
 {
     // Get restaurant ID from authenticated user
     $restaurantId = auth()->user()->restaurant_id;
+    $restaurantRegion = strtoupper((string) (\App\Models\RestaurantMaster::where('id', $restaurantId)->value('region') ?: 'IND'));
+    if (!in_array($restaurantRegion, ['IND', 'EU', 'US'], true)) {
+        $restaurantRegion = 'IND';
+    }
     
     // Get assigned plan IDs for this restaurant from custom assignments
     $assignedPlanIds = RestaurantToCustomPlan::where('restaurant_id', $restaurantId)
         ->pluck('plan_id')
         ->toArray();
     
-    // Get all active default plans (free plan or plan marked as default)
+    // Get all active default plans for the restaurant's region (free plan or plan marked as default)
     $defaultPlans = Plan::where(function($q) {
             $q->where('is_default_plan', 'Y')
               ->orWhere('is_default_free', 'Y')
               ->orWhere('is_default_paid', 'Y')
               ->orWhere('price', 0);
+        })
+        ->where(function ($q) use ($restaurantRegion) {
+            $q->where('showing_plan', $restaurantRegion);
+            if ($restaurantRegion === 'IND') {
+                $q->orWhereNull('showing_plan');
+            }
         })
         ->where('is_delete', 'N')
         ->where('plan_status', 'A')
@@ -205,52 +220,80 @@ public function store(Request $request)
            Using FULL amount including GST
         ====================================================== */
 
+        $showingPlan = in_array($request->input('showing_plan'), ['IND', 'EU', 'US'], true) ? $request->input('showing_plan') : 'IND';
+        $isStripeRegion = in_array($showingPlan, ['EU', 'US'], true);
+        if ($isStripeRegion) {
+            $planType = 'INTERNATIONAL';
+            $gstPercentage = 0.00;
+            $taxableAmount = round((float)$request->price, 2);
+            $gstAmount = 0.00;
+        }
+
         $razorpayPlanId = null;
+        $stripeProductId = null;
+        $stripePriceId = null;
 
         if ($request->price > 0) {
-
-            $api = new Api(
-                config('services.razorpay.key_id'),
-                config('services.razorpay.key_secret')
-            );
-
-            $period = 'monthly';
-            $interval = 1;
-
-            if ($request->billing_cycle == 'quarterly') {
-                $interval = 3;
-            } elseif ($request->billing_cycle == 'half-yearly') {
-                $interval = 6;
-            } elseif ($request->billing_cycle == 'yearly') {
-                $period = 'yearly';
-            }
-
-            // Use FULL amount including GST (customer pays this)
-            // Razorpay settles this FULL amount to your bank account
-            $razorpayAmountInPaise = max($request->price * 100, 100);
-            
-            $razorpayPlan = $api->plan->create([
-                'period' => $period,
-                'interval' => $interval,
-                'item' => [
+            if ($isStripeRegion) {
+                $stripeService = app(StripePlanService::class);
+                $currency = strtoupper((string) ($request->currency ?: ($showingPlan === 'US' ? 'USD' : 'EUR')));
+                $stripeData = $stripeService->createProductAndPrice([
                     'name' => $request->name,
-                    'amount' => round($razorpayAmountInPaise),
-                    'currency' => $request->currency ?? 'INR',
-                    'description' => $request->description ?? ''
-                ],
-                'notes' => [
-                    'duration_days' => $request->duration_days,
-                'market_plan_type' => $planType,
-                    'market_plan_type' => $planType,
-                    'plan_type' => 'PAID',
-                    'gst_percentage' => $gstPercentage,
-                    'taxable_amount' => $taxableAmount,
-                    'gst_amount' => $gstAmount,
-                    'total_amount_with_gst' => $request->price
-                ]
-            ]);
+                    'description' => $request->description ?: ($request->name . ' (' . $showingPlan . ')'),
+                    'price' => (float) $request->price,
+                    'currency' => $currency,
+                    'billing_cycle' => $request->billing_cycle,
+                    'metadata' => [
+                        'showing_plan' => $showingPlan,
+                        'duration_days' => (string) $request->duration_days,
+                        'billing_cycle' => (string) $request->billing_cycle,
+                    ],
+                ]);
+                $stripeProductId = $stripeData['product_id'];
+                $stripePriceId = $stripeData['price_id'];
+            } else {
+                $api = new Api(
+                    config('services.razorpay.key_id'),
+                    config('services.razorpay.key_secret')
+                );
 
-            $razorpayPlanId = $razorpayPlan->id;
+                $period = 'monthly';
+                $interval = 1;
+
+                if ($request->billing_cycle == 'quarterly') {
+                    $interval = 3;
+                } elseif ($request->billing_cycle == 'half-yearly') {
+                    $interval = 6;
+                } elseif ($request->billing_cycle == 'yearly') {
+                    $period = 'yearly';
+                }
+
+                // Use FULL amount including GST (customer pays this)
+                // Razorpay settles this FULL amount to your bank account
+                $razorpayAmountInPaise = max($request->price * 100, 100);
+                
+                $razorpayPlan = $api->plan->create([
+                    'period' => $period,
+                    'interval' => $interval,
+                    'item' => [
+                        'name' => $request->name,
+                        'amount' => round($razorpayAmountInPaise),
+                        'currency' => $request->currency ?? 'INR',
+                        'description' => $request->description ?? ''
+                    ],
+                    'notes' => [
+                        'duration_days' => $request->duration_days,
+                        'market_plan_type' => $planType,
+                        'plan_type' => 'PAID',
+                        'gst_percentage' => $gstPercentage,
+                        'taxable_amount' => $taxableAmount,
+                        'gst_amount' => $gstAmount,
+                        'total_amount_with_gst' => $request->price
+                    ]
+                ]);
+
+                $razorpayPlanId = $razorpayPlan->id;
+            }
         }
 
         /* =====================================================
@@ -259,7 +302,9 @@ public function store(Request $request)
 
         $plan = new Plan();
         $plan->name = $request->name;
-        $plan->plan_type = ($request->plan_type === 'INTERNATIONAL') ? 'INTERNATIONAL' : 'DOMESTIC';
+        $plan->plan_type = $planType;
+        $plan->showing_plan = $showingPlan;
+        $plan->payment_gateway = $isStripeRegion ? 'stripe' : 'razorpay';
         $plan->price = $request->price; // Price including GST
         $plan->label_name = $request->label_name;
         $plan->cross_price = $request->cross_price;
@@ -267,13 +312,15 @@ public function store(Request $request)
         $plan->taxable_amount = $taxableAmount;
         $plan->gst_amount = $gstAmount;
         $plan->country_id = $request->country_id;
-        $plan->currency = $request->currency ?? 'INR';
+        $plan->currency = $request->currency ?? ($showingPlan === 'US' ? 'USD' : ($showingPlan === 'EU' ? 'EUR' : 'INR'));
         $plan->billing_cycle = $request->billing_cycle;
         $plan->duration_days = $request->duration_days;
         $plan->description = $request->description;
         $plan->is_default_free = $request->is_default_free ?? 'N';
         $plan->is_default_paid = $request->is_default_paid ?? 'N';
         $plan->razorpay_plan_id = $razorpayPlanId;
+        $plan->stripe_product_id = $stripeProductId;
+        $plan->stripe_price_id = $stripePriceId;
         $plan->category_number = $request->category_number ?? 0;
         $plan->total_number_of_dishes = $request->total_number_of_dishes ?? 0;
         $plan->total_number_of_table = $request->total_number_of_table ?? 0;
@@ -297,11 +344,15 @@ public function store(Request $request)
 
         $history = new PlanHistory();
         $history->plan_id = $plan->id;
-        $history->plan_type = ($request->plan_type === 'INTERNATIONAL') ? 'INTERNATIONAL' : 'DOMESTIC';
+        $history->plan_type = $plan->plan_type;
+        $history->showing_plan = $showingPlan;
+        $history->payment_gateway = $plan->payment_gateway;
         $history->name = $request->name;
         $history->label_name = $request->label_name;
         $history->cross_price = $request->cross_price;
         $history->razorpay_plan_id = $razorpayPlanId;
+        $history->stripe_product_id = $stripeProductId;
+        $history->stripe_price_id = $stripePriceId;
         $history->status = "C";
         $history->price = $request->price;
         $history->gst_percentage = $gstPercentage;
@@ -449,48 +500,88 @@ public function update(Request $request, $id)
 
 
     try {
-        $api = new Api(config('services.razorpay.key_id'), config('services.razorpay.key_secret'));
-
-        $billingCycle = $request->billing_cycle;
-        $period = 'monthly';
-        $interval = 1;
-
-        if ($billingCycle == 'quarterly') {
-            $interval = 3;
-        } elseif ($billingCycle == 'half-yearly') {
-            $interval = 6;
-        } elseif ($billingCycle == 'yearly') {
-            $period = 'yearly';
+        $showingPlan = in_array($request->input('showing_plan'), ['IND', 'EU', 'US'], true) ? $request->input('showing_plan') : ($plan->showing_plan ?? 'IND');
+        $isStripeRegion = in_array($showingPlan, ['EU', 'US'], true);
+        if ($isStripeRegion) {
+            $planType = 'INTERNATIONAL';
+            $gstPercentage = 0.00;
+            $taxableAmount = round((float)$request->price, 2);
+            $gstAmount = 0.00;
         }
 
-        // Use FULL amount including GST for Razorpay
-        $razorpayAmountInPaise = max($request->price * 100, 100);
+        $razorpayPlanId = null;
+        $stripeProductId = $plan->stripe_product_id;
+        $stripePriceId = $plan->stripe_price_id;
 
-        // Create new Razorpay plan
-        $razorpayPlan = $api->plan->create([
-            'period' => $period,
-            'interval' => $interval,
-            'item' => [
-                'name' => $request->name,
-                'amount' => round($razorpayAmountInPaise),
-                'currency' => $request->currency ?? 'INR',
-                'description' => $request->description ?? '',
-            ],
-            'notes' => [
-                'duration_days' => $request->duration_days,
-                'market_plan_type' => $planType,
-                'plan_type' => 'PAID',
-                'gst_percentage' => $gstPercentage,
-                'taxable_amount' => $taxableAmount,
-                'gst_amount' => $gstAmount,
-                'total_amount_with_gst' => $request->price
-            ]
-        ]);
+        if ($isStripeRegion) {
+            if ((float)$request->price > 0) {
+                $stripeService = app(StripePlanService::class);
+                $currency = strtoupper((string) ($request->currency ?: ($showingPlan === 'US' ? 'USD' : 'EUR')));
+                $stripeData = $stripeService->createProductAndPrice([
+                    'name' => $request->name,
+                    'description' => $request->description ?: ($request->name . ' (' . $showingPlan . ')'),
+                    'product_id' => $stripeProductId,
+                    'price' => (float) $request->price,
+                    'currency' => $currency,
+                    'billing_cycle' => $request->billing_cycle,
+                    'metadata' => [
+                        'showing_plan' => $showingPlan,
+                        'duration_days' => (string) $request->duration_days,
+                        'billing_cycle' => (string) $request->billing_cycle,
+                    ],
+                ]);
+                $stripeProductId = $stripeData['product_id'];
+                $stripePriceId = $stripeData['price_id'];
+            } else {
+                $stripePriceId = null;
+            }
+        } else {
+            $api = new Api(config('services.razorpay.key_id'), config('services.razorpay.key_secret'));
+
+            $billingCycle = $request->billing_cycle;
+            $period = 'monthly';
+            $interval = 1;
+
+            if ($billingCycle == 'quarterly') {
+                $interval = 3;
+            } elseif ($billingCycle == 'half-yearly') {
+                $interval = 6;
+            } elseif ($billingCycle == 'yearly') {
+                $period = 'yearly';
+            }
+
+            // Use FULL amount including GST for Razorpay
+            $razorpayAmountInPaise = max($request->price * 100, 100);
+
+            // Create new Razorpay plan
+            $razorpayPlan = $api->plan->create([
+                'period' => $period,
+                'interval' => $interval,
+                'item' => [
+                    'name' => $request->name,
+                    'amount' => round($razorpayAmountInPaise),
+                    'currency' => $request->currency ?? 'INR',
+                    'description' => $request->description ?? '',
+                ],
+                'notes' => [
+                    'duration_days' => $request->duration_days,
+                    'market_plan_type' => $planType,
+                    'plan_type' => 'PAID',
+                    'gst_percentage' => $gstPercentage,
+                    'taxable_amount' => $taxableAmount,
+                    'gst_amount' => $gstAmount,
+                    'total_amount_with_gst' => $request->price
+                ]
+            ]);
+            $razorpayPlanId = $razorpayPlan->id;
+        }
 
         // Create new plan entry (like Razorpay)
         $newUpdatedPlan = new Plan();
         $newUpdatedPlan->name = $request->name;
         $newUpdatedPlan->plan_type = $planType;
+        $newUpdatedPlan->showing_plan = $showingPlan;
+        $newUpdatedPlan->payment_gateway = $isStripeRegion ? 'stripe' : 'razorpay';
         $newUpdatedPlan->plan_parent_id = $plan->id;
         $newUpdatedPlan->price = $request->price;
         $newUpdatedPlan->label_name = $request->label_name;
@@ -499,13 +590,15 @@ public function update(Request $request, $id)
         $newUpdatedPlan->taxable_amount = $taxableAmount;
         $newUpdatedPlan->gst_amount = $gstAmount;
         $newUpdatedPlan->country_id = $request->country_id;
-        $newUpdatedPlan->currency = $request->currency ?? 'INR';
+        $newUpdatedPlan->currency = $request->currency ?? ($showingPlan === 'US' ? 'USD' : ($showingPlan === 'EU' ? 'EUR' : 'INR'));
         $newUpdatedPlan->billing_cycle = $request->billing_cycle;
         $newUpdatedPlan->duration_days = $request->duration_days;
         $newUpdatedPlan->description = $request->description;
         $newUpdatedPlan->is_default_free = $request->is_default_free ?? 'N';
         $newUpdatedPlan->is_default_paid = $request->is_default_paid ?? 'N';
-        $newUpdatedPlan->razorpay_plan_id = $razorpayPlan->id;
+        $newUpdatedPlan->razorpay_plan_id = $razorpayPlanId;
+        $newUpdatedPlan->stripe_product_id = $stripeProductId;
+        $newUpdatedPlan->stripe_price_id = $stripePriceId;
         $newUpdatedPlan->category_number = $request->category_number;
         $newUpdatedPlan->total_number_of_dishes = $request->total_number_of_dishes;
         $newUpdatedPlan->total_number_of_table = $request->total_number_of_table;
@@ -534,10 +627,14 @@ public function update(Request $request, $id)
         $insHis = new PlanHistory();
         $insHis->plan_id = $newUpdatedPlan->id;
         $insHis->plan_type = $planType;
+        $insHis->showing_plan = $showingPlan;
+        $insHis->payment_gateway = $newUpdatedPlan->payment_gateway;
         $insHis->name = $request->name;
         $insHis->label_name = $request->label_name;
         $insHis->cross_price = $request->cross_price;
-        $insHis->razorpay_plan_id = $razorpayPlan->id;
+        $insHis->razorpay_plan_id = $razorpayPlanId;
+        $insHis->stripe_product_id = $stripeProductId;
+        $insHis->stripe_price_id = $stripePriceId;
         $insHis->status = "U";
         $insHis->price = $request->price;
         $insHis->gst_percentage = $gstPercentage;

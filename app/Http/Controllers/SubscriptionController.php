@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\RazorpayCustomer;
 use App\Models\RestaurantMaster;
 use App\Models\User;
+use App\Services\StripePlanService;
 use Razorpay\Api\Api;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -207,6 +208,10 @@ class SubscriptionController extends Controller
             $owner = $restaurant ? User::find($restaurant->owner_id) : $user;
             if (!$owner) {
                 $owner = $user;
+            }
+
+            if ($this->isStripePlan($plan)) {
+                return $this->processStripePaidPlan($user, $plan, $restaurant, $owner, (int) $subRestaurantId);
             }
 
             $cust_id = $this->ensureRazorpayCustomer($owner);
@@ -411,6 +416,23 @@ class SubscriptionController extends Controller
         if (!$plan || $plan->price == 0) {
             return redirect()->route('admin.subscriptions.index')
                 ->with('error', 'Bank details cannot be updated for a Free plan.');
+        }
+
+        if ($subscription->payment_gateway === 'stripe') {
+            try {
+                $restaurant = RestaurantMaster::find($user->restaurant_id);
+                $owner = $restaurant ? User::find($restaurant->owner_id) : $user;
+                $stripeService = app(StripePlanService::class);
+                $customerId = $subscription->stripe_customer_id ?: ($restaurant ? $stripeService->ensureCustomer($restaurant, $owner ?: $user) : null);
+                if (!$customerId) {
+                    throw new \RuntimeException('Stripe customer record not found.');
+                }
+                $portal = $stripeService->createBillingPortalSession($customerId, route('admin.subscriptions.show', $subscription->id));
+                return redirect()->away($portal['url']);
+            } catch (\Exception $e) {
+                return redirect()->route('admin.subscriptions.show', $subscription->id)
+                    ->with('error', 'Unable to open Stripe billing portal: ' . $e->getMessage());
+            }
         }
 
         try {
@@ -1339,7 +1361,9 @@ class SubscriptionController extends Controller
                 'renewal_date' => $subscription->renewal_date ? $subscription->renewal_date->format('d M Y') : 'N/A',
                 'auto_renew' => (bool)$subscription->auto_renew,
                 'refund_amount' => (float)($subscription->refund_amount ?? 0),
-                'razorpay_subscription_id' => $subscription->razorpay_subscription_id ?: 'N/A',
+                'payment_gateway' => $subscription->payment_gateway ?? 'razorpay',
+                'razorpay_subscription_id' => ($subscription->payment_gateway === 'stripe' ? $subscription->stripe_subscription_id : $subscription->razorpay_subscription_id) ?: 'N/A',
+                'stripe_subscription_id' => $subscription->stripe_subscription_id ?: 'N/A',
                 'created_at' => $subscription->created_at ? $subscription->created_at->format('d M Y, h:i A') : 'N/A',
                 'invoice_url' => route('admin.subscriptions.invoice', $subscription->id),
 
@@ -1378,8 +1402,12 @@ class SubscriptionController extends Controller
                     'method_icon' => $methodDetails['icon'],
                     'has_active_autopay' => (in_array($subscription->status, ['active', 'completed', 'pending', 'halted', 'authenticated']) && ($plan->price ?? 0) > 0),
                     'change_bank_url' => route('admin.subscriptions.changePaymentMethod', $subscription->id),
-                    'razorpay_payment_id' => ($payment && $payment->razorpay_payment_id) ? $payment->razorpay_payment_id : 'N/A',
-                    'razorpay_order_id' => ($payment && $payment->razorpay_order_id) ? $payment->razorpay_order_id : ($subscription->razorpay_subscription_id ?: 'N/A'),
+                    'razorpay_payment_id' => ($payment && $payment->payment_gateway === 'stripe')
+                        ? ($payment->stripe_payment_intent_id ?: 'N/A')
+                        : (($payment && $payment->razorpay_payment_id) ? $payment->razorpay_payment_id : 'N/A'),
+                    'razorpay_order_id' => ($payment && $payment->payment_gateway === 'stripe')
+                        ? ($payment->stripe_invoice_id ?: ($subscription->stripe_subscription_id ?: 'N/A'))
+                        : (($payment && $payment->razorpay_order_id) ? $payment->razorpay_order_id : ($subscription->razorpay_subscription_id ?: 'N/A')),
                     'payment_date' => ($payment && $payment->created_at) ? $payment->created_at->format('d M Y, h:i A') : ($subscription->start_date ? $subscription->start_date->format('d M Y, h:i A') : 'N/A'),
                     'description' => $payment ? $payment->description : 'Subscription: ' . ($plan->name ?? 'Plan'),
                     'gst_percentage' => $payment ? ($payment->gst_percentage ?? (($plan && $plan->plan_type === 'INTERNATIONAL') ? '0' : '18')) : (($plan && $plan->plan_type === 'INTERNATIONAL') ? '0' : '18'),
@@ -1423,8 +1451,18 @@ class SubscriptionController extends Controller
 
             $newStatus = $subscription->auto_renew ? 0 : 1;
 
-            // If Razorpay subscription exists, try to update it
-            if ($subscription->razorpay_subscription_id) {
+            if ($subscription->payment_gateway === 'stripe' && $subscription->stripe_subscription_id) {
+                try {
+                    app(StripePlanService::class)->updateAutoRenew($subscription->stripe_subscription_id, (bool) $newStatus);
+                } catch (\Exception $e) {
+                    Log::warning('Stripe auto-renew toggle sync failed: ' . $e->getMessage());
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Failed to sync auto-renew with Stripe: ' . $e->getMessage(),
+                    ], 500);
+                }
+            } elseif ($subscription->razorpay_subscription_id) {
+                // If Razorpay subscription exists, try to update it
                 try {
                     $rzSubscription = $this->razorpay->subscription->fetch($subscription->razorpay_subscription_id);
                     if ($newStatus == 0) {
@@ -1470,8 +1508,14 @@ class SubscriptionController extends Controller
                 ->where('status', 'active')
                 ->firstOrFail();
 
-            // Only cancel Razorpay subscriptions (not free plans)
-            if ($subscription->razorpay_subscription_id) {
+            // Cancel remote gateway subscription (not free plans)
+            if ($subscription->payment_gateway === 'stripe' && $subscription->stripe_subscription_id) {
+                try {
+                    app(StripePlanService::class)->cancelSubscription($subscription->stripe_subscription_id);
+                } catch (\Exception $e) {
+                    Log::warning('Stripe cancel subscription warning: ' . $e->getMessage());
+                }
+            } elseif ($subscription->razorpay_subscription_id) {
                 try {
                     $this->razorpay->subscription->fetch($subscription->razorpay_subscription_id)
                         ->cancel(['cancel_at_cycle_end' => 0]);
@@ -1512,7 +1556,10 @@ class SubscriptionController extends Controller
     private function cancelOldSubscription($subscription)
     {
         try {
-            if ($subscription->razorpay_subscription_id) {
+            if ($subscription->payment_gateway === 'stripe' && $subscription->stripe_subscription_id) {
+                app(StripePlanService::class)->cancelSubscription($subscription->stripe_subscription_id);
+                Log::info('Old Stripe subscription cancelled: ' . $subscription->stripe_subscription_id);
+            } elseif ($subscription->razorpay_subscription_id) {
                 $this->razorpay->subscription->fetch($subscription->razorpay_subscription_id)
                     ->cancel(['cancel_at_cycle_end' => 0]);
                 Log::info('Old subscription cancelled: ' . $subscription->razorpay_subscription_id);
@@ -1520,6 +1567,264 @@ class SubscriptionController extends Controller
         } catch (\Exception $e) {
             Log::error('Cancel Old Subscription Error: ' . $e->getMessage());
         }
+    }
+
+    private function isStripePlan(Plan $plan): bool
+    {
+        return ($plan->payment_gateway ?? '') === 'stripe'
+            || in_array(strtoupper((string) ($plan->showing_plan ?? 'IND')), ['EU', 'US'], true);
+    }
+
+    private function processStripePaidPlan($user, Plan $plan, ?RestaurantMaster $restaurant, User $owner, int $subRestaurantId)
+    {
+        if (!$restaurant) {
+            return redirect()->back()->with('error', 'Restaurant profile not found for Stripe subscription.');
+        }
+
+        $stripeService = app(StripePlanService::class);
+        $currency = strtoupper((string) ($plan->currency ?: ($plan->showing_plan === 'US' ? 'USD' : 'EUR')));
+
+        if (empty($plan->stripe_price_id)) {
+            $stripeData = $stripeService->createProductAndPrice([
+                'name' => $plan->name,
+                'description' => $plan->description ?: ($plan->name . ' (' . ($plan->showing_plan ?? 'EU') . ')'),
+                'product_id' => $plan->stripe_product_id,
+                'price' => (float) $plan->price,
+                'currency' => $currency,
+                'billing_cycle' => $plan->billing_cycle ?? 'monthly',
+                'metadata' => [
+                    'plan_id' => (string) $plan->id,
+                    'showing_plan' => (string) ($plan->showing_plan ?? 'EU'),
+                ],
+            ]);
+            $plan->stripe_product_id = $stripeData['product_id'];
+            $plan->stripe_price_id = $stripeData['price_id'];
+            $plan->payment_gateway = 'stripe';
+            $plan->save();
+        }
+
+        $existingSubscription = Subscription::where('user_id', $subRestaurantId)
+            ->whereDate('start_date', '<=', now())
+            ->whereDate('end_date', '>=', now())
+            ->whereIn('status', ['active', 'completed'])
+            ->latest('id')
+            ->first();
+
+        $refundAmount = 0.00;
+        $existingSubscriptionId = null;
+
+        if ($existingSubscription) {
+            $oldPlan = Plan::find($existingSubscription->plan_id);
+            if ($oldPlan && (float) $plan->price <= (float) $oldPlan->price) {
+                return redirect()->back()
+                    ->with('error', 'Only plan upgrades allowed during active subscription');
+            }
+            $prorationData = $oldPlan ? $this->calculateProrationForRefund($existingSubscription, $oldPlan) : ['refund_amount' => 0];
+            $refundAmount = (float) ($prorationData['refund_amount'] ?? 0);
+            $existingSubscriptionId = $existingSubscription->id;
+        }
+
+        $customerId = $stripeService->ensureCustomer($restaurant, $owner);
+
+        $payment = Payment::create([
+            'user_id' => $subRestaurantId,
+            'plan_id' => $plan->id,
+            'payment_gateway' => 'stripe',
+            'amount' => $plan->price,
+            'currency' => $currency,
+            'status' => 'pending',
+            'gst_percentage' => 0,
+            'description' => ($existingSubscriptionId ? 'Upgrade to ' : 'Subscription to ') . $plan->name . ' (Stripe)',
+        ]);
+
+        $session = $stripeService->createSubscriptionCheckoutSession([
+            'customer_id' => $customerId,
+            'price_id' => $plan->stripe_price_id,
+            'success_url' => route('admin.subscriptions.stripe.success') . '?session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => route('admin.subscriptions.stripe.cancel', ['payment_id' => $payment->id]),
+            'metadata' => [
+                'restaurant_id' => (string) $subRestaurantId,
+                'plan_id' => (string) $plan->id,
+                'payment_id' => (string) $payment->id,
+                'existing_subscription_id' => (string) ($existingSubscriptionId ?? ''),
+                'refund_amount' => (string) $refundAmount,
+            ],
+        ]);
+
+        $payment->stripe_checkout_session_id = $session['id'] ?? null;
+        $payment->stripe_response = json_encode($session);
+        $payment->save();
+
+        return redirect()->away($session['url']);
+    }
+
+    public function stripeSuccess(Request $request, StripePlanService $stripeService)
+    {
+        $sessionId = (string) $request->query('session_id', '');
+        if ($sessionId === '') {
+            return redirect()->route('restaurant.plans')->with('error', 'Missing Stripe checkout session ID.');
+        }
+
+        try {
+            $session = $stripeService->retrieveCheckoutSession($sessionId);
+            $subscription = $this->activateStripeSubscriptionFromSession($session, $stripeService);
+
+            return redirect()->route('admin.subscriptions.index')
+                ->with('success', 'Stripe subscription activated with autopay!');
+        } catch (\Exception $e) {
+            Log::error('Stripe Success Error: ' . $e->getMessage());
+            return redirect()->route('restaurant.plans')
+                ->with('error', 'Stripe verification failed: ' . $e->getMessage());
+        }
+    }
+
+    public function stripeCancel(Request $request)
+    {
+        $paymentId = $request->query('payment_id');
+        if ($paymentId) {
+            Payment::where('id', $paymentId)
+                ->where('status', 'pending')
+                ->update(['status' => 'failed']);
+        }
+
+        return redirect()->route('restaurant.plans')
+            ->with('error', 'Stripe checkout was cancelled. No charge was made.');
+    }
+
+    public function activateStripeSubscriptionFromSession(array $session, StripePlanService $stripeService): Subscription
+    {
+        $sessionId = (string) ($session['id'] ?? '');
+        $metadata = $session['metadata'] ?? [];
+
+        $existingBySession = Subscription::where('stripe_checkout_session_id', $sessionId)->first();
+        if ($existingBySession) {
+            return $existingBySession;
+        }
+
+        $paymentStatus = (string) ($session['payment_status'] ?? '');
+        if (!in_array($paymentStatus, ['paid', 'no_payment_required'], true)) {
+            throw new \RuntimeException('Stripe checkout payment is not completed yet.');
+        }
+
+        $stripeSub = is_array($session['subscription'] ?? null)
+            ? $session['subscription']
+            : $stripeService->retrieveSubscription((string) ($session['subscription'] ?? ''));
+
+        $stripeSubId = (string) ($stripeSub['id'] ?? '');
+        $customerId = (string) ($session['customer'] ?? ($stripeSub['customer'] ?? ''));
+        $subMetadata = array_merge($stripeSub['metadata'] ?? [], $metadata);
+
+        $restaurantId = (int) ($subMetadata['restaurant_id'] ?? 0);
+        $planId = (int) ($subMetadata['plan_id'] ?? 0);
+        $paymentId = (int) ($subMetadata['payment_id'] ?? 0);
+        $existingSubscriptionId = !empty($subMetadata['existing_subscription_id']) ? (int) $subMetadata['existing_subscription_id'] : null;
+        $refundAmount = (float) ($subMetadata['refund_amount'] ?? 0);
+
+        $plan = Plan::findOrFail($planId);
+        $durationDays = (int) ($plan->duration_days ?: 30);
+
+        $periodStart = !empty($stripeSub['current_period_start'])
+            ? Carbon::createFromTimestamp((int) $stripeSub['current_period_start'])
+            : now();
+        $periodEnd = !empty($stripeSub['current_period_end'])
+            ? Carbon::createFromTimestamp((int) $stripeSub['current_period_end'])
+            : $periodStart->copy()->addDays($durationDays);
+
+        $latestInvoice = is_array($stripeSub['latest_invoice'] ?? null) ? $stripeSub['latest_invoice'] : [];
+        $invoiceId = (string) ($latestInvoice['id'] ?? ($stripeSub['latest_invoice'] ?? ''));
+        $paymentIntent = is_array($latestInvoice['payment_intent'] ?? null) ? $latestInvoice['payment_intent'] : [];
+        $paymentIntentId = (string) ($paymentIntent['id'] ?? ($latestInvoice['payment_intent'] ?? ''));
+
+        return DB::transaction(function () use (
+            $restaurantId,
+            $plan,
+            $paymentId,
+            $existingSubscriptionId,
+            $refundAmount,
+            $stripeSubId,
+            $customerId,
+            $sessionId,
+            $invoiceId,
+            $paymentIntentId,
+            $periodStart,
+            $periodEnd,
+            $session,
+            $stripeService
+        ) {
+            if ($existingSubscriptionId) {
+                $oldSubscription = Subscription::find($existingSubscriptionId);
+                if ($oldSubscription && $oldSubscription->status === 'active') {
+                    $this->cancelOldSubscription($oldSubscription);
+                    $oldSubscription->update([
+                        'status' => 'expired',
+                        'end_date' => now(),
+                        'auto_renew' => 0,
+                        'refund_amount' => $refundAmount > 0 ? $refundAmount : null,
+                    ]);
+
+                    if ($refundAmount > 0) {
+                        $oldPayment = Payment::where('subscription_id', $oldSubscription->id)
+                            ->where('status', 'success')
+                            ->latest('id')
+                            ->first();
+
+                        if ($oldPayment && $oldPayment->payment_gateway === 'stripe' && !empty($oldPayment->stripe_payment_intent_id)) {
+                            try {
+                                $stripeService->refundPaymentIntent($oldPayment->stripe_payment_intent_id, $refundAmount);
+                                $oldPayment->update(['refund_amount' => $refundAmount]);
+                            } catch (\Exception $e) {
+                                Log::warning('Stripe upgrade prorated refund failed: ' . $e->getMessage());
+                            }
+                        }
+                    }
+                }
+            }
+
+            $subscription = Subscription::create([
+                'user_id' => $restaurantId,
+                'plan_id' => $plan->id,
+                'payment_gateway' => 'stripe',
+                'stripe_subscription_id' => $stripeSubId ?: null,
+                'stripe_customer_id' => $customerId ?: null,
+                'stripe_price_id' => $plan->stripe_price_id,
+                'stripe_checkout_session_id' => $sessionId,
+                'status' => 'active',
+                'start_date' => $periodStart,
+                'end_date' => $periodEnd,
+                'renewal_date' => $periodEnd,
+                'auto_renew' => 1,
+                'has_gst' => false,
+            ]);
+
+            $payment = $paymentId ? Payment::find($paymentId) : null;
+            if (!$payment) {
+                $payment = Payment::where('stripe_checkout_session_id', $sessionId)->first();
+            }
+
+            $paymentData = [
+                'subscription_id' => $subscription->id,
+                'user_id' => $restaurantId,
+                'plan_id' => $plan->id,
+                'payment_gateway' => 'stripe',
+                'stripe_payment_intent_id' => $paymentIntentId ?: null,
+                'stripe_invoice_id' => $invoiceId ?: null,
+                'stripe_checkout_session_id' => $sessionId,
+                'amount' => $plan->price,
+                'currency' => strtoupper((string) ($plan->currency ?: 'EUR')),
+                'status' => 'success',
+                'gst_percentage' => 0,
+                'payment_method' => 'card',
+                'stripe_response' => json_encode($session),
+            ];
+
+            if ($payment) {
+                $payment->update($paymentData);
+            } else {
+                Payment::create($paymentData);
+            }
+
+            return $subscription;
+        });
     }
 
     /**

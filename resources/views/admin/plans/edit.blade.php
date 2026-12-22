@@ -24,12 +24,16 @@
         <div class="page-block">
           <div class="row align-items-center">
             <div class="col-md-12">
+@php
+  $isEuUsPlan = $isEuUsPlan ?? false;
+  $planRoutePrefix = $planRoutePrefix ?? 'plans';
+@endphp
               <div class="page-header-title">
-                <h5 class="m-b-10">Edit Plan</h5>
+                <h5 class="m-b-10">{{ $isEuUsPlan ? 'Edit EU / US Plan' : 'Edit Plan' }}</h5>
               </div>
               <ul class="breadcrumb">
                 <li class="breadcrumb-item"><a href="#">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('plans.index') }}">Plans</a></li>
+                <li class="breadcrumb-item"><a href="{{ route($planRoutePrefix . '.index') }}">{{ $isEuUsPlan ? 'EU / US Plans' : 'Plans' }}</a></li>
                 <li class="breadcrumb-item" aria-current="page">Edit</li>
               </ul>
             </div>
@@ -58,7 +62,7 @@
                 Existing subscriptions will continue with the old plan until renewal.
               </div>
               
-              <form method="POST" action="{{ route('plans.update', $plan->id) }}">
+              <form method="POST" action="{{ route($planRoutePrefix . '.update', $plan->id) }}">
                 @csrf
                 @method('PUT')
                 
@@ -75,14 +79,36 @@
                     <div class="form-group">
                       <label for="plan_type">Plan Market Type *</label>
                       <select class="form-control" id="plan_type" name="plan_type" required>
+                        @if(!$isEuUsPlan)
                         <option value="DOMESTIC" {{ old('plan_type', $plan->plan_type ?? 'DOMESTIC') === 'DOMESTIC' ? 'selected' : '' }}>
                           Domestic Plan (GST 18% Applicable)
                         </option>
-                        <option value="INTERNATIONAL" {{ old('plan_type', $plan->plan_type ?? 'DOMESTIC') === 'INTERNATIONAL' ? 'selected' : '' }}>
+                        @endif
+                        <option value="INTERNATIONAL" {{ old('plan_type', $plan->plan_type ?? ($isEuUsPlan ? 'INTERNATIONAL' : 'DOMESTIC')) === 'INTERNATIONAL' ? 'selected' : '' }}>
                           International Plan (No GST / 0%)
                         </option>
                       </select>
-                      <small class="text-muted">Domestic plans include 18% GST. International plans have NO GST applicable.</small>
+                      <small class="text-muted">{{ $isEuUsPlan ? 'EU / US Stripe plans use International (0% GST).' : 'Domestic plans include 18% GST. International plans have NO GST applicable.' }}</small>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <div class="form-group">
+                      <label for="showing_plan">Showing Plan *</label>
+                      @php
+                        $currentShowingPlan = old('showing_plan', $plan->showing_plan ?? ($isEuUsPlan ? 'EU' : 'IND'));
+                      @endphp
+                      <select class="form-control" id="showing_plan" name="showing_plan" required>
+                        @if($isEuUsPlan)
+                          <option value="EU" {{ $currentShowingPlan === 'EU' ? 'selected' : '' }}>EU (Europe)</option>
+                          <option value="US" {{ $currentShowingPlan === 'US' ? 'selected' : '' }}>US (United States)</option>
+                        @else
+                          <option value="IND" {{ $currentShowingPlan === 'IND' ? 'selected' : '' }}>IND (India)</option>
+                          <option value="EU" {{ $currentShowingPlan === 'EU' ? 'selected' : '' }}>EU (Europe)</option>
+                          <option value="US" {{ $currentShowingPlan === 'US' ? 'selected' : '' }}>US (United States)</option>
+                        @endif
+                      </select>
+                      <small class="text-muted">{{ $isEuUsPlan ? 'Select EU or US region for Stripe pricing.' : 'Select which region this plan belongs to (Homepage shows IND plans only).' }}</small>
                     </div>
                   </div>
                 </div>
@@ -156,9 +182,11 @@
                     <div class="form-group">
                       <label for="currency">Currency</label>
                       <select class="form-control" id="currency" name="currency">
-                        <option value="INR" {{ old('currency', $plan->currency) == 'INR' ? 'selected' : '' }}>INR (₹)</option>
-                        <option value="USD" {{ old('currency', $plan->currency) == 'USD' ? 'selected' : '' }}>USD ($)</option>
+                        @if(!$isEuUsPlan)
+                          <option value="INR" {{ old('currency', $plan->currency) == 'INR' ? 'selected' : '' }}>INR (₹)</option>
+                        @endif
                         <option value="EUR" {{ old('currency', $plan->currency) == 'EUR' ? 'selected' : '' }}>EUR (€)</option>
+                        <option value="USD" {{ old('currency', $plan->currency) == 'USD' ? 'selected' : '' }}>USD ($)</option>
                         <option value="GBP" {{ old('currency', $plan->currency) == 'GBP' ? 'selected' : '' }}>GBP (£)</option>
                       </select>
                     </div>
@@ -171,6 +199,8 @@
                       <label for="billing_cycle">Plan Timeframe (Yearly / Monthly) *</label>
                       <select class="form-control" id="billing_cycle" name="billing_cycle" required>
                         <option value="yearly" {{ old('billing_cycle', $plan->billing_cycle) == 'yearly' ? 'selected' : '' }}>Yearly (365 Days)</option>
+                        <option value="half-yearly" {{ old('billing_cycle', $plan->billing_cycle) == 'half-yearly' ? 'selected' : '' }}>Half-Yearly (180 Days)</option>
+                        <option value="quarterly" {{ old('billing_cycle', $plan->billing_cycle) == 'quarterly' ? 'selected' : '' }}>Quarterly (90 Days)</option>
                         <option value="monthly" {{ old('billing_cycle', $plan->billing_cycle) == 'monthly' ? 'selected' : '' }}>Monthly (30 Days)</option>
                       </select>
                       <small class="text-muted">Choose whether this plan is billed Yearly or Monthly</small>
@@ -341,7 +371,7 @@
 
                 <div class="form-group">
                   <button type="submit" class="btn btn-primary">Update Plan</button>
-                  <a href="{{ route('plans.index') }}" class="btn btn-secondary">Cancel</a>
+                  <a href="{{ route($planRoutePrefix . '.index') }}" class="btn btn-secondary">Cancel</a>
                 </div>
 
               </form>

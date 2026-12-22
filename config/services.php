@@ -37,6 +37,12 @@ return [
         'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
     ],
 
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
     'firebase' => [
         'api_key'               => env('FIREBASE_API_KEY'),
         'auth_domain'           => env('FIREBASE_AUTH_DOMAIN'),

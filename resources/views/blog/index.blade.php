@@ -107,7 +107,13 @@
                 <div class="blog-grid">
                     @foreach($posts as $post)
                         <article class="blog-card">
-                            <div class="blog-card-banner"><i class="ph ph-article"></i></div>
+                            <div class="blog-card-banner" style="overflow: hidden;">
+                                @if(!empty($post->image))
+                                    <img src="{{ asset($post->image) }}" alt="{{ $post->title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                @else
+                                    <i class="ph ph-article"></i>
+                                @endif
+                            </div>
                             <div class="blog-card-body">
                                 <div class="blog-card-date">{{ $post->published_at->format('d M Y') }}</div>
                                 <h2><a href="{{ route('blog.show', $post) }}" style="color:inherit; text-decoration:none;">{{ $post->title }}</a></h2>

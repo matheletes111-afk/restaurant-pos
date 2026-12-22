@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\GeoIpRegionService;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\RestaurantMaster;
@@ -13,13 +14,17 @@ use Auth;
 
 class FrontendController extends Controller
 {
-    public function index()
+    public function index(Request $request, GeoIpRegionService $geoIpRegionService)
     {
+        if ($redirectPath = $geoIpRegionService->resolveRedirectPath($request)) {
+            return redirect($redirectPath);
+        }
         $defaultPlans = \App\Models\Plan::where(function($q) {
                 $q->where('is_default_plan', 'Y')
                   ->orWhere('is_default_free', 'Y')
                   ->orWhere('is_default_paid', 'Y');
             })
+            ->where('showing_plan', 'IND')
             ->where(function($q) {
                 $q->whereNull('bar_management_checkbox')
                   ->orWhere('bar_management_checkbox', '!=', 'Y');
@@ -35,6 +40,7 @@ class FrontendController extends Controller
                     $q->whereNull('bar_management_checkbox')
                       ->orWhere('bar_management_checkbox', '!=', 'Y');
                 })
+                ->where('showing_plan', 'IND')
                 ->where('plan_status', 'A')
                 ->where('is_delete', 'N')
                 ->orderBy('sort_order', 'asc')
@@ -42,12 +48,87 @@ class FrontendController extends Controller
                 ->get();
         }
             
-        return view('welcome', compact('defaultPlans'));
+        return view('eu_us.index', ['plans' => $defaultPlans, 'routePrefix' => '']);
+    }
+
+    public function pricing()
+    {
+        $plans = \App\Models\Plan::where(function($q) {
+                $q->where('is_default_plan', 'Y')
+                  ->orWhere('is_default_free', 'Y')
+                  ->orWhere('is_default_paid', 'Y');
+            })
+            ->where('showing_plan', 'IND')
+            ->where(function($q) {
+                $q->whereNull('bar_management_checkbox')
+                  ->orWhere('bar_management_checkbox', '!=', 'Y');
+            })
+            ->where('plan_status', 'A')
+            ->where('is_delete', 'N')
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        if ($plans->isEmpty()) {
+            $plans = \App\Models\Plan::where(function($q) {
+                    $q->whereNull('bar_management_checkbox')
+                      ->orWhere('bar_management_checkbox', '!=', 'Y');
+                })
+                ->where('showing_plan', 'IND')
+                ->where('plan_status', 'A')
+                ->where('is_delete', 'N')
+                ->orderBy('sort_order', 'asc')
+                ->orderBy('id', 'desc')
+                ->get();
+        }
+
+        return view('eu_us.pricing', ['plans' => $plans, 'routePrefix' => '']);
+    }
+
+    public function bookDemoPage()
+    {
+        $plans = $this->getIndDefaultPlans();
+        return view('eu_us.book_demo', ['plans' => $plans, 'routePrefix' => '']);
+    }
+
+    private function getIndDefaultPlans()
+    {
+        $plans = \App\Models\Plan::where(function($q) {
+                $q->where('is_default_plan', 'Y')
+                  ->orWhere('is_default_free', 'Y')
+                  ->orWhere('is_default_paid', 'Y');
+            })
+            ->where('showing_plan', 'IND')
+            ->where(function($q) {
+                $q->whereNull('bar_management_checkbox')
+                  ->orWhere('bar_management_checkbox', '!=', 'Y');
+            })
+            ->where('plan_status', 'A')
+            ->where('is_delete', 'N')
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        if ($plans->isEmpty()) {
+            $plans = \App\Models\Plan::where(function($q) {
+                    $q->whereNull('bar_management_checkbox')
+                      ->orWhere('bar_management_checkbox', '!=', 'Y');
+                })
+                ->where('showing_plan', 'IND')
+                ->where('plan_status', 'A')
+                ->where('is_delete', 'N')
+                ->orderBy('sort_order', 'asc')
+                ->orderBy('id', 'desc')
+                ->get();
+        }
+
+        return $plans;
     }
 
     public function bar()
     {
         $defaultPlans = \App\Models\Plan::where('bar_management_checkbox', 'Y')
+            ->where('showing_plan', 'IND')
             ->where(function($q) {
                 $q->where('is_default_plan', 'Y')
                   ->orWhere('is_default_free', 'Y')
@@ -61,6 +142,7 @@ class FrontendController extends Controller
 
         if ($defaultPlans->isEmpty()) {
             $defaultPlans = \App\Models\Plan::where('bar_management_checkbox', 'Y')
+                ->where('showing_plan', 'IND')
                 ->where('plan_status', 'A')
                 ->where('is_delete', 'N')
                 ->orderBy('sort_order', 'asc')
@@ -166,25 +248,39 @@ class FrontendController extends Controller
             'full_name' => 'required|string|max:255',
             'restaurant_name' => 'nullable|string|max:255',
             'phone_number' => 'nullable|string|max:20',
-            'email_address' => 'required|email|max:255',
+            'email_address' => 'nullable|email|max:255',
+            'city' => 'nullable|string|max:255',
+            'outlet_format' => 'nullable|string|max:255',
+            'interested_plan' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:2000',
             'source' => 'nullable|string|max:255',
         ]);
 
         try {
+            $noteParts = array_filter([
+                $request->city ? 'City: ' . $request->city : null,
+                $request->outlet_format ? 'Outlet: ' . $request->outlet_format : null,
+                $request->interested_plan ? 'Plan: ' . $request->interested_plan : null,
+                $request->notes ?: null,
+            ]);
+
             DemoLead::create([
                 'full_name' => $request->full_name,
                 'restaurant_name' => $request->restaurant_name,
                 'phone_number' => $request->phone_number,
-                'email_address' => $request->email_address,
-                'source' => $request->source,
+                'email_address' => $request->email_address ?? '',
+                'source' => $request->source ?: ($request->city ? 'Website (' . $request->city . ')' : 'India Website'),
+                'followup_notes' => !empty($noteParts) ? implode(' | ', $noteParts) : null,
                 'status' => 'Contacted',
             ]);
 
             // Send email to customer thanking them for enquiry
-            try {
-                Mail::to($request->email_address)->send(new CustomerEnquiryMail($request->all()));
-            } catch (\Exception $e) {
-                \Log::error('Failed to send customer enquiry email: ' . $e->getMessage());
+            if (!empty($request->email_address)) {
+                try {
+                    Mail::to($request->email_address)->send(new CustomerEnquiryMail($request->all()));
+                } catch (\Exception $e) {
+                    \Log::error('Failed to send customer enquiry email: ' . $e->getMessage());
+                }
             }
 
             // Send email to admin notifying about the enquiry

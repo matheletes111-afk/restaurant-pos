@@ -494,6 +494,7 @@
                             
                             <!-- Form Actions -->
                             @php
+                                $isStripePlan = ($plan->payment_gateway ?? '') === 'stripe' || in_array(strtoupper((string) ($plan->showing_plan ?? 'IND')), ['EU', 'US'], true);
                                 $billRest = $restaurant ?? ($user->restaurant ?? null);
                                 $billRestGstin = trim((string) ($billRest->gstin ?? ''));
                                 $billRestName = trim((string) ($billRest->name ?? ''));
@@ -501,15 +502,16 @@
                                 if (!empty($billRest->pincode)) {
                                     $billRestAddr = trim($billRestAddr . ($billRestAddr !== '' ? ', ' : '') . $billRest->pincode);
                                 }
-                                $defaultHasGst = old('_token') !== null
+                                $defaultHasGst = !$isStripePlan && (old('_token') !== null
                                     ? (bool) old('has_gst')
-                                    : ($billRestGstin !== '');
+                                    : ($billRestGstin !== ''));
                             @endphp
                             <div class="checkout-actions-wrapper">
                                 <form action="{{ route('admin.subscriptions.store', $plan->id) }}" method="POST">
                                     @csrf
                                     <input type="hidden" name="plan_id" value="{{ $plan->id }}">
 
+                                    @if(!$isStripePlan)
                                     {{-- Optional GST Billing Details (Per-Subscription Snapshot) --}}
                                     <div class="mb-3 p-3 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0; text-align: left; max-width: 560px; margin: 0 auto 16px;">
                                         <div class="form-check d-flex align-items-center gap-2 mb-0">
@@ -565,6 +567,17 @@
                                             </small>
                                         </div>
                                     </div>
+                                    @elseif($plan->price > 0)
+                                    <div class="mb-3 p-3 rounded" style="background: #eff6ff; border: 1px solid #bfdbfe; text-align: left; max-width: 560px; margin: 0 auto 16px;">
+                                        <div class="d-flex align-items-center gap-2 text-primary fw-bold small">
+                                            <i class="fab fa-stripe fa-lg"></i>
+                                            <span>Automatic Recurring Billing (Stripe Autopay)</span>
+                                        </div>
+                                        <div class="text-muted small mt-1">
+                                            Your card will be charged automatically every {{ $plan->billing_cycle }} cycle. You can turn off auto-renew anytime from your Subscription Details page.
+                                        </div>
+                                    </div>
+                                    @endif
                                     
                                     {{-- Terms & Conditions Acceptance Checkbox --}}
                                     <div class="terms-card-wrapper mb-3 p-3 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0; text-align: left; max-width: 560px; margin: 0 auto 20px;">
@@ -576,13 +589,13 @@
                                         </div>
                                     </div>
 
-                                    @if(!$user->phone)
+                                    @if(!$user->phone && !$isStripePlan)
                                         <button type="button" class="btn-submit-checkout" disabled title="Please update your profile contact number to proceed.">
                                             <i class="fas fa-lock-open me-2"></i> Register Mobile Number to Pay
                                         </button>
                                     @else
                                         <button type="submit" id="btn_submit_checkout" class="btn-submit-checkout" disabled>
-                                            <i class="fas fa-shield-alt"></i> Proceed to Secure Payment
+                                            <i class="fas fa-shield-alt"></i> {{ ($isStripePlan && $plan->price > 0) ? 'Proceed to Stripe Autopay Checkout' : 'Proceed to Secure Payment' }}
                                         </button>
                                     @endif
                                     

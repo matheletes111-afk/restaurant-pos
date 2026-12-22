@@ -172,17 +172,19 @@
                             
                             @php
                                 $latestPayment = $activeSub ? $activeSub->payments->first() : null;
-                                $payMethodText = $latestPayment->payment_method ?? 'Razorpay Gateway';
+                                $defaultGwLabel = ($activeSub && $activeSub->payment_gateway === 'stripe') ? 'Stripe Card Autopay' : 'Razorpay Gateway';
+                                $payMethodText = $latestPayment->payment_method ?? $defaultGwLabel;
                             @endphp
                             <div class="sub-stat-meta">
                                 <i class="fas fa-credit-card text-muted"></i>
                                 <span>{{ strlen($payMethodText) > 20 ? substr($payMethodText, 0, 18).'...' : $payMethodText }}</span>
                             </div>
 
-                            @if($activeSub && ($activePlan->price ?? 0) > 0 && in_array($activeSub->status, ['active', 'completed', 'pending', 'halted', 'authenticated']))
+                            @if($activeSub && ($activeSub->payment_gateway ?? 'razorpay') !== 'stripe' && ($activePlan->price ?? 0) > 0 && in_array($activeSub->status, ['active', 'completed', 'pending', 'halted', 'authenticated']))
                                 <div class="mt-2 pt-2 border-top">
                                     <a href="{{ route('admin.subscriptions.changePaymentMethod', $activeSub->id) }}" 
                                        class="text-warning font-weight-bold small change-bank-btn" 
+                                       data-gateway="{{ $activeSub->payment_gateway ?? 'razorpay' }}"
                                        data-plan="{{ $activePlan->name ?? 'Plan' }}">
                                         <i class="fas fa-exchange-alt me-1"></i> Change Payment Method
                                     </a>
@@ -389,7 +391,7 @@
                                                     <i class="fas fa-file-invoice"></i> Invoice
                                                 </a>
 
-                                                @if(!$isFree && in_array($subscription->status, ['active', 'completed', 'pending', 'halted', 'authenticated']))
+                                                @if(!$isFree && ($subscription->payment_gateway ?? 'razorpay') !== 'stripe' && in_array($subscription->status, ['active', 'completed', 'pending', 'halted', 'authenticated']))
                                                     <a href="{{ route('admin.subscriptions.changePaymentMethod', $subscription->id) }}" 
                                                        class="sub-btn-action sub-btn-bank change-bank-btn" 
                                                        data-plan="{{ $subscription->plan->name ?? 'Plan' }}"
@@ -506,7 +508,7 @@
                                         <i class="fas fa-file-invoice"></i> Invoice
                                     </a>
 
-                                    @if(!$isFree && in_array($subscription->status, ['active', 'completed', 'pending', 'halted', 'authenticated']))
+                                    @if(!$isFree && ($subscription->payment_gateway ?? 'razorpay') !== 'stripe' && in_array($subscription->status, ['active', 'completed', 'pending', 'halted', 'authenticated']))
                                         <a href="{{ route('admin.subscriptions.changePaymentMethod', $subscription->id) }}" 
                                            class="sub-btn-action sub-btn-bank change-bank-btn" 
                                            data-plan="{{ $subscription->plan->name ?? 'Plan' }}">
@@ -624,7 +626,7 @@
                             
                             <div class="mt-3 pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <small class="text-muted">
-                                    <i class="fas fa-fingerprint me-1"></i> <strong>Gateway Sub ID:</strong> 
+                                    <i class="fas fa-fingerprint me-1"></i> <strong id="modalSubIdLabel">Gateway Sub ID:</strong> 
                                     <code id="modalRazorpaySubId" style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #0f172a;">--</code>
                                 </small>
                                 <small class="text-muted">
@@ -692,7 +694,7 @@
                             <div class="mt-3 pt-3 border-top row">
                                 <div class="col-md-7 mb-2 mb-md-0">
                                     <small class="text-muted">
-                                        <i class="fas fa-hashtag me-1"></i> <strong>Razorpay Payment ID:</strong> 
+                                        <i class="fas fa-hashtag me-1"></i> <strong id="modalPaymentIdLabel">Razorpay Payment ID:</strong> 
                                         <code id="modalRazorpayPaymentId" style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #0f172a;">--</code>
                                     </small>
                                 </div>
@@ -1002,7 +1004,10 @@
                                 $('#modalAutoRenewStatus').text('OFF').removeClass('bg-success bg-info').addClass('bg-secondary');
                             }
 
-                            $('#modalRazorpaySubId').text(data.razorpay_subscription_id || 'N/A');
+                            let isStripeGateway = (data.payment_gateway === 'stripe');
+                            $('#modalSubIdLabel').text(isStripeGateway ? 'Stripe Subscription ID:' : 'Razorpay Subscription ID:');
+                            $('#modalPaymentIdLabel').text(isStripeGateway ? 'Stripe Payment Intent:' : 'Razorpay Payment ID:');
+                            $('#modalRazorpaySubId').text(isStripeGateway ? (data.stripe_subscription_id || data.razorpay_subscription_id || 'N/A') : (data.razorpay_subscription_id || 'N/A'));
                             $('#modalDurationDays').text(plan.duration_days || '30');
 
                             // Payment details
@@ -1014,15 +1019,15 @@
                             else if (payment.status && payment.status.toLowerCase() === 'failed') payStatusClass = 'bg-danger';
 
                             $('#modalPaymentStatus').html('<span class="badge ' + payStatusClass + ' text-white">' + (payment.status || 'N/A') + '</span>');
-                            $('#modalPaymentMethod').text(payment.payment_method || 'Online');
+                            $('#modalPaymentMethod').text(isStripeGateway ? 'Stripe Card Autopay' : (payment.payment_method || 'Online'));
                             $('#modalPaymentDate').text(payment.payment_date || 'N/A');
                             $('#modalRazorpayPaymentId').text(payment.razorpay_payment_id || 'N/A');
 
                             // AutoPay Bank Account / Card Section
                             if (payment && payment.has_active_autopay) {
-                                $('#modalBankType').text(payment.method_type || 'Active Card / Bank');
-                                $('#modalBankAccount').text(payment.account_number || '•••• •••• •••• 4366');
-                                $('#modalBankIssuer').text(payment.bank_name || 'Payment Gateway');
+                                $('#modalBankType').text(isStripeGateway ? 'Stripe Card Autopay' : (payment.method_type || 'Active Card / Bank'));
+                                $('#modalBankAccount').text(isStripeGateway ? 'Saved Card on Stripe' : (payment.account_number || '•••• •••• •••• 4366'));
+                                $('#modalBankIssuer').text(isStripeGateway ? 'Stripe Gateway' : (payment.bank_name || 'Payment Gateway'));
                                 
                                 let iconClass = payment.method_icon || 'fa-credit-card';
                                 $('#modalBankIcon').attr('class', 'fas ' + iconClass);
@@ -1033,7 +1038,11 @@
                                     $('#modalAutoPayBadge').html('<i class="fas fa-pause-circle me-1"></i> Auto-Debit Disabled').removeClass('bg-success').addClass('bg-secondary text-white');
                                 }
 
-                                $('#modalChangeBankCardBtn').attr('href', payment.change_bank_url || '{{ url("admin/subscriptions") }}/' + data.id + '/change-payment-method');
+                                if (isStripeGateway) {
+                                    $('#modalChangeBankCardBtn').hide();
+                                } else {
+                                    $('#modalChangeBankCardBtn').attr('href', payment.change_bank_url || '{{ url("admin/subscriptions") }}/' + data.id + '/change-payment-method').show();
+                                }
                                 $('#modalBankCardSection').show();
                             } else {
                                 $('#modalBankCardSection').hide();
@@ -1093,10 +1102,13 @@
             // Change Bank / Card button confirmation
             $(document).on('click', '.change-bank-btn, #modalChangePaymentBtn', function(e) {
                 let plan = $(this).data('plan') || 'your subscription';
-                let msg = '💳 AutoPay Mandate Setup for ' + plan + ':\n\n' +
-                          '• Why is the amount shown? Razorpay requires authorizing your plan\'s renewal mandate limit.\n' +
-                          '• Will it deduct immediately? NO. Your current paid plan validity and remaining days will remain 100% active. Future automatic renewals will only be charged when your current billing cycle expires.\n\n' +
-                          'Do you want to continue to Razorpay secure mandate authentication?';
+                let gateway = $(this).data('gateway') || 'razorpay';
+                let msg = gateway === 'stripe'
+                    ? '💳 Update Payment Card for ' + plan + ':\n\nYou will be redirected to Stripe\'s secure Billing Portal to update your saved autopay card. No immediate charge will be made.\n\nDo you want to continue?'
+                    : '💳 AutoPay Mandate Setup for ' + plan + ':\n\n' +
+                      '• Why is the amount shown? Razorpay requires authorizing your plan\'s renewal mandate limit.\n' +
+                      '• Will it deduct immediately? NO. Your current paid plan validity and remaining days will remain 100% active. Future automatic renewals will only be charged when your current billing cycle expires.\n\n' +
+                      'Do you want to continue to Razorpay secure mandate authentication?';
                 if (!confirm(msg)) {
                     e.preventDefault();
                 }

@@ -127,7 +127,7 @@
                 <p class="text-muted mb-0">Select the plans you want to assign to this restaurant</p>
             </div>
             <div class="card-body">
-                <form method="POST" action="{{ route('manage.restaurant.save.plans') }}">
+                <form method="POST" action="{{ route(($routePrefix ?? 'manage.restaurant') . '.save.plans') }}">
                     @csrf
                     <input type="hidden" name="restaurant_id" value="{{ $restaurant->id }}">
                     
@@ -199,7 +199,7 @@
                         <button type="submit" class="save-btn">
                             <i class="fas fa-save me-2"></i> Save Assigned Plans
                         </button>
-                        <a href="{{ route('manage.restaurant') }}" class="btn btn-secondary ml-2">
+                        <a href="{{ route($routePrefix ?? 'manage.restaurant') }}" class="btn btn-secondary ml-2">
                             <i class="fas fa-arrow-left me-2"></i> Back to Restaurants
                         </a>
                     </div>

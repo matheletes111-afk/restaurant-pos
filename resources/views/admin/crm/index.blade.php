@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Admin CRM Control Deck | Admin</title>
+    <title>{{ $crmTitle ?? 'Admin CRM' }} Control Deck | Admin</title>
     @include('includes.style')
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
@@ -553,6 +553,12 @@
         </div>
     </div>
 
+    @php
+        $crmRoutePrefix = $crmRoutePrefix ?? 'admin.crm';
+        $crmTitle = $crmTitle ?? 'Admin CRM';
+        $isEuUsCrm = $isEuUsCrm ?? false;
+        $crmUrlBase = $isEuUsCrm ? url('admin/eu-us-leads') : url('admin/crm');
+    @endphp
     <!-- Sidebar include -->
     @include('includes.sidebar')
     @include('includes.message')
@@ -568,12 +574,12 @@
                     <div class="row align-items-center">
                         <div class="col-md-12">
                             <div class="page-header-title">
-                                <h5 class="m-b-10">Admin CRM</h5>
+                                <h5 class="m-b-10">{{ $crmTitle }}</h5>
                             </div>
                             <ul class="breadcrumb">
                                 <li class="breadcrumb-item"><a href="">Console</a></li>
                                 <li class="breadcrumb-item"><a href="">System</a></li>
-                                <li class="breadcrumb-item" aria-current="page">Admin CRM</li>
+                                <li class="breadcrumb-item" aria-current="page">{{ $crmTitle }}</li>
                             </ul>
                         </div>
                     </div>
@@ -595,7 +601,7 @@
                     <button type="button" class="btn btn-info text-white" style="border-radius: 30px; background: linear-gradient(135deg, #0284c7, #0369a1); border: none; padding: 12px 24px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.25);" data-bs-toggle="modal" data-bs-target="#bulkUploadLeadModal">
                         <i class="fa-solid fa-file-import"></i> Bulk Upload Leads
                     </button>
-                    <a href="{{ route('admin.crm.index', array_merge(request()->all(), ['export' => 'excel'])) }}" class="btn btn-success" style="border-radius: 30px; background: linear-gradient(135deg, #28a745, #218838); border: none; padding: 12px 24px; font-weight: 700; color: white; display: inline-flex; align-items: center; gap: 8px;">
+                    <a href="{{ route($crmRoutePrefix . '.index', array_merge(request()->all(), ['export' => 'excel'])) }}" class="btn btn-success" style="border-radius: 30px; background: linear-gradient(135deg, #28a745, #218838); border: none; padding: 12px 24px; font-weight: 700; color: white; display: inline-flex; align-items: center; gap: 8px;">
                         <i class="fa-solid fa-file-excel"></i> Download Full Lead
                     </a>
                     <button type="button" class="btn btn-primary" style="border-radius: 30px; background: linear-gradient(135deg, #ff6a00, #ff8c42); border: none; padding: 12px 24px; font-weight: 700; box-shadow: 0 4px 15px rgba(255, 106, 0, 0.2);" data-bs-toggle="modal" data-bs-target="#addLeadModal">
@@ -622,8 +628,19 @@
 
             <!-- Control Card (Search & Source Filters) -->
             <div class="crm-controls-card">
-                <form id="crmFilterForm" method="GET" action="{{ route('admin.crm.index') }}">
+                <form id="crmFilterForm" method="GET" action="{{ route($crmRoutePrefix . '.index') }}">
                     <input type="hidden" name="source" id="sourceFilterVal" value="{{ request('source', 'all') }}">
+                    @if($isEuUsCrm)
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <span style="font-size: 0.85rem; font-weight: 600; color: #334155;">Region:</span>
+                        <select name="region" class="form-select form-select-sm" style="width: auto; min-width: 140px; border-radius: 8px;" onchange="this.form.submit()">
+                            <option value="all" {{ request('region', 'all') === 'all' ? 'selected' : '' }}>All Regions</option>
+                            <option value="US" {{ strtoupper((string) request('region')) === 'US' ? 'selected' : '' }}>US</option>
+                            <option value="EU" {{ strtoupper((string) request('region')) === 'EU' ? 'selected' : '' }}>EU</option>
+                            <option value="EU/US" {{ strtoupper((string) request('region')) === 'EU/US' ? 'selected' : '' }}>EU/US</option>
+                        </select>
+                    </div>
+                    @endif
                     
                     <div class="row align-items-end g-3">
                         <div class="col-lg-4">
@@ -649,7 +666,7 @@
                             <button type="submit" class="btn btn-primary" style="height: 42px; width: 50%; border-radius: 10px; padding: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #ff6a00, #ff8c42); border: none; color: white;" title="Apply Filters">
                                 <i class="fa fa-filter"></i>
                             </button>
-                            <a href="{{ route('admin.crm.index') }}" class="btn btn-secondary" style="height: 42px; width: 50%; border-radius: 10px; padding: 0; display: flex; align-items: center; justify-content: center; background: #e2e8f0; border: none; color: #475569;" title="Reset Filters">
+                            <a href="{{ route($crmRoutePrefix . '.index') }}" class="btn btn-secondary" style="height: 42px; width: 50%; border-radius: 10px; padding: 0; display: flex; align-items: center; justify-content: center; background: #e2e8f0; border: none; color: #475569;" title="Reset Filters">
                                 <i class="fa fa-sync-alt"></i>
                             </a>
                         </div>
@@ -686,7 +703,7 @@
                             <span class="status-dot dot-contacted"></span> Contacted
                         </h4>
                         <div class="d-flex align-items-center" style="gap: 8px;">
-                            <a href="{{ route('admin.crm.index', array_merge(request()->all(), ['export' => 'excel', 'export_status' => 'Contacted'])) }}" class="text-success" title="Export Contacted Leads" style="font-size: 0.95rem;">
+                            <a href="{{ route($crmRoutePrefix . '.index', array_merge(request()->all(), ['export' => 'excel', 'export_status' => 'Contacted'])) }}" class="text-success" title="Export Contacted Leads" style="font-size: 0.95rem;">
                                 <i class="fa-solid fa-file-excel"></i>
                             </a>
                             <div class="column-count">
@@ -697,7 +714,7 @@
                     
                     <div class="column-cards" data-status="Contacted">
                         @forelse($leadsByStatus['Contacted'] as $lead)
-                            @include('admin.crm._lead_card', ['lead' => $lead])
+                            @include('admin.crm._lead_card', ['lead' => $lead, 'crmRoutePrefix' => $crmRoutePrefix])
                         @empty
                             <div class="empty-stage-box">
                                 No contacts in stage
@@ -713,7 +730,7 @@
                             <span class="status-dot dot-qualified"></span> Qualified
                         </h4>
                         <div class="d-flex align-items-center" style="gap: 8px;">
-                            <a href="{{ route('admin.crm.index', array_merge(request()->all(), ['export' => 'excel', 'export_status' => 'Qualified'])) }}" class="text-success" title="Export Qualified Leads" style="font-size: 0.95rem;">
+                            <a href="{{ route($crmRoutePrefix . '.index', array_merge(request()->all(), ['export' => 'excel', 'export_status' => 'Qualified'])) }}" class="text-success" title="Export Qualified Leads" style="font-size: 0.95rem;">
                                 <i class="fa-solid fa-file-excel"></i>
                             </a>
                             <div class="column-count">
@@ -724,7 +741,7 @@
                     
                     <div class="column-cards" data-status="Qualified">
                         @forelse($leadsByStatus['Qualified'] as $lead)
-                            @include('admin.crm._lead_card', ['lead' => $lead])
+                            @include('admin.crm._lead_card', ['lead' => $lead, 'crmRoutePrefix' => $crmRoutePrefix])
                         @empty
                             <div class="empty-stage-box">
                                 No contacts in stage
@@ -740,7 +757,7 @@
                             <span class="status-dot dot-nurturing"></span> Nurturing
                         </h4>
                         <div class="d-flex align-items-center" style="gap: 8px;">
-                            <a href="{{ route('admin.crm.index', array_merge(request()->all(), ['export' => 'excel', 'export_status' => 'Nurturing'])) }}" class="text-success" title="Export Nurturing Leads" style="font-size: 0.95rem;">
+                            <a href="{{ route($crmRoutePrefix . '.index', array_merge(request()->all(), ['export' => 'excel', 'export_status' => 'Nurturing'])) }}" class="text-success" title="Export Nurturing Leads" style="font-size: 0.95rem;">
                                 <i class="fa-solid fa-file-excel"></i>
                             </a>
                             <div class="column-count">
@@ -751,7 +768,7 @@
                     
                     <div class="column-cards" data-status="Nurturing">
                         @forelse($leadsByStatus['Nurturing'] as $lead)
-                            @include('admin.crm._lead_card', ['lead' => $lead])
+                            @include('admin.crm._lead_card', ['lead' => $lead, 'crmRoutePrefix' => $crmRoutePrefix])
                         @empty
                             <div class="empty-stage-box">
                                 No contacts in stage
@@ -767,7 +784,7 @@
                             <span class="status-dot dot-converted"></span> Converted
                         </h4>
                         <div class="d-flex align-items-center" style="gap: 8px;">
-                            <a href="{{ route('admin.crm.index', array_merge(request()->all(), ['export' => 'excel', 'export_status' => 'Converted'])) }}" class="text-success" title="Export Converted Leads" style="font-size: 0.95rem;">
+                            <a href="{{ route($crmRoutePrefix . '.index', array_merge(request()->all(), ['export' => 'excel', 'export_status' => 'Converted'])) }}" class="text-success" title="Export Converted Leads" style="font-size: 0.95rem;">
                                 <i class="fa-solid fa-file-excel"></i>
                             </a>
                             <div class="column-count">
@@ -778,7 +795,7 @@
                     
                     <div class="column-cards" data-status="Converted">
                         @forelse($leadsByStatus['Converted'] as $lead)
-                            @include('admin.crm._lead_card', ['lead' => $lead])
+                            @include('admin.crm._lead_card', ['lead' => $lead, 'crmRoutePrefix' => $crmRoutePrefix])
                         @empty
                             <div class="empty-stage-box">
                                 No contacts in stage
@@ -794,7 +811,7 @@
                             <span class="status-dot dot-lost"></span> Lost
                         </h4>
                         <div class="d-flex align-items-center" style="gap: 8px;">
-                            <a href="{{ route('admin.crm.index', array_merge(request()->all(), ['export' => 'excel', 'export_status' => 'Lost'])) }}" class="text-success" title="Export Lost Leads" style="font-size: 0.95rem;">
+                            <a href="{{ route($crmRoutePrefix . '.index', array_merge(request()->all(), ['export' => 'excel', 'export_status' => 'Lost'])) }}" class="text-success" title="Export Lost Leads" style="font-size: 0.95rem;">
                                 <i class="fa-solid fa-file-excel"></i>
                             </a>
                             <div class="column-count">
@@ -805,7 +822,7 @@
                     
                     <div class="column-cards" data-status="Lost">
                         @forelse($leadsByStatus['Lost'] as $lead)
-                            @include('admin.crm._lead_card', ['lead' => $lead])
+                            @include('admin.crm._lead_card', ['lead' => $lead, 'crmRoutePrefix' => $crmRoutePrefix])
                         @empty
                             <div class="empty-stage-box">
                                 No contacts in stage
@@ -1010,7 +1027,7 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <form method="POST" action="{{ route('admin.crm.store') }}">
+                <form method="POST" action="{{ route($crmRoutePrefix . '.store') }}">
                     @csrf
                     <div class="modal-body row g-3">
                         <div class="col-md-12">
@@ -1071,7 +1088,7 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <form method="POST" action="{{ route('admin.crm.bulk-upload') }}" enctype="multipart/form-data">
+                <form method="POST" action="{{ route($crmRoutePrefix . '.bulk-upload') }}" enctype="multipart/form-data">
                     @csrf
                     <div class="modal-body p-4">
                         <!-- Step 1: Download Template Callout -->
@@ -1084,7 +1101,7 @@
                                     Download and fill the pre-structured Excel template with your lead information.
                                 </p>
                             </div>
-                            <a href="{{ route('admin.crm.download-sample') }}" class="btn btn-sm btn-primary" style="border-radius: 20px; font-weight: 600; padding: 8px 18px; background: linear-gradient(135deg, #0284c7, #0369a1); border: none; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);">
+                            <a href="{{ route($crmRoutePrefix . '.download-sample') }}" class="btn btn-sm btn-primary" style="border-radius: 20px; font-weight: 600; padding: 8px 18px; background: linear-gradient(135deg, #0284c7, #0369a1); border: none; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);">
                                 <i class="fa-solid fa-download me-1"></i> Download Sample (.xlsx)
                             </a>
                         </div>
@@ -1221,7 +1238,7 @@
 
             // Helper to post status update to database
             function updateLeadStatusOnDb(leadId, newStatus, cardElement, originalStatus) {
-                const url = "{{ url('admin/crm/update-status') }}/" + leadId;
+                const url = "{{ $crmUrlBase }}/update-status/" + leadId;
                 
                 $.ajax({
                     url: url,
@@ -1314,7 +1331,7 @@
                     return;
                 }
 
-                const url = "{{ url('admin/crm/update-status') }}/" + leadId;
+                const url = "{{ $crmUrlBase }}/update-status/" + leadId;
                 
                 $.ajax({
                     url: url,
@@ -1348,7 +1365,7 @@
                 const notesVal = $(this).data('notes');
                 
                 // Set form action dynamically
-                const actionUrl = "{{ url('admin/crm/update-followup') }}/" + leadId;
+                const actionUrl = "{{ $crmUrlBase }}/update-followup/" + leadId;
                 $('#followupForm').attr('action', actionUrl);
                 
                 // Prefill fields

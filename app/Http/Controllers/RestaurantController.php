@@ -18,6 +18,10 @@ use Illuminate\Support\Facades\Log;
 
 class RestaurantController extends Controller
 {
+    protected bool $isEuUs = false;
+    protected string $routePrefix = 'manage.restaurant';
+    protected string $pageTitle = 'Restaurant Master';
+
     /**
      * Display list of restaurants
      */
@@ -26,6 +30,15 @@ class RestaurantController extends Controller
         $query = RestaurantMaster::where('status', '!=', 'D')
             ->with(['owner', 'active_subscription.plan', 'active_subscription.payments', 'latest_subscription.plan', 'latest_subscription.payments'])
             ->orderBy('id', 'desc');
+
+        if ($this->isEuUs) {
+            $query->whereIn('region', ['EU', 'US']);
+            if ($request->filled('region') && $request->region !== 'all') {
+                $query->where('region', strtoupper((string) $request->region));
+            }
+        } else {
+            $query->where('region', 'IND');
+        }
 
         // Apply filters
         // 1. Keyword search (restaurant ID, unique code, restaurant name, owner name, owner email, owner phone, address, pincode, gstin, fssai)
@@ -93,6 +106,9 @@ class RestaurantController extends Controller
         }
 
         $data['restaurants'] = $query->get();
+        $data['routePrefix'] = $this->routePrefix;
+        $data['pageTitle'] = $this->pageTitle;
+        $data['isEuUs'] = $this->isEuUs;
         
         // Fetch plans that have at least one subscription for filter dropdown
         $data['plans'] = Plan::whereHas('subscriptions')->orderBy('name', 'asc')->get();
@@ -117,6 +133,7 @@ class RestaurantController extends Controller
 
         $columns = [
             'Restaurant ID',
+            'Region',
             'Restaurant Name', 
             'Address', 
             'Pincode', 
@@ -145,6 +162,7 @@ class RestaurantController extends Controller
 
                 fputcsv($file, [
                     $rest->restaurant_id_unique ?? ('BILL-BITE-' . str_pad($rest->id, 3, '0', STR_PAD_LEFT)),
+                    $rest->region ?? 'IND',
                     $rest->name,
                     $rest->address,
                     $rest->pincode,
@@ -176,6 +194,7 @@ class RestaurantController extends Controller
         $request->validate([
             // Restaurant Information
             'restaurant_name' => 'required|string|max:255',
+            'region' => $this->isEuUs ? 'required|in:EU,US' : 'nullable|in:IND,EU,US',
             'address' => 'required|string',
             'pincode' => 'required|string|max:10',
             'gstin' => 'nullable|string|max:50',
@@ -218,6 +237,7 @@ class RestaurantController extends Controller
 
             // 2. Create Restaurant
             $restaurant = new RestaurantMaster();
+            $restaurant->region = strtoupper((string) $request->input('region', $this->isEuUs ? 'EU' : 'IND'));
             $restaurant->name = $request->restaurant_name;
             $restaurant->address = $request->address;
             $restaurant->pincode = $request->pincode;
@@ -271,6 +291,7 @@ class RestaurantController extends Controller
             'id' => 'required|exists:restaurant_master,id',
             'owner_id' => 'required|exists:users,id',
             'restaurant_name' => 'required|string|max:255',
+            'region' => $this->isEuUs ? 'required|in:EU,US' : 'nullable|in:IND,EU,US',
             'address' => 'required|string',
             'pincode' => 'required|string|max:10',
             'gstin' => 'nullable|string|max:50',
@@ -289,6 +310,9 @@ class RestaurantController extends Controller
                 return back()->with('error', 'Restaurant not found.');
             }
             
+            if ($this->isEuUs || $request->filled('region')) {
+                $restaurant->region = strtoupper((string) $request->input('region', $restaurant->region ?? 'IND'));
+            }
             $restaurant->name = $request->restaurant_name;
             $restaurant->address = $request->address;
             $restaurant->pincode = $request->pincode;
@@ -470,7 +494,9 @@ class RestaurantController extends Controller
             ->pluck('plan_id')
             ->toArray();
         
-        return view('restaurant.assign-plans', compact('restaurant', 'plans', 'assignedPlanIds'));
+        $routePrefix = $this->routePrefix;
+
+        return view('restaurant.assign-plans', compact('restaurant', 'plans', 'assignedPlanIds', 'routePrefix'));
     }
     
     /**
@@ -499,7 +525,7 @@ class RestaurantController extends Controller
             
             DB::commit();
             
-            return redirect()->route('manage.restaurant.show.plans', $request->restaurant_id)
+            return redirect()->route($this->routePrefix . '.show.plans', $request->restaurant_id)
                 ->with('success', 'Plans assigned successfully');
                 
         } catch (\Exception $e) {

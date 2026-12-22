@@ -162,18 +162,25 @@
       <!-- Header Banner Deck -->
       <div class="card mb-4" style="border-radius: 18px; border: 1px solid #e2e8f0; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); overflow: hidden; position: relative;">
         <div style="position: absolute; top: 0; left: 0; width: 6px; height: 100%; background: linear-gradient(135deg, #ff5e14 0%, #ff8c42 100%);"></div>
+@php
+  $isEuUsPlan = $isEuUsPlan ?? false;
+  $planRoutePrefix = $planRoutePrefix ?? 'plans';
+  $planUrlBase = $planUrlBase ?? url('admin/plans');
+  $planPageTitle = $planPageTitle ?? 'Subscription Plans Master';
+  $planUpdateOrderRoute = $planUpdateOrderRoute ?? 'admin.plans.update-order';
+@endphp
         <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
           <div class="d-flex align-items-center gap-3">
             <div style="width: 50px; height: 50px; border-radius: 14px; background: rgba(255, 94, 20, 0.1); color: #ff5e14; display: flex; align-items: center; justify-content: center; font-size: 1.45rem; border: 1px solid rgba(255, 94, 20, 0.2);">
-              <i class="fas fa-layer-group"></i>
+              <i class="fas {{ $isEuUsPlan ? 'fa-globe' : 'fa-layer-group' }}"></i>
             </div>
             <div>
-              <h4 class="mb-1 fw-bold" style="font-family: 'Outfit', sans-serif; color: #0f172a;">Subscription Plans Master</h4>
+              <h4 class="mb-1 fw-bold" style="font-family: 'Outfit', sans-serif; color: #0f172a;">{{ $planPageTitle }}</h4>
               <p class="text-muted mb-0 small">Create pricing plans, toggle active availability, set default plans, and drag to reorder display hierarchy.</p>
             </div>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <a href="{{ route('plans.create') }}" class="btn text-white fw-bold px-4 py-2" style="background: linear-gradient(135deg, #ff5e14 0%, #ff8c42 100%); border-radius: 30px; box-shadow: 0 6px 18px rgba(255, 94, 20, 0.25);">
+            <a href="{{ route($planRoutePrefix . '.create') }}" class="btn text-white fw-bold px-4 py-2" style="background: linear-gradient(135deg, #ff5e14 0%, #ff8c42 100%); border-radius: 30px; box-shadow: 0 6px 18px rgba(255, 94, 20, 0.25);">
               <i class="fas fa-plus me-1"></i> Add New Plan
             </a>
           </div>
@@ -225,7 +232,7 @@
                       <th>Bar Mgmt</th>
                       <th>Default Plan</th>
                       <th>Active Plan (Toggle)</th>
-                      <th>Razorpay ID</th>
+                      <th>{{ $isEuUsPlan ? 'Stripe Price ID' : 'Gateway Plan ID' }}</th>
                       <th style="text-align: right;">Actions</th>
                     </tr>
                   </thead>
@@ -251,12 +258,15 @@
                       </td>
                       <td>
                         <strong class="text-dark" style="font-size: 0.94rem;">{{ $plan->name }}</strong>
-                        @if(($plan->plan_type ?? 'DOMESTIC') === 'INTERNATIONAL')
+                        @if($isEuUsPlan)
+                          @php $regionCode = strtoupper((string) ($plan->showing_plan ?? 'EU')); @endphp
+                          <span class="badge {{ $regionCode === 'US' ? 'bg-primary' : 'bg-dark' }} text-white ms-1" style="font-size: 0.65rem;" title="Region: {{ $regionCode }}"><i class="fas fa-globe me-1"></i>{{ $regionCode }}</span>
+                        @elseif(($plan->plan_type ?? 'DOMESTIC') === 'INTERNATIONAL')
                           <span class="badge bg-dark text-white ms-1" style="font-size: 0.65rem;" title="International Plan - No GST"><i class="fas fa-globe me-1"></i>International</span>
                         @else
                           <span class="badge bg-info text-dark ms-1" style="font-size: 0.65rem;" title="Domestic Plan - 18% GST Applicable"><i class="fas fa-flag me-1"></i>Domestic</span>
                         @endif
-                        @if($plan->label_name)
+                        @if(!$isEuUsPlan && $plan->label_name)
                           <span class="badge bg-warning text-dark ms-1" style="font-size: 0.65rem;">{{ $plan->label_name }}</span>
                         @endif
                       </td>
@@ -346,12 +356,19 @@
                       </td>
                      
                       <td>
-                        <small class="text-muted font-monospace">{{ Str::limit($plan->razorpay_plan_id, 18) ?: 'N/A' }}</small>
+                        @php
+                          $isStripeRow = $isEuUsPlan || ($plan->payment_gateway ?? '') === 'stripe' || in_array($plan->showing_plan ?? 'IND', ['EU', 'US'], true);
+                          $gatewayPlanId = $isStripeRow ? $plan->stripe_price_id : $plan->razorpay_plan_id;
+                        @endphp
+                        @if(!$isEuUsPlan)
+                          <span class="badge {{ $isStripeRow ? 'bg-primary' : 'bg-info' }} me-1">{{ $isStripeRow ? 'Stripe' : 'Razorpay' }}</span>
+                        @endif
+                        <small class="text-muted font-monospace">{{ Str::limit($gatewayPlanId, 18) ?: 'N/A' }}</small>
                       </td>
                       <td>
                         <div class="d-flex align-items-center justify-content-end gap-1">
                           <!-- Edit -->
-                          <a href="{{ route('plans.edit', $plan->id) }}" class="btn btn-outline-primary btn-sm" title="Edit Plan" style="border-radius: 8px;">
+                          <a href="{{ route($planRoutePrefix . '.edit', $plan->id) }}" class="btn btn-outline-primary btn-sm" title="Edit Plan" style="border-radius: 8px;">
                             <i class="fa fa-edit"></i>
                           </a>
 
@@ -463,7 +480,7 @@
         badge.text('Updating...').removeClass('bg-success bg-danger').addClass('bg-info text-white');
 
         $.ajax({
-          url: '{{ url("admin/plans") }}/' + id + '/toggle-status',
+          url: '{{ $planUrlBase }}/' + id + '/toggle-status',
           type: 'POST',
           data: {
             _token: '{{ csrf_token() }}'
@@ -506,7 +523,7 @@
         badge.text('Updating...').removeClass('bg-success bg-secondary').addClass('bg-info text-white');
 
         $.ajax({
-          url: '{{ url("admin/plans") }}/' + id + '/toggle-default',
+          url: '{{ $planUrlBase }}/' + id + '/toggle-default',
           type: 'POST',
           data: {
             _token: '{{ csrf_token() }}'
@@ -545,7 +562,7 @@
         let name = $(this).data('name');
         
         $('#planName').text(name);
-        $('#deleteForm').attr('action', '{{ url("admin/plans") }}/' + id);
+        $('#deleteForm').attr('action', '{{ $planUrlBase }}/' + id);
         
         let modalEl = document.getElementById('deleteModal');
         if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
@@ -605,7 +622,7 @@
 
           // AJAX call to save order in backend
           $.ajax({
-            url: "{{ route('admin.plans.update-order') }}",
+            url: "{{ route($planUpdateOrderRoute) }}",
             type: "POST",
             data: {
               _token: "{{ csrf_token() }}",

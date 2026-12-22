@@ -287,18 +287,30 @@
 
         @if($saUser->id == 1 || in_array('restaurant_master', $saPerms))
         <li class="pc-item">
-          <a href="{{route('manage.restaurant')}}" class="pc-link @if(Request::is('*manage-restaurant*')) active_class @endif">
+          <a href="{{route('manage.restaurant')}}" class="pc-link @if(Request::is('*manage-restaurant*') && !Request::is('*eu-us-manage-restaurant*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-utensils"></i></span>
             <span class="pc-mtext">Restaurant Master</span>
+          </a>
+        </li>
+        <li class="pc-item">
+          <a href="{{route('eu_us.manage.restaurant')}}" class="pc-link @if(Request::is('*eu-us-manage-restaurant*')) active_class @endif">
+            <span class="pc-micon"><i class="fas fa-globe"></i></span>
+            <span class="pc-mtext">EU / US Restaurant Master</span>
           </a>
         </li>
         @endif
 
         @if($saUser->id == 1 || in_array('plan_master', $saPerms))
         <li class="pc-item">
-          <a href="{{route('plans.index')}}" class="pc-link @if(Request::is('*plans*') && !Request::is('*manage-restaurant/plans*')) active_class @endif">
+          <a href="{{route('plans.index')}}" class="pc-link @if(Request::is('*plans*') && !Request::is('*eu-us-plans*') && !Request::is('*manage-restaurant/plans*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-layer-group"></i></span>
             <span class="pc-mtext">Plan Master</span>
+          </a>
+        </li>
+        <li class="pc-item">
+          <a href="{{route('eu-us-plans.index')}}" class="pc-link @if(Request::is('*eu-us-plans*')) active_class @endif">
+            <span class="pc-micon"><i class="fas fa-globe"></i></span>
+            <span class="pc-mtext">EU / US Plan Master</span>
           </a>
         </li>
         @endif
@@ -326,9 +338,15 @@
 
         @if($saUser->id == 1 || in_array('admin_crm', $saPerms))
         <li class="pc-item">
-          <a href="{{route('admin.crm.index')}}" class="pc-link @if(Request::is('*crm*')) active_class @endif">
+          <a href="{{route('admin.crm.index')}}" class="pc-link @if(Request::is('admin/crm*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-address-book"></i></span>
             <span class="pc-mtext">Admin CRM</span>
+          </a>
+        </li>
+        <li class="pc-item">
+          <a href="{{route('admin.eu-us-leads.index')}}" class="pc-link @if(Request::is('*eu-us-leads*')) active_class @endif">
+            <span class="pc-micon"><i class="fas fa-globe-americas"></i></span>
+            <span class="pc-mtext">US / EU Leads</span>
           </a>
         </li>
         @endif

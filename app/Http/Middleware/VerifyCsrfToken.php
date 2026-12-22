@@ -18,6 +18,8 @@ class VerifyCsrfToken extends Middleware
         'admin/razorpay/*',
         'razorpay/*',
         'api/razorpay/*',
+        'stripe/webhook',
+        'admin/stripe/webhook',
         'restaurant/qr-notifications/*',
     ];
 

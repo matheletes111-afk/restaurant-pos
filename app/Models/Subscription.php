@@ -12,8 +12,13 @@ class Subscription extends Model
     protected $fillable = [
         'user_id',
         'plan_id',
+        'payment_gateway',
         'razorpay_subscription_id',
         'razorpay_plan_id',
+        'stripe_subscription_id',
+        'stripe_customer_id',
+        'stripe_price_id',
+        'stripe_checkout_session_id',
         'status',
         'start_date',
         'end_date',

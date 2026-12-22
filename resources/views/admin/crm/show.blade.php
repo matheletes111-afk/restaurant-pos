@@ -339,7 +339,7 @@
                             <ul class="breadcrumb">
                                 <li class="breadcrumb-item"><a href="">Console</a></li>
                                 <li class="breadcrumb-item"><a href="">System</a></li>
-                                <li class="breadcrumb-item"><a href="{{ route('admin.crm.index') }}">Admin CRM</a></li>
+                                <li class="breadcrumb-item"><a href="{{ route(($crmRoutePrefix ?? 'admin.crm') . '.index') }}">{{ $crmTitle ?? 'Admin CRM' }}</a></li>
                                 <li class="breadcrumb-item" aria-current="page">Lead Profile</li>
                             </ul>
                         </div>
@@ -408,7 +408,7 @@
                     </div>
 
                     <!-- Log Form -->
-                    <form id="logNoteForm" method="POST" action="{{ route('admin.crm.log-note', $lead->id) }}">
+                    <form id="logNoteForm" method="POST" action="{{ route(($crmRoutePrefix ?? 'admin.crm') . '.log-note', $lead->id) }}">
                         @csrf
                         <div class="mb-3">
                             <textarea class="form-control log-textarea" name="notes" rows="4" 
@@ -454,7 +454,7 @@
                     </div>
 
                     <!-- Add Task Form -->
-                    <form id="addTaskForm" method="POST" action="{{ route('admin.crm.add-task', $lead->id) }}">
+                    <form id="addTaskForm" method="POST" action="{{ route(($crmRoutePrefix ?? 'admin.crm') . '.add-task', $lead->id) }}">
                         @csrf
                         <div class="task-input-row">
                             <input type="text" name="task_title" class="form-control task-input" placeholder="Task Title (e.g. Schedule onboarding)" required>
@@ -576,7 +576,7 @@
                 const checkbox = $(this);
                 const taskItem = checkbox.closest('.task-item');
                 const taskId = taskItem.data('task-id');
-                const url = "{{ url('admin/crm/tasks') }}/" + taskId + "/toggle";
+                const url = "{{ ($isEuUsCrm ?? false) ? url('admin/eu-us-leads/tasks') : url('admin/crm/tasks') }}/" + taskId + "/toggle";
                 
                 $.ajax({
                     url: url,

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 class AdminBlogController extends Controller
@@ -42,17 +44,31 @@ class AdminBlogController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'slug' => 'required|string|max:255|unique:blog_posts,slug|alpha_dash',
-            'excerpt' => 'required|string|max:500',
             'content' => 'required|string',
-            'meta_description' => 'required|string|max:300',
-            'author_name' => 'required|string|max:255',
-            'status' => 'required|in:draft,published',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:4096',
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:500',
+            'schema_markup' => 'nullable|string',
         ]);
 
-        $validated['published_at'] = $validated['status'] === 'published' ? now() : null;
+        $data = [
+            'title' => $validated['title'],
+            'slug' => $this->generateUniqueSlug($validated['title']),
+            'content' => $validated['content'],
+            'excerpt' => Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($validated['content']))), 160),
+            'meta_title' => $validated['meta_title'] ?? null,
+            'meta_description' => $validated['meta_description'] ?? Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($validated['content']))), 160),
+            'schema_markup' => $validated['schema_markup'] ?? null,
+            'author_name' => Auth::user()->name ?? 'Bill & Bite',
+            'status' => 'published',
+            'published_at' => now(),
+        ];
 
-        BlogPost::create($validated);
+        if ($request->hasFile('image')) {
+            $data['image'] = $this->uploadImage($request->file('image'));
+        }
+
+        BlogPost::create($data);
 
         return redirect()->route('admin.blog.index')->with('success', 'Blog post created.');
     }
@@ -66,27 +82,35 @@ class AdminBlogController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'slug' => 'required|string|max:255|alpha_dash|unique:blog_posts,slug,' . $post->id,
-            'excerpt' => 'required|string|max:500',
             'content' => 'required|string',
-            'meta_description' => 'required|string|max:300',
-            'author_name' => 'required|string|max:255',
-            'status' => 'required|in:draft,published',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:4096',
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:500',
+            'schema_markup' => 'nullable|string',
         ]);
 
-        if ($validated['status'] === 'published' && $post->status !== 'published') {
-            $validated['published_at'] = now();
-        } elseif ($validated['status'] === 'draft') {
-            $validated['published_at'] = null;
+        $data = [
+            'title' => $validated['title'],
+            'content' => $validated['content'],
+            'excerpt' => Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($validated['content']))), 160),
+            'meta_title' => $validated['meta_title'] ?? null,
+            'meta_description' => $validated['meta_description'] ?? Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($validated['content']))), 160),
+            'schema_markup' => $validated['schema_markup'] ?? null,
+        ];
+
+        if ($request->hasFile('image')) {
+            $this->deleteImage($post->image);
+            $data['image'] = $this->uploadImage($request->file('image'));
         }
 
-        $post->update($validated);
+        $post->update($data);
 
         return redirect()->route('admin.blog.index')->with('success', 'Blog post updated.');
     }
 
     public function destroy(BlogPost $post)
     {
+        $this->deleteImage($post->image);
         $post->delete();
 
         return redirect()->route('admin.blog.index')->with('success', 'Blog post deleted.');
@@ -101,5 +125,42 @@ class AdminBlogController extends Controller
         }
 
         return redirect()->route('admin.blog.index')->with('success', 'Status updated.');
+    }
+
+    private function generateUniqueSlug(string $title): string
+    {
+        $base = Str::slug($title);
+        if ($base === '') {
+            $base = 'blog-post';
+        }
+
+        $slug = $base;
+        $counter = 2;
+        while (BlogPost::where('slug', $slug)->exists()) {
+            $slug = $base . '-' . $counter;
+            $counter++;
+        }
+
+        return $slug;
+    }
+
+    private function uploadImage($file): string
+    {
+        $dir = public_path('uploads/blog');
+        if (!File::isDirectory($dir)) {
+            File::makeDirectory($dir, 0755, true);
+        }
+
+        $filename = time() . '_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
+        $file->move($dir, $filename);
+
+        return 'uploads/blog/' . $filename;
+    }
+
+    private function deleteImage(?string $relativePath): void
+    {
+        if ($relativePath && File::exists(public_path($relativePath))) {
+            File::delete(public_path($relativePath));
+        }
     }
 }

@@ -13,9 +13,13 @@ class Payment extends Model
         'subscription_id',
         'user_id',
         'plan_id',
+        'payment_gateway',
         'razorpay_payment_id',
         'razorpay_order_id',
         'razorpay_signature',
+        'stripe_payment_intent_id',
+        'stripe_invoice_id',
+        'stripe_checkout_session_id',
         'amount',
         'refund_amount',
         'currency',
@@ -23,7 +27,8 @@ class Payment extends Model
         'gst_percentage',
         'description',
         'payment_method',
-        'razorpay_response'
+        'razorpay_response',
+        'stripe_response'
     ];
 
     protected $casts = [

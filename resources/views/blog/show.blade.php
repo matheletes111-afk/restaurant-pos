@@ -4,8 +4,15 @@
     @include('includes.gtm_head')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ Str::limit($post->title, 45, '…') }} | Bill&Bite</title>
+    <title>{{ $post->meta_title ?: Str::limit($post->title, 45, '…') . ' | Bill&Bite' }}</title>
     <meta name="description" content="{{ $post->meta_description }}">
+    @if(!empty($post->schema_markup))
+        @if(str_contains($post->schema_markup, '<script'))
+            {!! $post->schema_markup !!}
+        @else
+            <script type="application/ld+json">{!! $post->schema_markup !!}</script>
+        @endif
+    @endif
     <link rel="canonical" href="https://billnbite.com/blog/{{ $post->slug }}">
     <link rel="shortcut icon" href="{{ asset('fav_web.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -165,6 +172,9 @@
     <section class="article-body-section">
         <div class="container">
             <div class="article-body">
+                @if(!empty($post->image))
+                    <img src="{{ asset($post->image) }}" alt="{{ $post->title }}" style="width: 100%; max-height: 420px; object-fit: cover; border-radius: 12px; margin-bottom: 28px;">
+                @endif
                 {!! $post->content !!}
             </div>
 

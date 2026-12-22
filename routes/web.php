@@ -40,8 +40,30 @@ Route::post('forget-password-user/enter-new-password',[LoginController::class, '
 
 
 Route::get('/', [App\Http\Controllers\FrontendController::class, 'index'])->name('home');
+Route::get('/pricing', [App\Http\Controllers\FrontendController::class, 'pricing'])->name('pricing');
+Route::get('/book-demo', [App\Http\Controllers\FrontendController::class, 'bookDemoPage'])->name('book.demo.page');
 Route::get('/bar', [App\Http\Controllers\FrontendController::class, 'bar'])->name('bar.landing');
 Route::redirect('/bar-landing', '/bar', 301)->name('bar');
+Route::get('/eu-us', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'index'])->name('eu_us.home');
+Route::get('/eu-us/pricing', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'pricing'])->name('eu_us.pricing');
+Route::get('/eu-us/book-demo', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'bookDemo'])->name('eu_us.book_demo');
+Route::post('/eu-us/book-demo', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'submitDemo'])->name('eu_us.book_demo.submit');
+Route::redirect('/eu_us', '/eu-us', 301);
+
+Route::get('/eu', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'index'])->name('eu.home');
+Route::get('/eu/pricing', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'pricing'])->name('eu.pricing');
+Route::get('/eu/book-demo', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'bookDemo'])->name('eu.book_demo');
+Route::post('/eu/book-demo', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'submitDemo'])->name('eu.book_demo.submit');
+
+Route::get('/us', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'index'])->name('us.home');
+Route::get('/us/pricing', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'pricing'])->name('us.pricing');
+Route::get('/us/book-demo', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'bookDemo'])->name('us.book_demo');
+Route::post('/us/book-demo', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'submitDemo'])->name('us.book_demo.submit');
+
+Route::get('/en', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'index'])->name('en.home');
+Route::get('/en/pricing', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'pricing'])->name('en.pricing');
+Route::get('/en/book-demo', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'bookDemo'])->name('en.book_demo');
+Route::post('/en/book-demo', [App\Http\Controllers\EuUs\EuUsFrontendController::class, 'submitDemo'])->name('en.book_demo.submit');
 Route::get('/0{num}.png', function ($num) {
     $file = base_path("0{$num}.PNG");
     if (!file_exists($file)) {
@@ -118,6 +140,8 @@ Route::middleware('auth')->group(function () {
 // Razorpay Webhook Routes (Public endpoints for Razorpay server-to-server callbacks)
 Route::match(['GET', 'POST'], 'razorpay/webhook', [\App\Http\Controllers\Admin\WebhookController::class, 'handle'])->name('razorpay.webhook');
 Route::match(['GET', 'POST'], 'admin/razorpay/webhook', [\App\Http\Controllers\Admin\WebhookController::class, 'handle'])->name('admin.razorpay.webhook');
+Route::match(['GET', 'POST'], 'stripe/webhook', [\App\Http\Controllers\Admin\StripeWebhookController::class, 'handle'])->name('stripe.webhook');
+Route::match(['GET', 'POST'], 'admin/stripe/webhook', [\App\Http\Controllers\Admin\StripeWebhookController::class, 'handle'])->name('admin.stripe.webhook');
 
 Route::group(['middleware' => ['auth', 'menu.permission', 'secure.restro.data']], function () {
 
@@ -145,6 +169,18 @@ Route::prefix('admin')->group(function () {
     Route::post('crm/{id}/log-note', [App\Http\Controllers\Admin\AdminCrmController::class, 'logNote'])->name('admin.crm.log-note');
     Route::post('crm/{id}/add-task', [App\Http\Controllers\Admin\AdminCrmController::class, 'addTask'])->name('admin.crm.add-task');
     Route::post('crm/tasks/{taskId}/toggle', [App\Http\Controllers\Admin\AdminCrmController::class, 'toggleTask'])->name('admin.crm.toggle-task');
+
+    // Admin US / EU Leads Management (same CRM Kanban & detail flow)
+    Route::get('eu-us-leads/download-sample', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'downloadSample'])->name('admin.eu-us-leads.download-sample');
+    Route::post('eu-us-leads/bulk-upload', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'bulkUpload'])->name('admin.eu-us-leads.bulk-upload');
+    Route::get('eu-us-leads', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'index'])->name('admin.eu-us-leads.index');
+    Route::post('eu-us-leads/store', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'store'])->name('admin.eu-us-leads.store');
+    Route::post('eu-us-leads/update-status/{id}', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'updateStatus'])->name('admin.eu-us-leads.update-status');
+    Route::post('eu-us-leads/update-followup/{id}', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'updateFollowup'])->name('admin.eu-us-leads.update-followup');
+    Route::get('eu-us-leads/{id}', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'show'])->name('admin.eu-us-leads.show');
+    Route::post('eu-us-leads/{id}/log-note', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'logNote'])->name('admin.eu-us-leads.log-note');
+    Route::post('eu-us-leads/{id}/add-task', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'addTask'])->name('admin.eu-us-leads.add-task');
+    Route::post('eu-us-leads/tasks/{taskId}/toggle', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'toggleTask'])->name('admin.eu-us-leads.toggle-task');
 
     // Admin Marketing Notifications Broadcasts
     Route::get('marketing', [App\Http\Controllers\Admin\AdminMarketingController::class, 'index'])->name('admin.marketing.index');
@@ -174,6 +210,15 @@ Route::get('subscriptions/invoice/{subscription_id}', [RestaurantController::cla
 // Restaurant Custom Plan Assignment Routes
 Route::get('manage-restaurant/plans/{id}', [RestaurantController::class, 'showPlans'])->name('manage.restaurant.show.plans');
 Route::post('manage-restaurant/save-plans', [RestaurantController::class, 'savePlans'])->name('manage.restaurant.save.plans');
+
+// EU / US Restaurant Master (exact replica of Restaurant Master)
+Route::get('eu-us-manage-restaurant', [App\Http\Controllers\EuUsRestaurantController::class, 'index'])->name('eu_us.manage.restaurant');
+Route::post('eu-us-manage-restaurant/insert', [App\Http\Controllers\EuUsRestaurantController::class, 'store'])->name('eu_us.manage.restaurant.insert');
+Route::post('eu-us-manage-restaurant/update', [App\Http\Controllers\EuUsRestaurantController::class, 'update'])->name('eu_us.manage.restaurant.update');
+Route::get('eu-us-manage-restaurant/status/{id}', [App\Http\Controllers\EuUsRestaurantController::class, 'status'])->name('eu_us.manage.restaurant.status');
+Route::get('eu-us-manage-restaurant/delete/{id}', [App\Http\Controllers\EuUsRestaurantController::class, 'delete'])->name('eu_us.manage.restaurant.delete');
+Route::get('eu-us-manage-restaurant/plans/{id}', [App\Http\Controllers\EuUsRestaurantController::class, 'showPlans'])->name('eu_us.manage.restaurant.show.plans');
+Route::post('eu-us-manage-restaurant/save-plans', [App\Http\Controllers\EuUsRestaurantController::class, 'savePlans'])->name('eu_us.manage.restaurant.save.plans');
 
 
 
@@ -584,6 +629,12 @@ Route::match(['get', 'post'], 'admin/temp-order/reject/{id}', [App\Http\Controll
     Route::post('plans/{id}/toggle-default', [\App\Http\Controllers\PlanController::class, 'toggleDefaultPlan'])->name('admin.plans.toggle-default');
     Route::post('plans/{id}/toggle-status', [\App\Http\Controllers\PlanController::class, 'toggleStatus'])->name('admin.plans.toggle-status');
 
+    Route::post('eu-us-plans/update-order', [\App\Http\Controllers\EuUsPlanController::class, 'updateOrder'])->name('admin.eu-us-plans.update-order');
+    Route::resource('eu-us-plans', \App\Http\Controllers\EuUsPlanController::class);
+    Route::get('eu-us-plans/{id}/history', [\App\Http\Controllers\EuUsPlanController::class, 'history'])->name('admin.eu-us-plans.history');
+    Route::post('eu-us-plans/{id}/toggle-default', [\App\Http\Controllers\EuUsPlanController::class, 'toggleDefaultPlan'])->name('admin.eu-us-plans.toggle-default');
+    Route::post('eu-us-plans/{id}/toggle-status', [\App\Http\Controllers\EuUsPlanController::class, 'toggleStatus'])->name('admin.eu-us-plans.toggle-status');
+
 
     // Payment History Routes
     
@@ -607,6 +658,8 @@ Route::match(['get', 'post'], 'admin/temp-order/reject/{id}', [App\Http\Controll
     Route::get('plans/{plan}/subscribe', [\App\Http\Controllers\SubscriptionController::class, 'create'])->name('admin.subscriptions.create');
     Route::post('plans/{plan}/subscribe', [\App\Http\Controllers\SubscriptionController::class, 'store'])->name('admin.subscriptions.store');
     Route::get('subscriptions/payment', [\App\Http\Controllers\SubscriptionController::class, 'payment'])->name('admin.subscriptions.payment');
+    Route::get('subscriptions/stripe/success', [\App\Http\Controllers\SubscriptionController::class, 'stripeSuccess'])->name('admin.subscriptions.stripe.success');
+    Route::get('subscriptions/stripe/cancel', [\App\Http\Controllers\SubscriptionController::class, 'stripeCancel'])->name('admin.subscriptions.stripe.cancel');
     Route::post('subscriptions/payment-success', [\App\Http\Controllers\SubscriptionController::class, 'paymentSuccess'])->name('admin.subscriptions.payment.success');
     Route::get('subscriptions/payment-success', [\App\Http\Controllers\SubscriptionController::class, 'paymentSuccess'])->name('admin.subscriptions.payment.success.get');
     Route::post('subscriptions/payment-failed', [\App\Http\Controllers\SubscriptionController::class, 'paymentFailed'])->name('admin.subscriptions.payment.failed');

@@ -428,8 +428,13 @@
 <div class="pc-container">
     <div class="pc-content">
 
+        @php
+            $routePrefix = $routePrefix ?? 'manage.restaurant';
+            $pageTitle = $pageTitle ?? 'Manage Restaurant';
+            $isEuUs = $isEuUs ?? false;
+        @endphp
         <div class="page-header">
-            <h5 class="m-b-10">Manage Restaurant</h5>
+            <h5 class="m-b-10">{{ $pageTitle }}</h5>
         </div>
 
         <div class="card">
@@ -438,7 +443,7 @@
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
                 <h5 class="mb-0">Restaurant List</h5>
                 <div>
-                    <a href="{{ route('manage.restaurant', array_merge(request()->all(), ['export' => 'excel'])) }}" class="btn btn-success me-2">
+                    <a href="{{ route($routePrefix, array_merge(request()->all(), ['export' => 'excel'])) }}" class="btn btn-success me-2">
                         <i class="fa fa-file-excel"></i> Export Excel
                     </a>
                     <button class="btn btn-primary" data-toggle="modal" data-target="#addRestaurantModal">
@@ -450,7 +455,17 @@
             <div class="card-body">
                 <!-- Filters Section -->
                 <div class="filter-card mb-4" style="background: #F8FAFC; border-radius: 12px; padding: 18px; border: 1px solid #E2E8F0;">
-                    <form method="GET" action="{{ route('manage.restaurant') }}" id="filterForm" class="row g-3 align-items-end">
+                    <form method="GET" action="{{ route($routePrefix) }}" id="filterForm" class="row g-3 align-items-end">
+                        @if($isEuUs)
+                        <div class="col-md-2">
+                            <label class="form-label font-weight-bold" style="font-size: 0.85rem; color: var(--dark);">Region</label>
+                            <select name="region" class="form-control shadow-none">
+                                <option value="all" {{ request('region', 'all') === 'all' ? 'selected' : '' }}>All Regions</option>
+                                <option value="EU" {{ strtoupper((string) request('region')) === 'EU' ? 'selected' : '' }}>EU</option>
+                                <option value="US" {{ strtoupper((string) request('region')) === 'US' ? 'selected' : '' }}>US</option>
+                            </select>
+                        </div>
+                        @endif
                         <div class="col-md-4">
                             <label class="form-label font-weight-bold" style="font-size: 0.85rem; color: var(--dark);">Keyword Search</label>
                             <input type="text" name="search" class="form-control shadow-none" placeholder="Search ID, name, owner, phone..." value="{{ request('search') }}">
@@ -477,7 +492,7 @@
                             <button type="submit" class="btn btn-primary w-50" title="Apply Filters" style="height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 10px; gap: 6px;">
                                 <i class="fa fa-filter"></i> <span>Filter</span>
                             </button>
-                            <a href="{{ route('manage.restaurant') }}" class="btn btn-secondary w-50" title="Reset Filters" style="border-radius: 10px; background-color: #e2e8f0; color: #475569; border: none; display: flex; align-items: center; justify-content: center; height: 42px; gap: 6px;">
+                            <a href="{{ route($routePrefix) }}" class="btn btn-secondary w-50" title="Reset Filters" style="border-radius: 10px; background-color: #e2e8f0; color: #475569; border: none; display: flex; align-items: center; justify-content: center; height: 42px; gap: 6px;">
                                 <i class="fa fa-sync-alt"></i> <span>Reset</span>
                             </a>
                         </div>
@@ -534,6 +549,10 @@
                                     <div class="d-flex flex-column">
                                         <div class="d-flex align-items-center flex-wrap gap-1 mb-1">
                                             <span class="rest-title">{{ $rest->name }}</span>
+                                            @php $restRegion = strtoupper((string) ($rest->region ?? 'IND')); @endphp
+                                            <span class="badge" style="font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: {{ $restRegion === 'US' ? '#dbeafe' : ($restRegion === 'EU' ? '#ede9fe' : '#ffedd5') }}; color: {{ $restRegion === 'US' ? '#1d4ed8' : ($restRegion === 'EU' ? '#6d28d9' : '#c2410c') }};">
+                                                {{ $restRegion }}
+                                            </span>
                                             @if($rest->restaurant_id_unique)
                                                 <span class="rest-code-badge">
                                                     <i class="fas fa-hashtag text-muted" style="font-size: 0.65rem;"></i> {{ $rest->restaurant_id_unique }}
@@ -637,16 +656,19 @@
                                 <!-- Actions -->
                                 <td style="text-align: center;">
                                     <div class="action-btns-wrapper">
-                                        <a href="{{ route('manage.restaurant.status', $rest->owner_id) }}"
+                                        @if($rest->owner_id)
+                                        <a href="{{ route($routePrefix . '.status', $rest->owner_id) }}"
                                            onclick="return confirm('Are you sure you want to change status?')"
                                            class="action-btn {{ $rest->status == 'A' ? 'action-btn-status-active' : 'action-btn-status-inactive' }}"
                                            title="{{ $rest->status == 'A' ? 'Deactivate Restaurant' : 'Activate Restaurant' }}">
                                             <i class="fa {{ $rest->status == 'A' ? 'fa-ban' : 'fa-check' }}"></i>
                                         </a>
+                                        @endif
 
                                         <button class="action-btn action-btn-edit editBtn"
                                                 data-id="{{ $rest->id }}"
                                                 data-owner_id="{{ $rest->owner_id }}"
+                                                data-region="{{ $rest->region ?? 'IND' }}"
                                                 data-restaurant_name="{{ $rest->name }}"
                                                 data-restaurant_address="{{ $rest->address }}"
                                                 data-restaurant_pincode="{{ $rest->pincode }}"
@@ -665,13 +687,13 @@
                                             <i class="fas fa-chart-line"></i>
                                         </a>
 
-                                        <a href="{{ route('manage.restaurant.show.plans', $rest->id) }}" 
+                                        <a href="{{ route($routePrefix . '.show.plans', $rest->id) }}" 
                                            class="action-btn action-btn-plans" 
                                            title="Assign Plans">
                                             <i class="fas fa-tags"></i>
                                         </a>
 
-                                        <a href="{{ route('manage.restaurant.delete', $rest->id) }}"
+                                        <a href="{{ route($routePrefix . '.delete', $rest->id) }}"
                                            onclick="return confirm('Delete this restaurant?')"
                                            class="action-btn action-btn-delete"
                                            title="Delete Restaurant">
@@ -701,7 +723,7 @@
             </div>
 
             <div class="modal-body">
-                <form method="POST" action="{{ route('manage.restaurant.insert') }}" id="multiStepForm">
+                <form method="POST" action="{{ route($routePrefix . '.insert') }}" id="multiStepForm">
                     @csrf
 
                     <!-- SECTION 1: RESTAURANT INFO -->
@@ -709,6 +731,17 @@
                         <div class="form-section-title">
                             <i class="fas fa-store"></i> Restaurant Information
                         </div>
+                        @if($isEuUs)
+                        <div class="form-group">
+                            <label class="form-label required">Region</label>
+                            <select name="region" class="form-control" required>
+                                <option value="EU" {{ old('region', 'EU') === 'EU' ? 'selected' : '' }}>EU</option>
+                                <option value="US" {{ old('region') === 'US' ? 'selected' : '' }}>US</option>
+                            </select>
+                        </div>
+                        @else
+                        <input type="hidden" name="region" value="IND">
+                        @endif
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group">
@@ -836,10 +869,21 @@
             </div>
 
             <div class="modal-body">
-                <form action="{{ route('manage.restaurant.update') }}" method="POST">
+                <form action="{{ route($routePrefix . '.update') }}" method="POST">
                     @csrf
                     <input type="hidden" name="id" id="edit_id">
                     <input type="hidden" name="owner_id" id="edit_owner_id">
+                    @if($isEuUs)
+                    <div class="form-group">
+                        <label class="form-label required">Region</label>
+                        <select name="region" id="edit_restaurant_region" class="form-control" required>
+                            <option value="EU">EU</option>
+                            <option value="US">US</option>
+                        </select>
+                    </div>
+                    @else
+                    <input type="hidden" name="region" id="edit_restaurant_region" value="IND">
+                    @endif
 
                     <div class="row">
                         <div class="col-md-6">
@@ -1104,6 +1148,7 @@ $(document).ready(function () {
     $(document).on('click', '.editBtn', function () {
         $('#edit_id').val($(this).data('id'));
         $('#edit_owner_id').val($(this).data('owner_id'));
+        $('#edit_restaurant_region').val($(this).data('region') || '{{ $isEuUs ? 'EU' : 'IND' }}');
         $('#edit_restaurant_name').val($(this).data('restaurant_name'));
         $('#edit_restaurant_address').val($(this).data('restaurant_address'));
         $('#edit_restaurant_pincode').val($(this).data('restaurant_pincode'));

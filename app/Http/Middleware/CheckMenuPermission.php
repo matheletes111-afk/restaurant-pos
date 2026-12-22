@@ -56,6 +56,8 @@ class CheckMenuPermission
                     'admin.subscriptions.payment.success.get',
                     'admin.subscriptions.payment.failed',
                     'admin.subscriptions.payment.failed.get',
+                    'admin.subscriptions.stripe.success',
+                    'admin.subscriptions.stripe.cancel',
                     'admin.subscriptions.changePaymentMethod',
                     'admin.subscriptions.invoice',
                     'restaurant.support.tickets',

@@ -14,6 +14,8 @@ class RestaurantMaster extends Model
     protected $fillable = [
         'parent_id',
         'restaurant_id_unique',
+        'region',
+        'stripe_customer_id',
         'name',
         'logo',
         'address',
