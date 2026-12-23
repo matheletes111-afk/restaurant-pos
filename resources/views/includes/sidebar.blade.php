@@ -444,6 +444,14 @@
             <span class="pc-mtext">Dashboard</span>
           </a>
         </li>
+        {{-- Hidden: New Dashboard
+        <li class="pc-item {{ $disabledClass }}">
+          <a href="{{route('restaurant.new_dashboard')}}" class="pc-link @if(request()->routeIs('restaurant.new_dashboard')) active_class @endif">
+            <span class="pc-micon"><i class="fas fa-th-large"></i></span>
+            <span class="pc-mtext">New Dashboard</span>
+          </a>
+        </li>
+        --}}
 
         @if(auth()->user()->hasPermission('menu_master'))
         <li class="pc-item {{ $disabledClass }}">
@@ -1182,7 +1190,7 @@
     const sidebar = document.querySelector('.pc-sidebar');
     if (!sidebar) return;
 
-    if (window.innerWidth <= 1024) {
+    if (window.innerWidth < 768) {
       if (sidebar.classList.contains('mob-sidebar-active')) {
         closeMobileSidebar();
       } else {
@@ -1195,15 +1203,16 @@
   }, true);
 
   document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && window.innerWidth <= 1024) {
+    if (e.key === 'Escape' && window.innerWidth < 768) {
       closeMobileSidebar();
     }
   });
 
   window.addEventListener('resize', function() {
-    if (window.innerWidth > 1024) {
+    if (window.innerWidth >= 768) {
       closeMobileSidebar();
     }
   });
 })();
 </script>
+@include('includes.desktop_nav_dock')

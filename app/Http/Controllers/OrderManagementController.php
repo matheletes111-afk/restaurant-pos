@@ -1362,12 +1362,14 @@ public function publicDownloadInvoice($order_id)
     $order = OrderManage::withTrashed()->with(['orderItems.subcategory.addons', 'table', 'restaurant'])->findOrFail($order_id);
     $data = $this->prepareReceiptData($order);
 
-    $itemCount = count($order->orderItems ?? []);
-    $paperHeight = max(680, 440 + ($itemCount * 45));
+    if (request()->boolean('print_html')) {
+        $restaurant = $data['restaurant_details'] ?? $order->restaurant;
+        $data['thermal_print_size'] = $restaurant->thermal_print_size ?? '80mm';
+        $data['isHtmlPrint'] = true;
+        return view('receipt', $data);
+    }
 
-    $pdf = Pdf::loadView('receipt', $data)
-        ->setPaper([0, 0, 226, $paperHeight]);
-
+    $pdf = $this->buildReceiptPdf($order, $data);
     $filename = 'invoice_' . ($order->order_id ?? $order->id) . '.pdf';
     
     if (request()->has('download') || request()->get('action') === 'download') {
@@ -1722,20 +1724,44 @@ public function deletePayment($payment_id)
         $order = OrderManage::with(['orderItems.subcategory', 'table', 'restaurant'])->findOrFail($order_id);
         $data = $this->prepareReceiptData($order);
 
+        if (request()->boolean('print_html')) {
+            $restaurant = $data['restaurant_details'] ?? $order->restaurant;
+            $data['thermal_print_size'] = $restaurant->thermal_print_size ?? '80mm';
+            $data['isHtmlPrint'] = true;
+            return view('receipt', $data);
+        }
+
+        $pdf = $this->buildReceiptPdf($order, $data);
+
+        return $pdf->stream('receipt_' . ($order->order_id ?? $order->id) . '.pdf');
+    }
+
+    /**
+     * Build thermal receipt PDF sized tightly to the order's content to avoid excess trailing whitespace.
+     */
+    private function buildReceiptPdf(OrderManage $order, array $data)
+    {
         $restaurant = $data['restaurant_details'] ?? $order->restaurant;
         $printSize = $restaurant->thermal_print_size ?? '80mm';
         $is58mm = ($printSize === '58mm');
 
         $data['thermal_print_size'] = $printSize;
+        $data['isHtmlPrint'] = false;
 
         $itemCount = count($order->orderItems ?? []);
+        $hasQr = !empty($restaurant->qr_code_image);
+        $hasUpi = !empty($restaurant->upi_id);
+        $hasRemarks = !empty($order->remarks) && trim($order->remarks) !== '' && $order->remarks !== 'Rapid Bill Checkout';
+
+        $baseHeight = $is58mm ? 230 : 250;
+        $perItemHeight = $is58mm ? 28 : 30;
+        $extraHeight = 40 + ($hasQr ? 115 : 0) + ($hasUpi ? 18 : 0) + ($hasRemarks ? 22 : 0);
+
         $paperWidth = $is58mm ? 164 : 226;
-        $paperHeight = max($is58mm ? 560 : 680, ($is58mm ? 360 : 440) + ($itemCount * ($is58mm ? 40 : 45)));
+        $paperHeight = max($is58mm ? 300 : 320, $baseHeight + ($itemCount * $perItemHeight) + $extraHeight);
 
-        $pdf = Pdf::loadView('receipt', $data)
+        return Pdf::loadView('receipt', $data)
             ->setPaper([0, 0, $paperWidth, $paperHeight]);
-
-        return $pdf->stream('receipt_' . ($order->order_id ?? $order->id) . '.pdf');
     }
 
     /**

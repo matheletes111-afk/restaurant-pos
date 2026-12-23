@@ -527,7 +527,7 @@
         <div class="center" style="margin: 8px 0;">
             @if(!empty($restaurant_details->qr_code_image))
             <div style="margin-bottom: 4px;">
-                <img src="{{ public_path('storage/restaurant/' . $restaurant_details->qr_code_image) }}" style="width: 100px; height: 100px; object-fit: contain; display: inline-block;">
+                <img src="{{ !empty($isHtmlPrint) ? asset('storage/restaurant/' . $restaurant_details->qr_code_image) : public_path('storage/restaurant/' . $restaurant_details->qr_code_image) }}" style="width: 100px; height: 100px; object-fit: contain; display: inline-block;">
             </div>
             @endif
             @if(!empty($restaurant_details->upi_id))

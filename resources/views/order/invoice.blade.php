@@ -2201,29 +2201,32 @@ $(document).ready(function() {
         }
     });
 
-    // Print Invoice Button
+    // Print Invoice Button (uses printable HTML receipt in an off-screen visible-sized iframe to avoid blank PDF plugin prints)
     $('#printInvoiceBtn').click(function() {
         let btn = $(this);
         btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> Preparing...');
 
+        let printHtmlUrl = "{{ route('order.receipt.pdf', $order->id) }}?print_html=1";
         let pdfUrl = "{{ route('order.receipt.pdf', $order->id) }}";
         
         $('#pdfFrame').remove();
         
         let iframe = $('<iframe>', {
             id: 'pdfFrame',
-            src: pdfUrl,
-            class: 'hidden-iframe'
+            src: printHtmlUrl,
+            style: 'position:fixed;left:-9999px;top:0;width:80mm;height:600px;border:0;'
         }).appendTo('body');
 
         iframe[0].onload = function() {
             btn.prop('disabled', false).html('<i class="fa-solid fa-print"></i> Print Invoice');
-            try {
-                iframe[0].contentWindow.focus();
-                iframe[0].contentWindow.print();
-            } catch (e) {
-                window.open(pdfUrl, '_blank');
-            }
+            setTimeout(function() {
+                try {
+                    iframe[0].contentWindow.focus();
+                    iframe[0].contentWindow.print();
+                } catch (e) {
+                    window.open(pdfUrl, '_blank');
+                }
+            }, 150);
         };
 
         setTimeout(function() {

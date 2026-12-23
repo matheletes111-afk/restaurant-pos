@@ -1,5 +1,6 @@
 <link rel="shortcut icon" href="{{ asset('fav_web.png') }}">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700&display=swap" id="main-font-link">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Rubik:wght@400;500;600&family=Red+Hat+Mono:wght@500&display=swap" id="main-font-link">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block">
 <link rel="stylesheet" href="{{ asset('admin_template/fonts/tabler-icons.min.css') }}">
 <!-- [Font Awesome Icons] -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -11,6 +12,20 @@
 <link rel="stylesheet" href="{{asset('admin_template/css/style-preset.css')}}">
 
 <style>
+    /* Global Premium Typography (Plus Jakarta Sans + Rubik + Red Hat Mono) */
+    body {
+        font-family: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        background-color: #F8FAFC !important;
+        color: #0F172A;
+    }
+    h1, h2, h3, h4, h5, h6, .card-header h5, .modal-header .modal-title, .page-header-title h5 {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        letter-spacing: -0.015em;
+    }
+    code, pre, .font-monospace {
+        font-family: 'Red Hat Mono', monospace !important;
+    }
+
     /* Global Premium Modal Styling */
     .modal {
         backdrop-filter: blur(6px);

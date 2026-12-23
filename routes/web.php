@@ -670,6 +670,9 @@ Route::match(['get', 'post'], 'admin/temp-order/reject/{id}', [App\Http\Controll
     
     // Restaurant Plans View
     Route::get('restaurant/plans', [App\Http\Controllers\RestaurantPlanController::class, 'showPlans'])->name('restaurant.plans');
+    Route::get('new-dashboard', function () {
+        return view('restaurant.new_dashboard');
+    })->name('restaurant.new_dashboard');
     
     // unit master
     Route::get('manage-units', [App\Http\Controllers\UnitMasterController::class, 'index'])->name('manage.units');

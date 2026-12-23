@@ -13,48 +13,95 @@
 <style>
     .extras-stat-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-        gap: 16px;
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        gap: 14px;
         margin-bottom: 24px;
     }
+    @media (min-width: 576px) {
+        .extras-stat-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .extras-stat-card--summary {
+            grid-column: span 2;
+        }
+    }
+    @media (min-width: 992px) {
+        .extras-stat-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .extras-stat-card--summary {
+            grid-column: auto;
+        }
+    }
+    @media (min-width: 1280px) {
+        .extras-stat-grid {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 16px;
+        }
+    }
     .extras-stat-card {
+        position: relative;
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #cbd5e1;
+        border-top: 3px solid #cbd5e1;
         border-radius: 14px;
-        padding: 18px 20px;
+        padding: 16px 18px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.02);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        gap: 12px;
+        min-width: 0;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
     }
     .extras-stat-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    }
+    .extras-stat-card--earning { border-top-color: #16a34a; }
+    .extras-stat-card--deduction { border-top-color: #dc2626; }
+    .extras-stat-card--advance { border-top-color: #d97706; }
+    .extras-stat-card--net { border-top-color: #4338ca; }
+    .extras-stat-card--summary { border-top-color: #0f172a; }
+    .extras-stat-body {
+        min-width: 0;
+        flex: 1;
     }
     .extras-stat-label {
-        font-size: 0.76rem;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 0.72rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #64748b;
-        margin-bottom: 4px;
+        letter-spacing: 0.06em;
+        color: #475569;
+        margin-bottom: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .extras-stat-num {
-        font-family: 'Outfit', sans-serif;
-        font-size: 1.6rem;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(1.15rem, 1.5vw, 1.5rem);
         font-weight: 800;
         color: #0f172a;
-        line-height: 1.1;
+        line-height: 1.15;
+        word-break: break-word;
+    }
+    .extras-stat-sub {
+        font-size: 0.74rem;
+        color: #64748b;
+        margin-top: 5px;
+        line-height: 1.3;
     }
     .extras-stat-icon-wrap {
-        width: 46px;
-        height: 46px;
+        width: 44px;
+        height: 44px;
         border-radius: 12px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.3rem;
+        font-size: 1.15rem;
         flex-shrink: 0;
     }
 
@@ -223,11 +270,11 @@
         {{-- 2. Stats KPI Grid --}}
         <div class="extras-stat-grid">
             {{-- Total Earnings --}}
-            <div class="extras-stat-card">
-                <div>
+            <div class="extras-stat-card extras-stat-card--earning">
+                <div class="extras-stat-body">
                     <div class="extras-stat-label">Total Earnings (+)</div>
                     <div class="extras-stat-num text-success">+{{ restaurant_currency_symbol() }}{{ number_format($stats['total_earnings'], 2) }}</div>
-                    <div class="text-muted small mt-1">Incentives, Overtime, Bonus</div>
+                    <div class="extras-stat-sub">Incentives, Overtime, Bonus</div>
                 </div>
                 <div class="extras-stat-icon-wrap" style="background: #dcfce7; color: #16a34a;">
                     <i class="fas fa-arrow-trend-up"></i>
@@ -235,11 +282,11 @@
             </div>
 
             {{-- Total Deductions --}}
-            <div class="extras-stat-card">
-                <div>
+            <div class="extras-stat-card extras-stat-card--deduction">
+                <div class="extras-stat-body">
                     <div class="extras-stat-label">Total Deductions (-)</div>
                     <div class="extras-stat-num text-danger">-{{ restaurant_currency_symbol() }}{{ number_format($stats['total_deductions'], 2) }}</div>
-                    <div class="text-muted small mt-1">Penalties, Damages, Charges</div>
+                    <div class="extras-stat-sub">Penalties, Damages, Charges</div>
                 </div>
                 <div class="extras-stat-icon-wrap" style="background: #fee2e2; color: #dc2626;">
                     <i class="fas fa-arrow-trend-down"></i>
@@ -247,11 +294,11 @@
             </div>
 
             {{-- Total Advances --}}
-            <div class="extras-stat-card">
-                <div>
+            <div class="extras-stat-card extras-stat-card--advance">
+                <div class="extras-stat-body">
                     <div class="extras-stat-label">Total Advances</div>
                     <div class="extras-stat-num text-warning">{{ restaurant_currency_symbol() }}{{ number_format($stats['total_advances'], 2) }}</div>
-                    <div class="text-muted small mt-1">Salary Payouts in Advance</div>
+                    <div class="extras-stat-sub">Salary Payouts in Advance</div>
                 </div>
                 <div class="extras-stat-icon-wrap" style="background: #fef3c7; color: #d97706;">
                     <i class="fas fa-hand-holding-dollar"></i>
@@ -259,13 +306,13 @@
             </div>
 
             {{-- Net Adjustment / Impact --}}
-            <div class="extras-stat-card">
-                <div>
+            <div class="extras-stat-card extras-stat-card--net">
+                <div class="extras-stat-body">
                     <div class="extras-stat-label">Net Adjustment</div>
                     <div class="extras-stat-num {{ $stats['net_impact'] >= 0 ? 'text-primary' : 'text-danger' }}">
-                        {{ $stats['net_impact'] >= 0 ? '+' : '' }}' . restaurant_currency_symbol() . '{{ number_format($stats['net_impact'], 2) }}
+                        {{ $stats['net_impact'] >= 0 ? '+' : '' }}{{ restaurant_currency_symbol() }}{{ number_format($stats['net_impact'], 2) }}
                     </div>
-                    <div class="text-muted small mt-1">Earnings - (Deductions + Advances)</div>
+                    <div class="extras-stat-sub">Earnings &minus; (Deductions + Advances)</div>
                 </div>
                 <div class="extras-stat-icon-wrap" style="background: #e0e7ff; color: #4338ca;">
                     <i class="fas fa-scale-balanced"></i>
@@ -273,13 +320,13 @@
             </div>
 
             {{-- Total Records Count --}}
-            <div class="extras-stat-card">
-                <div>
+            <div class="extras-stat-card extras-stat-card--summary">
+                <div class="extras-stat-body">
                     <div class="extras-stat-label">Total Entries</div>
                     <div class="extras-stat-num text-dark">{{ $stats['total_count'] }}</div>
-                    <div class="text-muted small mt-1">Across {{ $stats['distinct_staff'] }} Staff Member(s)</div>
+                    <div class="extras-stat-sub">Across {{ $stats['distinct_staff'] }} Staff Member(s)</div>
                 </div>
-                <div class="extras-stat-icon-wrap" style="background: #f1f5f9; color: #475569;">
+                <div class="extras-stat-icon-wrap" style="background: #f1f5f9; color: #0f172a;">
                     <i class="fas fa-clipboard-list"></i>
                 </div>
             </div>
