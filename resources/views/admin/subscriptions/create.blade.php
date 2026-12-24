@@ -623,20 +623,33 @@
         const termsCheckbox = document.getElementById('checkout_terms_checkbox');
         const submitBtn = document.getElementById('btn_submit_checkout');
         const hasPhone = {{ !empty($user->phone) ? 'true' : 'false' }};
+        const isStripePlan = {{ ($isStripePlan ?? false) ? 'true' : 'false' }};
+        const canSubmitWithTerms = isStripePlan || hasPhone;
 
-        if (termsCheckbox && submitBtn && hasPhone) {
-            termsCheckbox.addEventListener('change', function() {
-                if (this.checked) {
-                    submitBtn.disabled = false;
-                    submitBtn.classList.remove('is-active-ready');
-                    void submitBtn.offsetWidth;
-                    submitBtn.classList.add('is-active-ready');
-                } else {
-                    submitBtn.disabled = true;
-                    submitBtn.classList.remove('is-active-ready');
-                }
-            });
+        function syncSubmitButton() {
+            if (!termsCheckbox || !submitBtn || !canSubmitWithTerms) return;
+            if (termsCheckbox.checked) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('is-active-ready');
+                void submitBtn.offsetWidth;
+                submitBtn.classList.add('is-active-ready');
+            } else {
+                submitBtn.disabled = true;
+                submitBtn.classList.remove('is-active-ready');
+            }
         }
+
+        if (termsCheckbox && submitBtn && canSubmitWithTerms) {
+            termsCheckbox.addEventListener('change', syncSubmitButton);
+            syncSubmitButton();
+        }
+
+        // Re-sync button state if user returns via browser Back button (bfcache) from Stripe/Razorpay
+        window.addEventListener('pageshow', function(event) {
+            if (event.persisted && submitBtn) {
+                syncSubmitButton();
+            }
+        });
 
         const gstCheckbox = document.getElementById('checkout_has_gst_checkbox');
         const gstBox = document.getElementById('billing_gst_fields_box');

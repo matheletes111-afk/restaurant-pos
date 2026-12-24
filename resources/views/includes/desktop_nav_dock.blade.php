@@ -725,7 +725,10 @@
     var label = textEl ? textEl.textContent.trim() : a.textContent.trim();
     if (!label) return;
     var parentLi = a.closest('li.pc-item');
-    var isDisabled = a.classList.contains('disabled') || (parentLi && parentLi.classList.contains('disabled'));
+    var isDisabled =
+      a.classList.contains('disabled') ||
+      a.classList.contains('sidebar-disabled-item') ||
+      (parentLi && (parentLi.classList.contains('disabled') || parentLi.classList.contains('sidebar-disabled-item')));
 
     var children = [];
     if (parentLi) {
@@ -808,6 +811,15 @@
     if (hasSubmenu) {
       el.type = 'button';
       el.setAttribute('data-has-submenu', '1');
+      if (item.isDisabled) el.disabled = true;
+    } else if (item.isDisabled) {
+      el.href = 'javascript:void(0)';
+      el.setAttribute('aria-disabled', 'true');
+      el.setAttribute('tabindex', '-1');
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      });
     } else {
       el.href = item.href;
     }

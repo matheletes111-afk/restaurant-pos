@@ -1626,6 +1626,13 @@ class SubscriptionController extends Controller
 
         $customerId = $stripeService->ensureCustomer($restaurant, $owner);
 
+        // Clean up any stale pending Stripe checkout payments for this restaurant & plan before creating a fresh session
+        Payment::where('user_id', $subRestaurantId)
+            ->where('plan_id', $plan->id)
+            ->where('payment_gateway', 'stripe')
+            ->where('status', 'pending')
+            ->update(['status' => 'failed']);
+
         $payment = Payment::create([
             'user_id' => $subRestaurantId,
             'plan_id' => $plan->id,
