@@ -17,20 +17,26 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            color: #000000 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
         body {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: {{ $is58mm ? '9px' : '11px' }};
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: {{ $is58mm ? '8.5px' : '10px' }};
+            font-weight: 600;
+            line-height: 1.3;
             width: 100%;
             margin: 0;
-            padding: {{ $is58mm ? '2px 4px' : '5px' }};
+            padding: {{ $is58mm ? '2mm 2.5mm' : '2.5mm 3.5mm' }};
             background: #fff;
+            color: #000000;
         }
         .receipt {
             width: 100%;
-            max-width: {{ $is58mm ? '195px' : '280px' }};
+            max-width: {{ $is58mm ? '50mm' : '72mm' }};
             margin: 0 auto;
-            background: white;
+            background: #fff;
         }
         .center { 
             text-align: center; 
@@ -42,69 +48,92 @@
             text-align: right; 
         }
         .bold {
-            font-weight: bold;
+            font-weight: 700;
         }
         .line {
-            border-bottom: 1px dashed #aaa;
-            margin: 5px 0;
+            border-bottom: 1px dashed #000;
+            margin: 4px 0;
         }
         .line-dotted {
-            border-bottom: 1px dotted #ccc;
-            margin: 4px 0;
+            border-bottom: 1px dotted #000;
+            margin: 3px 0;
         }
         
         /* Header Section */
         .restaurant-name {
-            font-size: 14px;
-            font-weight: bold;
-            margin-bottom: 3px;
+            font-size: 12.5px;
+            font-weight: 800;
+            margin-bottom: 2px;
         }
         .restaurant-details {
-            font-size: 9px;
-            color: #555;
-            margin-bottom: 5px;
-            line-height: 1.3;
+            font-size: 8.5px;
+            font-weight: 600;
+            color: #000;
+            margin-bottom: 4px;
+            line-height: 1.25;
+            word-break: break-word;
         }
         
         /* Order Info */
         .info-row {
             display: flex;
             justify-content: space-between;
-            margin: 3px 0;
-            font-size: 10px;
+            align-items: flex-start;
+            gap: 6px;
+            margin: 2px 0;
+            font-size: 9.5px;
+            font-weight: 600;
+        }
+        .info-row > span:last-child {
+            text-align: right;
+            word-break: break-word;
+            min-width: 0;
         }
         .info-label {
-            font-weight: bold;
+            font-weight: 700;
+            flex-shrink: 0;
         }
         
         /* Items Table */
         .items-table {
             width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
-            margin: 5px 0;
+            margin: 4px 0;
+            font-variant-numeric: tabular-nums;
         }
         .items-table th {
             text-align: left;
-            font-size: 10px;
-            padding: 4px 0;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 3px 2px;
             border-bottom: 1px solid #000;
+            border-top: 1px solid #000;
+        }
+        .items-table th.right,
+        .items-table td.right {
+            text-align: right;
         }
         .items-table td {
-            padding: 3px 0;
+            padding: 2.5px 2px;
             vertical-align: top;
+            font-size: 9.5px;
+            font-weight: 600;
         }
         .item-name {
-            font-size: 10px;
+            font-size: 9.5px;
+            font-weight: 700;
             word-break: break-word;
-            max-width: 130px;
         }
         .item-discount {
             font-size: 8px;
-            color: #27ae60;
+            font-weight: 700;
+            color: #000;
         }
         .gst-note {
             font-size: 8px;
-            color: #777;
+            font-weight: 600;
+            color: #000;
             padding-top: 0;
         }
         
@@ -112,87 +141,87 @@
         .totals-table {
             width: 100%;
             border-collapse: collapse;
-            margin: 6px 0;
+            margin: 4px 0;
+            font-variant-numeric: tabular-nums;
         }
         .totals-table td {
-            padding: 3px 0;
+            padding: 2px 2px;
+            font-size: 9.5px;
+            font-weight: 600;
         }
         .totals-table td:last-child {
             text-align: right;
+            white-space: nowrap;
         }
         .total-row {
-            font-weight: bold;
-            font-size: 12px;
-            border-top: 1px dashed #aaa;
+            font-weight: 800;
+            font-size: 11px;
+            border-top: 1px dashed #000;
         }
         .total-row td {
-            padding-top: 6px;
+            padding-top: 4px;
+            font-weight: 800;
         }
         
         /* GST Info Box */
-        .gst-info {
-            background: #f0fdf4;
-            padding: 5px;
-            margin: 5px 0;
-            text-align: center;
-            font-size: 8px;
-            border: 1px solid #bbf7d0;
-        }
+        .gst-info,
         .non-gst-info {
-            background: #fef3c7;
-            padding: 5px;
-            margin: 5px 0;
+            background: transparent;
+            padding: 4px;
+            margin: 4px 0;
             text-align: center;
             font-size: 8px;
-            border: 1px solid #fde68a;
+            font-weight: 600;
+            border: 1px solid #000;
         }
         
         /* Payment Section */
         .payment-info {
-            margin: 6px 0;
-            padding: 5px;
-            background: #f9f9f9;
+            margin: 4px 0;
+            padding: 3px 0;
+            background: transparent;
         }
         
         /* Footer */
         .footer {
-            margin-top: 8px;
-            padding-top: 5px;
+            margin-top: 6px;
+            padding-top: 4px;
             text-align: center;
-            font-size: 9px;
-            color: #666;
+            font-size: 8.5px;
+            font-weight: 600;
+            color: #000;
         }
         
         /* Print Optimization */
         @media print {
             body {
                 margin: 0;
-                padding: 0;
+                padding: {{ $is58mm ? '1.5mm 2.5mm' : '2mm 3.5mm' }} !important;
             }
             .receipt {
-                margin: 0;
-                padding: 0;
+                margin: 0 auto !important;
+                padding: 0 !important;
                 width: 100% !important;
-                max-width: {{ $is58mm ? '58mm' : '80mm' }} !important;
+                max-width: {{ $is58mm ? '50mm' : '72mm' }} !important;
             }
         }
 
         @if($is58mm)
         /* 58mm Compact Overrides */
-        .restaurant-name { font-size: 11px !important; }
-        .restaurant-details { font-size: 7.5px !important; line-height: 1.15 !important; }
-        .info-row { font-size: 8px !important; margin: 2px 0 !important; }
-        .items-table th { font-size: 8px !important; padding: 2px 0 !important; }
-        .items-table td { font-size: 8px !important; padding: 2px 0 !important; }
-        .item-name { font-size: 8px !important; max-width: 85px !important; }
+        .restaurant-name { font-size: 10.5px !important; }
+        .restaurant-details { font-size: 7.5px !important; line-height: 1.2 !important; }
+        .info-row { font-size: 8px !important; margin: 1.5px 0 !important; }
+        .items-table th { font-size: 7.5px !important; padding: 2px 1px !important; }
+        .items-table td { font-size: 8px !important; padding: 2px 1px !important; }
+        .item-name { font-size: 8px !important; }
         .item-discount { font-size: 7px !important; }
         .gst-note { font-size: 7px !important; }
-        .totals-table td { padding: 1.5px 0 !important; font-size: 8px !important; }
-        .total-row { font-size: 10px !important; }
+        .totals-table td { padding: 1.5px 1px !important; font-size: 8px !important; }
+        .total-row { font-size: 9.5px !important; }
         .total-row td { padding-top: 3px !important; }
         .gst-info, .non-gst-info { font-size: 7px !important; padding: 3px !important; margin: 3px 0 !important; }
-        .payment-info { margin: 4px 0 !important; padding: 3px !important; font-size: 7.5px !important; }
-        .footer { font-size: 7.5px !important; margin-top: 5px !important; }
+        .payment-info { margin: 3px 0 !important; padding: 2px 0 !important; font-size: 7.5px !important; }
+        .footer { font-size: 7.5px !important; margin-top: 4px !important; }
         .line { margin: 3px 0 !important; }
         .line-dotted { margin: 2px 0 !important; }
         @endif
@@ -280,10 +309,10 @@
         <table class="items-table">
             <thead>
                 <tr>
-                    <th>Item</th>
-                    <th class="right">Qty</th>
-                    <th class="right">Price</th>
-                    <th class="right">Total</th>
+                    <th style="width: 42%;">Item</th>
+                    <th class="right" style="width: 12%;">Qty</th>
+                    <th class="right" style="width: 23%;">Price</th>
+                    <th class="right" style="width: 23%;">Total</th>
                 </tr>
             </thead>
             <tbody>

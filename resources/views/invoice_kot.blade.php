@@ -17,21 +17,26 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            color: #000000 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
         body {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: {{ $is58mm ? '9px' : '11px' }};
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: {{ $is58mm ? '8.5px' : '10px' }};
+            font-weight: 600;
+            line-height: 1.3;
             width: 100%;
             margin: 0;
-            padding: {{ $is58mm ? '2px 4px' : '5px' }};
+            padding: {{ $is58mm ? '2mm 2.5mm' : '2.5mm 3.5mm' }};
             background: #fff;
-            color: #000;
+            color: #000000;
         }
         .kot-receipt {
             width: 100%;
-            max-width: {{ $is58mm ? '195px' : '280px' }};
+            max-width: {{ $is58mm ? '50mm' : '72mm' }};
             margin: 0 auto;
-            background: white;
+            background: #fff;
         }
         .center { 
             text-align: center; 
@@ -43,95 +48,112 @@
             text-align: right; 
         }
         .bold {
-            font-weight: bold;
+            font-weight: 700;
         }
         .line {
             border-bottom: 1px dashed #000;
-            margin: 5px 0;
+            margin: 4px 0;
         }
         .line-double {
             border-bottom: 3px double #000;
-            margin: 5px 0;
+            margin: 4px 0;
         }
         
         /* Header Section */
         .restaurant-name {
-            font-size: 13px;
-            font-weight: bold;
+            font-size: 12px;
+            font-weight: 800;
             margin-bottom: 2px;
             text-transform: uppercase;
         }
         .kot-title {
-            font-size: 14px;
-            font-weight: bold;
-            margin: 5px 0;
-            padding: 3px;
+            font-size: 11.5px;
+            font-weight: 800;
+            margin: 4px 0;
+            padding: 3px 4px;
             border: 1px solid #000;
-            background: #f5f5f5;
+            background: transparent;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 0.3px;
         }
         
         /* Info Rows */
         .info-row {
             display: flex;
             justify-content: space-between;
-            margin: 3px 0;
-            font-size: 10px;
+            align-items: flex-start;
+            gap: 6px;
+            margin: 2px 0;
+            font-size: 9.5px;
+            font-weight: 600;
+        }
+        .info-row > span:last-child {
+            text-align: right;
+            word-break: break-word;
+            min-width: 0;
         }
         .info-label {
-            font-weight: bold;
+            font-weight: 700;
+            flex-shrink: 0;
         }
         
         /* Items Table */
         .items-table {
             width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
-            margin: 8px 0;
+            margin: 6px 0;
         }
         .items-table th {
             text-align: left;
-            font-size: 10px;
-            padding: 4px 0;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 3px 2px;
             border-bottom: 1px solid #000;
             border-top: 1px solid #000;
         }
+        .items-table th.right,
+        .items-table td.right {
+            text-align: right;
+        }
         .items-table td {
-            padding: 5px 0;
+            padding: 4px 2px;
             vertical-align: top;
-            font-size: 11px;
+            font-size: 9.5px;
+            font-weight: 600;
+            word-break: break-word;
         }
         .item-name {
-            font-size: 11px;
-            font-weight: bold;
+            font-size: 10px;
+            font-weight: 700;
         }
         .item-qty {
-            font-size: 12px;
-            font-weight: bold;
+            font-size: 11px;
+            font-weight: 800;
         }
         
         /* Note Section */
         .note-section {
-            margin: 8px 0;
-            padding: 6px;
+            margin: 6px 0;
+            padding: 4px 6px;
             border: 1px dashed #000;
-            background: #fafafa;
+            background: transparent;
         }
         .note-title {
-            font-weight: bold;
-            font-size: 9px;
+            font-weight: 700;
+            font-size: 8.5px;
             margin-bottom: 2px;
             text-transform: uppercase;
         }
         .note-text {
-            font-size: 10px;
-            font-style: italic;
+            font-size: 9.5px;
+            font-weight: 600;
         }
         
         /* Status badge styling for print compatibility */
         .status-text {
-            font-weight: bold;
-            font-size: 10px;
+            font-weight: 800;
+            font-size: 9.5px;
             text-transform: uppercase;
         }
 
@@ -139,25 +161,25 @@
         @media print {
             body {
                 margin: 0;
-                padding: 0;
+                padding: {{ $is58mm ? '1.5mm 2.5mm' : '2mm 3.5mm' }} !important;
             }
             .kot-receipt {
-                margin: 0;
-                padding: 0;
+                margin: 0 auto !important;
+                padding: 0 !important;
                 width: 100% !important;
-                max-width: {{ $is58mm ? '58mm' : '80mm' }} !important;
+                max-width: {{ $is58mm ? '50mm' : '72mm' }} !important;
             }
         }
 
         @if($is58mm)
         /* 58mm Compact Overrides */
-        .restaurant-name { font-size: 11px !important; }
-        .kot-title { font-size: 11px !important; padding: 2px !important; letter-spacing: 0px !important; margin: 3px 0 !important; }
-        .info-row { font-size: 8px !important; margin: 2px 0 !important; }
-        .items-table th { font-size: 8px !important; padding: 2px 0 !important; }
-        .items-table td { font-size: 8.5px !important; padding: 3px 0 !important; }
+        .restaurant-name { font-size: 10px !important; }
+        .kot-title { font-size: 9.5px !important; padding: 2px !important; letter-spacing: 0px !important; margin: 3px 0 !important; }
+        .info-row { font-size: 8px !important; margin: 1.5px 0 !important; }
+        .items-table th { font-size: 7.5px !important; padding: 2px 1px !important; }
+        .items-table td { font-size: 8px !important; padding: 2.5px 1px !important; }
         .item-name { font-size: 8.5px !important; }
-        .item-qty { font-size: 10px !important; }
+        .item-qty { font-size: 9.5px !important; }
         .note-section { margin: 4px 0 !important; padding: 4px !important; }
         .note-title { font-size: 7.5px !important; }
         .note-text { font-size: 8px !important; }
@@ -202,11 +224,11 @@
             <span class="info-label">STATUS:</span>
             <span class="status-text bold">
                 @if($item->order_status == 'PENDING')
-                    PENDING (⏳)
+                    PENDING
                 @elseif($item->order_status == 'COOKING')
-                    COOKING (👨‍🍳)
+                    COOKING
                 @else
-                    DONE (✅)
+                    DONE
                 @endif
             </span>
         </div>
@@ -217,8 +239,8 @@
         <table class="items-table">
             <thead>
                 <tr>
-                    <th>ITEM DESCRIPTION</th>
-                    <th class="right" style="width: 50px;">QTY</th>
+                    <th style="width: 82%;">ITEM DESCRIPTION</th>
+                    <th class="right" style="width: 18%;">QTY</th>
                 </tr>
             </thead>
             <tbody>
