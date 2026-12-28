@@ -24,26 +24,7 @@
   <div class="pc-container">
     <div class="pc-content">
 
-      <!-- ===================================================
-           PAGE HEADER & LIVE SYNC STATUS
-           =================================================== -->
-      <div class="availability-header-card">
-        <div class="availability-header-left">
-          <div class="availability-header-icon">
-            <i class="fa-solid fa-toggle-on"></i>
-          </div>
-          <div class="availability-header-meta">
-            <span class="availability-eyebrow-tag">Live Menu Management</span>
-            <h1 class="availability-main-title">Menu Availability &amp; Discounts</h1>
-            <p class="availability-sub-text">Control real-time item visibility on POS / QR menus and apply instant promotional discounts.</p>
-          </div>
-        </div>
-
-        <div class="availability-header-right-badge">
-          <span class="pulse-dot"></span>
-          <span>Live POS Sync Active</span>
-        </div>
-      </div>
+      @include('includes.menu_master_tabs', ['activeTab' => 'availability', 'availCount' => count($data ?? [])])
 
       <!-- ===================================================
            KPI LIVE METRICS DECK

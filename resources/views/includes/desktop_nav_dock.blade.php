@@ -1,4 +1,6 @@
 @php
+  $bbNavVersion = session('nav_layout', 'v2');
+  $bbIsV1 = ($bbNavVersion === 'v1');
   $bbUser = auth()->user();
   $bbRole = $bbUser->role ?? 'RES';
   $bbIsRes = $bbRole === 'RES';
@@ -26,6 +28,7 @@
     display: none;
   }
 
+  @if(!$bbIsV1)
   @media (min-width: 768px) {
     .pc-sidebar,
     .pc-header {
@@ -52,6 +55,66 @@
       font-family: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
     }
   }
+
+  /* System-wide V2 Clean Table Design (Desktop, Tablet & Mobile) */
+  .pc-container .table-responsive:not(.no-v2-table) {
+    border: 1px solid #CBD5E1;
+    border-radius: 14px;
+    background: #FFFFFF;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pc-container .table:not(.no-v2-table) {
+    margin-bottom: 0 !important;
+    border-collapse: collapse;
+  }
+
+  .pc-container .table:not(.no-v2-table) thead th {
+    background: #F8FAFC !important;
+    color: #475569 !important;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 12px 14px !important;
+    border-top: none !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    white-space: nowrap;
+  }
+
+  .pc-container .table:not(.no-v2-table) tbody td {
+    padding: 12px 14px !important;
+    font-size: 0.86rem;
+    color: #0F172A;
+    border-bottom: 1px solid #F1F5F9 !important;
+    vertical-align: middle;
+  }
+
+  .pc-container .table:not(.no-v2-table) tbody tr:last-child td {
+    border-bottom: none !important;
+  }
+
+  .pc-container .table:not(.no-v2-table) tbody tr:hover td {
+    background-color: #FFF7ED !important;
+  }
+
+  @media (max-width: 767.98px) {
+    .pc-container .table-responsive:not(.no-v2-table) {
+      border-radius: 12px;
+    }
+    .pc-container .table:not(.no-v2-table) thead th {
+      font-size: 0.68rem !important;
+      padding: 10px 10px !important;
+    }
+    .pc-container .table:not(.no-v2-table) tbody td {
+      font-size: 0.8rem;
+      padding: 10px 10px !important;
+    }
+  }
+  @endif
 
   /* 1. Top Brand & Utility Bar */
   .bb-topbar {
@@ -420,13 +483,13 @@
     position: absolute;
     right: 24px;
     top: calc(100% + 8px);
-    width: 100%;
-    max-width: 660px;
+    width: min(940px, calc(100vw - 48px));
+    max-width: 940px;
     border-radius: 12px;
     background: #FFFFFF;
     border: 1px solid #CBD5E1;
     box-shadow: 0 20px 35px rgba(15, 23, 42, 0.16);
-    padding: 16px;
+    padding: 18px;
     z-index: 1045;
   }
 
@@ -445,9 +508,9 @@
 
   .bb-more-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    max-height: 360px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    max-height: 400px;
     overflow-y: auto;
   }
 
@@ -619,6 +682,12 @@
     </button>
 
     <div class="bb-topbar-right">
+      <a href="{{ route('nav.layout.switch', 'v1') }}"
+         title="Switch to Classic V1 Sidebar (this session only)"
+         style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(148,163,184,0.35);color:#F8FAFC;font-size:12px;font-weight:500;text-decoration:none;white-space:nowrap;">
+        <span class="material-symbols-outlined" style="font-size:16px;color:#FB923C;" aria-hidden="true">dock_to_right</span>
+        <span>V1 Classic</span>
+      </a>
       <div class="bb-profile-wrap">
         <button type="button" id="bbProfileBtn" class="bb-profile-btn" aria-expanded="false">
           <div class="bb-avatar-sq">{{ $bbInitials }}</div>
@@ -720,11 +789,12 @@
   var activeSubmenuOwner = null;
 
   sidebarLinks.forEach(function (a) {
+    var parentLi = a.closest('li.pc-item');
+    if (parentLi && parentLi.classList.contains('v2-dock-hide')) return;
     var textEl = a.querySelector('.pc-mtext');
     var iconEl = a.querySelector('.pc-micon i');
     var label = textEl ? textEl.textContent.trim() : a.textContent.trim();
     if (!label) return;
-    var parentLi = a.closest('li.pc-item');
     var isDisabled =
       a.classList.contains('disabled') ||
       a.classList.contains('sidebar-disabled-item') ||

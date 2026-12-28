@@ -276,6 +276,12 @@
         @php
           $saUser = auth()->user();
           $saPerms = $saUser->permissions ?? [];
+          $hasEuUsProvision = ($saUser->role === 'SA');
+          $activeAdminRegion = $hasEuUsProvision ? strtoupper((string) session('admin_region', 'IND')) : 'IND';
+          if (!in_array($activeAdminRegion, ['IND', 'US', 'EU'], true)) {
+              $activeAdminRegion = 'IND';
+          }
+          $isEuUsRegionActive = in_array($activeAdminRegion, ['US', 'EU'], true);
         @endphp
 
         <li class="pc-item">
@@ -285,13 +291,22 @@
           </a>
         </li>
 
+        <li class="pc-item">
+          <a href="{{route('admin.notifications.index')}}" class="pc-link @if(Request::is('admin/notifications*')) active_class @endif">
+            <span class="pc-micon"><i class="fas fa-bell"></i></span>
+            <span class="pc-mtext">Notifications</span>
+          </a>
+        </li>
+
         @if($saUser->id == 1 || in_array('restaurant_master', $saPerms))
+        @if(!$isEuUsRegionActive)
         <li class="pc-item">
           <a href="{{route('manage.restaurant')}}" class="pc-link @if(Request::is('*manage-restaurant*') && !Request::is('*eu-us-manage-restaurant*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-utensils"></i></span>
             <span class="pc-mtext">Restaurant Master</span>
           </a>
         </li>
+        @else
         <li class="pc-item">
           <a href="{{route('eu_us.manage.restaurant')}}" class="pc-link @if(Request::is('*eu-us-manage-restaurant*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-globe"></i></span>
@@ -299,14 +314,17 @@
           </a>
         </li>
         @endif
+        @endif
 
         @if($saUser->id == 1 || in_array('plan_master', $saPerms))
+        @if(!$isEuUsRegionActive)
         <li class="pc-item">
           <a href="{{route('plans.index')}}" class="pc-link @if(Request::is('*plans*') && !Request::is('*eu-us-plans*') && !Request::is('*manage-restaurant/plans*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-layer-group"></i></span>
             <span class="pc-mtext">Plan Master</span>
           </a>
         </li>
+        @else
         <li class="pc-item">
           <a href="{{route('eu-us-plans.index')}}" class="pc-link @if(Request::is('*eu-us-plans*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-globe"></i></span>
@@ -314,10 +332,12 @@
           </a>
         </li>
         @endif
+        @endif
 
         @if($saUser->id == 1 || in_array('payment_history', $saPerms))
+        @if(!$isEuUsRegionActive)
         <li class="pc-item">
-          <a href="{{route('admin.payment.history')}}" class="pc-link @if(Request::is('*payment-history*')) active_class @endif">
+          <a href="{{route('admin.payment.history')}}" class="pc-link @if(Request::is('*payment-history*') && !Request::is('*eu-us-payment-history*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-receipt"></i></span>
             <span class="pc-mtext">Payment History</span>
           </a>
@@ -328,6 +348,14 @@
             <span class="pc-mtext">GST Report</span>
           </a>
         </li>
+        @else
+        <li class="pc-item">
+          <a href="{{route('admin.eu-us.payment.history')}}" class="pc-link @if(Request::is('*eu-us-payment-history*')) active_class @endif">
+            <span class="pc-micon"><i class="fab fa-stripe-s"></i></span>
+            <span class="pc-mtext">EU / US Payment History</span>
+          </a>
+        </li>
+        @endif
         <li class="pc-item">
           <a href="{{route('admin.whatsapp.wallet.index')}}" class="pc-link @if(Request::is('*whatsapp-wallet*')) active_class @endif">
             <span class="pc-micon"><i class="fab fa-whatsapp"></i></span>
@@ -337,18 +365,21 @@
         @endif
 
         @if($saUser->id == 1 || in_array('admin_crm', $saPerms))
+        @if(!$isEuUsRegionActive)
         <li class="pc-item">
           <a href="{{route('admin.crm.index')}}" class="pc-link @if(Request::is('admin/crm*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-address-book"></i></span>
             <span class="pc-mtext">Admin CRM</span>
           </a>
         </li>
+        @else
         <li class="pc-item">
           <a href="{{route('admin.eu-us-leads.index')}}" class="pc-link @if(Request::is('*eu-us-leads*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-globe-americas"></i></span>
             <span class="pc-mtext">US / EU Leads</span>
           </a>
         </li>
+        @endif
         @endif
 
         @if($saUser->id == 1 || in_array('marketing_notifications', $saPerms))
@@ -453,17 +484,33 @@
         </li>
         --}}
 
-        @if(auth()->user()->hasPermission('menu_master'))
+        @php
+          $hasAnyMenuTabPerm = auth()->user()->hasPermission('menu_master')
+            || auth()->user()->hasPermission('dish_addon_master')
+            || auth()->user()->hasPermission('menu_availability');
+          $menuMasterLandingRoute = auth()->user()->hasPermission('menu_master')
+            ? route('manage.category')
+            : (auth()->user()->hasPermission('menu_availability') ? route('menu.availability') : route('addon.index'));
+          $isMenuMasterHubActive = Request::is('*manage-menu-category*')
+            || Request::is('*manage-category*')
+            || Request::is('*manage-food-items*')
+            || Request::is('*dish-addons*')
+            || Request::is('*addon*')
+            || Request::is('*menu-availability*')
+            || Request::is('*menu-discount*');
+        @endphp
+
+        @if($hasAnyMenuTabPerm)
         <li class="pc-item {{ $disabledClass }}">
-          <a href="{{route('manage.category')}}" class="pc-link @if(Request::is('*manage-menu-category*') || Request::is('*manage-category*') || Request::is('*manage-food-items*')) active_class @endif">
-            <span class="pc-micon"><i class="fas fa-concierge-bell"></i></span>
+          <a href="{{ $menuMasterLandingRoute }}" class="pc-link @if($isMenuMasterHubActive) active_class @endif">
+            <span class="pc-micon"><i class="fas fa-utensils"></i></span>
             <span class="pc-mtext">Menu Master</span>
           </a>
         </li>
         @endif
 
         @if(auth()->user()->hasPermission('dish_addon_master') || auth()->user()->hasPermission('menu_master'))
-        <li class="pc-item {{ $disabledClass }}">
+        <li class="pc-item v2-dock-hide {{ $disabledClass }}">
           <a href="{{route('addon.index')}}" class="pc-link @if(Request::is('*dish-addons*') || Request::is('*addon*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-puzzle-piece"></i></span>
             <span class="pc-mtext">Dish Addon Master</span>
@@ -472,7 +519,7 @@
         @endif
 
         @if(auth()->user()->hasPermission('menu_availability'))
-        <li class="pc-item {{ $disabledClass }}">
+        <li class="pc-item v2-dock-hide {{ $disabledClass }}">
           <a href="{{route('menu.availability')}}" class="pc-link @if(Request::is('*menu-availability*') || Request::is('*menu-discount*')) active_class @endif">
             <span class="pc-micon"><i class="fas fa-clipboard-list"></i></span>
             <span class="pc-mtext">Menu Availability</span>
@@ -480,36 +527,18 @@
         </li>
         @endif
 
-        {{-- Table Management Dropdown --}}
+        {{-- Table Management (Direct Link to Tabbed Hub) --}}
         @if(auth()->user()->hasPermission('table_master'))
         @php
           $isTableActive = Request::is('*table-category*') || Request::is('*table-manage*');
         @endphp
-        <li class="pc-item pc-hasmenu {{ $isTableActive ? 'pc-trigger active' : '' }} {{ $disabledClass }}">
-          <a href="#!" class="pc-link {{ $isTableActive ? 'active-parent' : '' }}">
+        <li class="pc-item {{ $disabledClass }}">
+          <a href="{{ route('table.manage') }}" class="pc-link {{ $isTableActive ? 'active_class' : '' }}">
             <span class="pc-micon">
               <i class="fas fa-chair"></i>
             </span>
             <span class="pc-mtext">Table Management</span>
-            <span class="pc-arrow">
-              <i data-feather="chevron-right"></i>
-            </span>
           </a>
-
-          <ul class="pc-submenu" style="{{ $isTableActive ? 'display: block;' : '' }}">
-            <li class="pc-item">
-              <a href="{{ route('table.category.manage') }}" class="pc-link @if(Request::is('*table-category*')) active_class @endif">
-                <span class="pc-micon"><i class="fas fa-layer-group"></i></span>
-                <span class="pc-mtext">Table Category Master</span>
-              </a>
-            </li>
-            <li class="pc-item">
-              <a href="{{ route('table.manage') }}" class="pc-link @if(Request::is('*table-manage*') && !Request::is('*table-category*')) active_class @endif">
-                <span class="pc-micon"><i class="fas fa-chair"></i></span>
-                <span class="pc-mtext">Table Master</span>
-              </a>
-            </li>
-          </ul>
         </li>
         @endif
 
@@ -1099,6 +1128,18 @@
       </div>
     </li>
     @endif
+    @endif
+
+    @if(session('nav_layout', 'v2') === 'v1')
+    <li class="pc-h-item me-2 d-none d-md-inline-flex">
+      <a href="{{ route('nav.layout.switch', 'v2') }}"
+         class="btn btn-sm d-flex align-items-center gap-1"
+         title="Switch to Modern V2 Top Dock (this session only)"
+         style="border-radius: 20px; font-weight: 600; padding: 6px 13px; background: #0F172A; color: #FFFFFF; border: 1px solid #EA580C;">
+        <i class="fas fa-sparkles text-warning"></i>
+        <span>Switch to V2</span>
+      </a>
+    </li>
     @endif
 
     <li class="dropdown pc-h-item header-user-profile">

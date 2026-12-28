@@ -841,55 +841,48 @@
   <div class="pc-container">
     <div class="pc-content">
 
+      @include('includes.menu_master_tabs', ['activeTab' => 'categories', 'catCount' => $total_food_categories ?? count($data ?? [])])
+
       <!-- ===================================================
-           PAGE HEADER & ACTIONS CLUSTER (100% RESPONSIVE)
+           TOOLBAR & ACTIONS CLUSTER (100% RESPONSIVE)
            =================================================== -->
-      <div class="menu-header-card">
-        <div class="header-left-cluster">
-          <div class="header-icon-badge">
-            <i class="fa-solid fa-layer-group"></i>
+      <div class="menu-header-card" style="padding: 14px 18px; border-radius: 14px; border: 1px solid #CBD5E1; margin-bottom: 20px;">
+        <div class="header-right-actions" style="width: 100%; justify-content: space-between;">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <!-- Real-Time Client Search Filter -->
+            <div class="search-box-wrap">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="categorySearchInput" class="search-box-input" placeholder="Search categories...">
+            </div>
+
+            @php
+                $foodCatCount = $total_food_categories ?? count($data ?? []);
+                $planCatMax = (isset($plan_details) && isset($plan_details->category_number)) ? (int)$plan_details->category_number : 0;
+                $canAddCategory = auth()->user()->hasPermission('menu_master', 'add') && ($planCatMax == 0 || $foodCatCount < $planCatMax);
+            @endphp
+
+            <!-- Subscription Plan Quota Pill -->
+            @if(isset($plan_details) && isset($plan_details->category_number))
+            <div class="plan-usage-pill" title="Food Category Quota">
+              <i class="fa-solid fa-chart-pie"></i>
+              <span>{{ $foodCatCount }} / {{ $planCatMax == 0 ? 'Unlimited' : $planCatMax }} Used</span>
+            </div>
+            @endif
+
+            @if(auth()->user()->hasPermission('menu_master', 'add'))
+            <!-- Bulk Upload Categories Button -->
+            <button type="button" class="btn-pos-secondary" data-toggle="modal" data-target="#bulkUploadCategoryModal" data-bs-toggle="modal" data-bs-target="#bulkUploadCategoryModal" title="Bulk Upload Categories from Excel">
+              <i class="fa-solid fa-file-excel text-success"></i>
+              <span>Bulk Categories</span>
+            </button>
+
+            <!-- Bulk Upload Dishes Button -->
+            <button type="button" class="btn-pos-secondary" data-toggle="modal" data-target="#bulkUploadDishesModal" data-bs-toggle="modal" data-bs-target="#bulkUploadDishesModal" title="Bulk Upload Dishes across Categories">
+              <i class="fa-solid fa-cloud-arrow-up text-primary"></i>
+              <span>Bulk Dishes</span>
+            </button>
+            @endif
           </div>
-          <div class="header-title-meta">
-            <span class="header-eyebrow-tag">Menu &amp; Category Architecture</span>
-            <h1 class="header-main-title">Manage Menu Categories</h1>
-            <p class="header-sub-text">Create and structure your digital menu, manage visual thumbnails &amp; dishes.</p>
-          </div>
-        </div>
-
-        <div class="header-right-actions">
-          <!-- Real-Time Client Search Filter -->
-          <div class="search-box-wrap">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="categorySearchInput" class="search-box-input" placeholder="Search categories...">
-          </div>
-
-          @php
-              $foodCatCount = $total_food_categories ?? count($data ?? []);
-              $planCatMax = (isset($plan_details) && isset($plan_details->category_number)) ? (int)$plan_details->category_number : 0;
-              $canAddCategory = auth()->user()->hasPermission('menu_master', 'add') && ($planCatMax == 0 || $foodCatCount < $planCatMax);
-          @endphp
-
-          <!-- Subscription Plan Quota Pill -->
-          @if(isset($plan_details) && isset($plan_details->category_number))
-          <div class="plan-usage-pill" title="Food Category Quota">
-            <i class="fa-solid fa-chart-pie"></i>
-            <span>{{ $foodCatCount }} / {{ $planCatMax == 0 ? 'Unlimited' : $planCatMax }} Used</span>
-          </div>
-          @endif
-
-          @if(auth()->user()->hasPermission('menu_master', 'add'))
-          <!-- Bulk Upload Categories Button -->
-          <button type="button" class="btn-pos-secondary" data-toggle="modal" data-target="#bulkUploadCategoryModal" data-bs-toggle="modal" data-bs-target="#bulkUploadCategoryModal" title="Bulk Upload Categories from Excel">
-            <i class="fa-solid fa-file-excel text-success"></i>
-            <span>Bulk Categories</span>
-          </button>
-
-          <!-- Bulk Upload Dishes Button -->
-          <button type="button" class="btn-pos-secondary" data-toggle="modal" data-target="#bulkUploadDishesModal" data-bs-toggle="modal" data-bs-target="#bulkUploadDishesModal" title="Bulk Upload Dishes across Categories">
-            <i class="fa-solid fa-cloud-arrow-up text-primary"></i>
-            <span>Bulk Dishes</span>
-          </button>
-          @endif
 
           <!-- Add Category Action Button -->
           @if($canAddCategory)
@@ -942,15 +935,6 @@
                 {{ @$value->name }}
               </h3>
               <div class="category-meta-row">
-                @if(($value->category_type ?? 'RES') == 'BAR')
-                  <span class="badge" style="background: #faf5ff; color: #7c3aed; border: 1px solid #e9d5ff; font-size: 0.72rem; font-weight: 700; border-radius: 6px; padding: 3px 8px;">
-                    <i class="fa-solid fa-martini-glass me-1"></i> Bar Category
-                  </span>
-                @else
-                  <span class="category-catalog-tag">
-                    <i class="fa-solid fa-circle-check me-1"></i> Restaurant Category
-                  </span>
-                @endif
                 <span class="category-quick-info">
                   {{ ($value->subcategories_count ?? count($value->subcategories ?? [])) > 0 ? (($value->subcategories_count ?? count($value->subcategories ?? [])) . ' items') : '0 items' }}
                 </span>
@@ -1047,16 +1031,7 @@
           </div>
 
           <div class="modal-pos-body">
-            <div class="form-group mb-3">
-              <label class="form-label font-weight-bold" style="font-size: 0.82rem; font-weight: 700; color: #1e293b;">
-                Category Type <span class="text-danger">*</span>
-              </label>
-              <select name="category_type" class="form-control-custom">
-                <option value="RES" selected>Restaurant (Dining &amp; Food) &mdash; Default</option>
-                <option value="BAR">Bar (Cocktails, Beers &amp; Spirits)</option>
-              </select>
-              <small class="form-text text-muted" style="font-size: 0.72rem;">Default is RES for dining menu.</small>
-            </div>
+            <input type="hidden" name="category_type" value="RES">
 
             <div class="form-group mb-3">
               <label class="form-label font-weight-bold" style="font-size: 0.82rem; font-weight: 700; color: #1e293b;">
@@ -1114,15 +1089,7 @@
           </div>
 
           <div class="modal-pos-body">
-            <div class="form-group mb-3">
-              <label class="form-label font-weight-bold" style="font-size: 0.82rem; font-weight: 700; color: #1e293b;">
-                Category Type <span class="text-danger">*</span>
-              </label>
-              <select name="category_type" id="edit_category_type" class="form-control-custom">
-                <option value="RES">Restaurant (Dining &amp; Food)</option>
-                <option value="BAR">Bar (Cocktails, Beers &amp; Spirits)</option>
-              </select>
-            </div>
+            <input type="hidden" name="category_type" id="edit_category_type" value="RES">
 
             <div class="form-group mb-3">
               <label class="form-label font-weight-bold" style="font-size: 0.82rem; font-weight: 700; color: #1e293b;">

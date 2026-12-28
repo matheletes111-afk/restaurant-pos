@@ -520,13 +520,12 @@
     {{-- Flash Notifications --}}
     @include('includes.message')
 
-    {{-- Page Header --}}
-    <div class="addon-page-header">
+    @include('includes.menu_master_tabs', ['activeTab' => 'addons', 'addonCount' => $totalCount ?? null])
+
+    {{-- Action Bar --}}
+    <div class="addon-page-header" style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:14px;padding:14px 18px;margin-bottom:20px;box-shadow:0 2px 8px rgba(15,23,42,0.03);">
       <div class="addon-title-box">
-        <h3>
-          <i class="fa-solid fa-puzzle-piece text-primary"></i> Dish Addon Master
-        </h3>
-        <p>Configure extra toppings, dips, sides, and customizations for your dishes</p>
+        <p style="font-size:0.86rem;color:#475569;margin:0;">Configure extra toppings, dips, sides, and customizations mapped to your menu dishes.</p>
       </div>
 
       <div class="addon-header-actions">

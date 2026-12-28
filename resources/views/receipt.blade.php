@@ -23,18 +23,18 @@
         }
         body {
             font-family: Arial, Helvetica, sans-serif;
-            font-size: {{ $is58mm ? '8.5px' : '10px' }};
+            font-size: {{ $is58mm ? '8px' : '9.5px' }};
             font-weight: 600;
             line-height: 1.3;
             width: 100%;
             margin: 0;
-            padding: {{ $is58mm ? '2mm 2.5mm' : '2.5mm 3.5mm' }};
+            padding: {{ $is58mm ? '1.5mm 4mm 1.5mm 2mm' : '2mm 5mm 2mm 3mm' }};
             background: #fff;
             color: #000000;
         }
         .receipt {
             width: 100%;
-            max-width: {{ $is58mm ? '50mm' : '72mm' }};
+            max-width: {{ $is58mm ? '46mm' : '66mm' }};
             margin: 0 auto;
             background: #fff;
         }
@@ -196,13 +196,13 @@
         @media print {
             body {
                 margin: 0;
-                padding: {{ $is58mm ? '1.5mm 2.5mm' : '2mm 3.5mm' }} !important;
+                padding: {{ $is58mm ? '1.5mm 4.5mm 1.5mm 2mm' : '2mm 5.5mm 2mm 3mm' }} !important;
             }
             .receipt {
-                margin: 0 auto !important;
+                margin: 0 !important;
                 padding: 0 !important;
                 width: 100% !important;
-                max-width: {{ $is58mm ? '50mm' : '72mm' }} !important;
+                max-width: {{ $is58mm ? '45mm' : '65mm' }} !important;
             }
         }
 

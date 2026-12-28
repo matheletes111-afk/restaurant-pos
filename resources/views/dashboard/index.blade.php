@@ -716,6 +716,21 @@
                             <i class="fa-solid fa-fingerprint"></i> My Attendance & HRM
                         </a>
                     @endif
+                    @php
+                        $dashNavVersion = session('nav_layout', 'v2');
+                    @endphp
+                    <div class="d-none d-md-inline-flex align-items-center bg-light border rounded-pill p-1" title="Switch Navigation Layout (Session-based per device)">
+                        <a href="{{ route('nav.layout.switch', 'v1') }}"
+                           class="btn btn-sm rounded-pill px-3 py-1 fw-bold {{ $dashNavVersion === 'v1' ? 'btn-dark text-white' : 'text-muted' }}"
+                           style="font-size: 0.78rem;">
+                            <i class="fa-solid fa-bars me-1"></i> V1 Classic
+                        </a>
+                        <a href="{{ route('nav.layout.switch', 'v2') }}"
+                           class="btn btn-sm rounded-pill px-3 py-1 fw-bold {{ $dashNavVersion !== 'v1' ? 'text-white' : 'text-muted' }}"
+                           style="font-size: 0.78rem; {{ $dashNavVersion !== 'v1' ? 'background:#EA580C;' : '' }}">
+                            <i class="fa-solid fa-table-cells me-1"></i> V2 Modern
+                        </a>
+                    </div>
                 </div>
             </div>
 

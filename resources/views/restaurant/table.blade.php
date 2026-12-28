@@ -37,63 +37,7 @@
 <div class="pc-container">
   <div class="pc-content">
     
-    <!-- Hero Header Architecture -->
-    <div class="table-header-card">
-      <div class="table-header-left">
-        <div class="table-header-icon">
-          <i class="fa-solid fa-table-cells-large"></i>
-        </div>
-        <div class="table-header-meta">
-          <span class="table-eyebrow-tag"><i class="fa-solid fa-utensils me-1"></i> Floor &amp; Seating Master</span>
-          <h1 class="table-main-title">Manage Floor Tables &amp; QR Standees</h1>
-          <p class="table-sub-text">
-            @if(isset($restaurant))
-              <span class="text-white fw-bold"><i class="fa-solid fa-store text-warning me-1"></i> {{ $restaurant->name }}</span>
-              @if($restaurant->logo)
-                <span class="table-sub-badge"><i class="fa-solid fa-circle-check"></i> Custom Logo Active</span>
-              @endif
-              <span class="opacity-75">&bull; Auto-branded QR Standees</span>
-            @else
-              <span>Configure restaurant dining tables and generate contactless QR order standees</span>
-            @endif
-          </p>
-        </div>
-      </div>
-      
-      <div class="table-header-actions">
-        @if(isset($plan_details))
-          <div class="plan-quota-pill {{ $isQuotaReached ? 'quota-exceeded' : '' }}" title="Subscription Plan Quota">
-            <i class="fa-solid {{ $isQuotaReached ? 'fa-triangle-exclamation text-danger' : 'fa-gem text-warning' }}"></i>
-            <span>{{ $isUnlimited ? 'Unlimited Tables' : "{$totalTables} / {$quotaLimit} Tables Used" }}</span>
-          </div>
-        @endif
-
-        <a href="{{ route('table.category.manage') }}" class="btn-header-secondary" title="Manage Table Categories & Zones">
-          <i class="fa-solid fa-layer-group"></i> Table Categories
-        </a>
-
-        @if($totalTables > 0 && auth()->user()->hasPermission('table_master', 'edit'))
-          <a href="{{ route('table.manage.regenerate.all') }}" 
-             onclick="return confirm('Regenerate QR standees for ALL active tables with the latest logo and restaurant branding?')"
-             class="btn-header-secondary"
-             title="Delete old and regenerate all QR standees">
-             <i class="fa-solid fa-arrows-rotate"></i> Regenerate All QRs
-          </a>
-        @endif
-
-        @if(auth()->user()->hasPermission('table_master', 'add'))
-          @if(!$isQuotaReached)
-            <button type="button" class="btn-header-primary" data-toggle="modal" data-target="#addTableModal" data-bs-toggle="modal" data-bs-target="#addTableModal">
-              <i class="fa-solid fa-plus-circle"></i> Add Table
-            </button>
-          @else
-            <button type="button" class="btn-header-primary disabled" disabled title="Table quota limit reached under current subscription plan">
-              <i class="fa-solid fa-lock"></i> Quota Reached
-            </button>
-          @endif
-        @endif
-      </div>
-    </div>
+    @include('includes.table_manage_tabs', ['activeTab' => 'tables', 'tablesCount' => $totalTables])
 
     <!-- Alert Messages -->
     @include('includes.message')

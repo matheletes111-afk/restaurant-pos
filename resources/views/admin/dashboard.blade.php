@@ -474,12 +474,30 @@
         <!-- Top Hero Row -->
         <div class="row mb-4">
             <div class="col-12 col-md-12">
-                <div class="welcome-card-custom mb-0">
-                    <span class="hero-badge">
-                        <i class="fas fa-bolt text-warning"></i> Super Admin Control Center
-                    </span>
-                    <h1 class="welcome-title">Hi {{ $saUser->name }}, welcome back!</h1>
-                    <p class="welcome-subtitle">Here is real-time performance, restaurant onboarding health, CRM leads funnel, and subscription analytics for your platform.</p>
+                <div class="welcome-card-custom mb-0 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div>
+                        <span class="hero-badge">
+                            <i class="fas fa-bolt text-warning"></i> Super Admin Control Center ({{ $selectedRegion ?? 'IND' }})
+                        </span>
+                        <h1 class="welcome-title">Hi {{ $saUser->name }}, welcome back!</h1>
+                        <p class="welcome-subtitle">Here is real-time performance, restaurant onboarding health, CRM leads funnel, and subscription analytics for your {{ $selectedRegion ?? 'IND' }} region.</p>
+                    </div>
+
+                    @if(!empty($hasEuUsProvision))
+                    <div class="position-relative" style="z-index: 2;">
+                        <div class="d-inline-flex align-items-center p-1 rounded-pill"
+                             style="background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.18); backdrop-filter: blur(8px);">
+                            @foreach(['IND' => '🇮🇳 IND', 'US' => '🇺🇸 US', 'EU' => '🇪🇺 EU'] as $regCode => $regLabel)
+                                @php $isRegActive = ($selectedRegion ?? 'IND') === $regCode; @endphp
+                                <a href="{{ route('admin.region.switch', $regCode) }}"
+                                   class="btn btn-sm rounded-pill px-3 py-1 fw-bold"
+                                   style="font-size: 0.82rem; transition: all 0.18s ease; {{ $isRegActive ? 'background:#EA580C;color:#FFFFFF;box-shadow:0 4px 12px rgba(234,88,12,0.4);' : 'color:rgba(248,250,252,0.8);' }}">
+                                    {{ $regLabel }}
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -612,7 +630,7 @@
                         </div>
                         <div class="d-flex flex-column gap-1 mt-1">
                             <span class="text-dark font-weight-bold" style="font-size: 1rem;">
-                                ₹{{ number_format($todayOrdersAmount, 2) }} <small class="text-muted font-weight-normal">Gross Value</small>
+                                {{ $regionCurrency ?? '₹' }}{{ number_format($todayOrdersAmount, 2) }} <small class="text-muted font-weight-normal">Gross Value</small>
                             </span>
                             <span class="text-muted" style="font-size: 0.8rem;">
                                 Active across <strong class="text-dark">{{ $todayActiveRestaurantsCount }}</strong> restaurants today
@@ -644,7 +662,7 @@
                         @if($popularPackage)
                         <div class="d-flex flex-column gap-1 mt-1">
                             <span class="text-dark font-weight-bold" style="font-size: 1rem;">
-                                ₹{{ number_format($popularPackage->price, 0) }} <small class="text-muted font-weight-normal">/ {{ ucfirst($popularPackage->billing_cycle ?? 'Month') }}</small>
+                                {{ $regionCurrency ?? '₹' }}{{ number_format($popularPackage->price, 0) }} <small class="text-muted font-weight-normal">/ {{ ucfirst($popularPackage->billing_cycle ?? 'Month') }}</small>
                             </span>
                             <span class="text-muted" style="font-size: 0.8rem;">
                                 <strong class="text-purple">{{ $popularPackage->subscriptions_count }}</strong> total subscriptions taken
@@ -687,7 +705,7 @@
                                 </span>
                             </div>
                             <span class="text-muted" style="font-size: 0.8rem;">
-                                Lifetime Volume: <strong class="text-dark">₹{{ number_format($bestRestaurant->orders_sum_grand_total ?? 0, 2) }}</strong>
+                                Lifetime Volume: <strong class="text-dark">{{ $regionCurrency ?? '₹' }}{{ number_format($bestRestaurant->orders_sum_grand_total ?? 0, 2) }}</strong>
                             </span>
                         </div>
                         @else
@@ -977,7 +995,7 @@
                                         </td>
                                         <td class="text-right">
                                             <span class="font-weight-bold text-success" style="font-size: 0.92rem;">
-                                                ₹{{ number_format($rest->orders_sum_grand_total ?? 0, 2) }}
+                                                {{ $regionCurrency ?? '₹' }}{{ number_format($rest->orders_sum_grand_total ?? 0, 2) }}
                                             </span>
                                         </td>
                                     </tr>
@@ -1091,7 +1109,7 @@
                                     <div class="d-flex justify-content-between align-items-start mb-1">
                                         <strong style="color: #0f172a; font-size: 0.95rem;">{{ $pkg->name }}</strong>
                                         <span class="badge bg-purple-light text-purple border px-2 py-1" style="font-size: 0.72rem; border-radius: 6px; background: #faf5ff; color: #9333ea; border-color: #e9d5ff;">
-                                            ₹{{ number_format($pkg->price, 0) }}
+                                            {{ $regionCurrency ?? '₹' }}{{ number_format($pkg->price, 0) }}
                                         </span>
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center mt-2">

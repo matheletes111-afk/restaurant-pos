@@ -9,6 +9,7 @@ use App\Models\Subscription;
 use App\Models\Plan;
 use App\Models\OrderManage;
 use App\Models\DemoLead;
+use App\Models\EuUsDemoLead;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -20,6 +21,37 @@ class AdminDashboardController extends Controller
             abort(403, 'Unauthorized access.');
         }
 
+        $saUser = auth()->user();
+        $hasEuUsProvision = ($saUser->role === 'SA');
+
+        if ($hasEuUsProvision && $request->filled('region')) {
+            $reqRegion = strtoupper((string) $request->get('region'));
+            if (in_array($reqRegion, ['IND', 'US', 'EU'], true)) {
+                session(['admin_region' => $reqRegion]);
+            }
+        }
+
+        $selectedRegion = $hasEuUsProvision ? strtoupper((string) session('admin_region', 'IND')) : 'IND';
+        if (!in_array($selectedRegion, ['IND', 'US', 'EU'], true)) {
+            $selectedRegion = 'IND';
+        }
+        $regionCurrency = $selectedRegion === 'US' ? '$' : ($selectedRegion === 'EU' ? '€' : '₹');
+
+        $applyRegionToRestaurants = function ($query) use ($selectedRegion) {
+            if ($selectedRegion === 'IND') {
+                return $query->where(function ($q) {
+                    $q->where('region', 'IND')
+                      ->orWhereNull('region')
+                      ->orWhere('region', '');
+                });
+            }
+            return $query->where('region', $selectedRegion);
+        };
+
+        $regionRestaurantIds = $applyRegionToRestaurants(RestaurantMaster::where('status', '!=', 'D'))
+            ->pluck('id')
+            ->toArray();
+
         $selectedYear = (int) $request->get('year', Carbon::now()->year);
         if ($selectedYear < 2000 || $selectedYear > 2100) {
             $selectedYear = Carbon::now()->year;
@@ -28,18 +60,21 @@ class AdminDashboardController extends Controller
         // 1. Monthly Registration vs Monthly Subscriptions data for selected year
         $months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-        $registrationsQuery = RestaurantMaster::where('status', '!=', 'D')
+        $registrationsQuery = $applyRegionToRestaurants(RestaurantMaster::where('status', '!=', 'D'))
             ->whereYear('created_at', $selectedYear)
             ->selectRaw('MONTH(created_at) as month, COUNT(*) as count')
             ->groupBy('month')
             ->pluck('count', 'month')
             ->toArray();
 
-        $subscriptionsQuery = Subscription::whereYear('created_at', $selectedYear)
-            ->selectRaw('MONTH(created_at) as month, COUNT(*) as count')
-            ->groupBy('month')
-            ->pluck('count', 'month')
-            ->toArray();
+        $subscriptionsQuery = empty($regionRestaurantIds)
+            ? []
+            : Subscription::whereIn('user_id', $regionRestaurantIds)
+                ->whereYear('created_at', $selectedYear)
+                ->selectRaw('MONTH(created_at) as month, COUNT(*) as count')
+                ->groupBy('month')
+                ->pluck('count', 'month')
+                ->toArray();
 
         $monthlyRegistrations = [];
         $monthlySubscriptions = [];
@@ -63,8 +98,8 @@ class AdminDashboardController extends Controller
         }
 
         // Available years for dropdown
-        $earliestReg = RestaurantMaster::where('status', '!=', 'D')->min('created_at');
-        $earliestSub = Subscription::min('created_at');
+        $earliestReg = $applyRegionToRestaurants(RestaurantMaster::where('status', '!=', 'D'))->min('created_at');
+        $earliestSub = empty($regionRestaurantIds) ? null : Subscription::whereIn('user_id', $regionRestaurantIds)->min('created_at');
         $currentYear = Carbon::now()->year;
         $minYear = $currentYear;
         if ($earliestReg) {
@@ -77,12 +112,12 @@ class AdminDashboardController extends Controller
         rsort($availableYears);
 
         // 2. Current Restaurant Counts
-        $totalRestaurants = RestaurantMaster::where('status', '!=', 'D')->count();
-        $activeRestaurants = RestaurantMaster::where('status', 'A')->count();
-        $inactiveRestaurants = RestaurantMaster::where('status', 'I')->count();
+        $totalRestaurants = $applyRegionToRestaurants(RestaurantMaster::where('status', '!=', 'D'))->count();
+        $activeRestaurants = $applyRegionToRestaurants(RestaurantMaster::where('status', 'A'))->count();
+        $inactiveRestaurants = $applyRegionToRestaurants(RestaurantMaster::where('status', 'I'))->count();
 
         // 3. With Plans Restaurant Count & 4. Restaurant with No Plans
-        $restaurantsWithPlanQuery = RestaurantMaster::where('status', '!=', 'D')
+        $restaurantsWithPlanQuery = $applyRegionToRestaurants(RestaurantMaster::where('status', '!=', 'D'))
             ->whereHas('active_subscription', function ($q) {
                 $q->whereIn('status', ['active', 'completed'])
                   ->where(function ($sq) {
@@ -94,7 +129,7 @@ class AdminDashboardController extends Controller
         $withoutPlanCount = max(0, $totalRestaurants - $withPlanCount);
 
         // 5. 30 Days Nearby Expiry Restaurant Count
-        $expiringIn30DaysQuery = RestaurantMaster::where('status', '!=', 'D')
+        $expiringIn30DaysQuery = $applyRegionToRestaurants(RestaurantMaster::where('status', '!=', 'D'))
             ->whereHas('active_subscription', function ($q) {
                 $q->whereIn('status', ['active', 'completed'])
                   ->whereNotNull('end_date')
@@ -106,39 +141,65 @@ class AdminDashboardController extends Controller
         $expiringSoonRestaurants = $expiringIn30DaysQuery->take(6)->get();
 
         // 6. Popular Package (Most Subscriptions)
-        $popularPackage = Plan::withCount(['subscriptions' => function ($q) {
-                $q->whereIn('status', ['active', 'completed']);
+        $planScope = function ($query) use ($selectedRegion) {
+            if ($selectedRegion === 'IND') {
+                return $query->where(function ($q) {
+                    $q->where('showing_plan', 'IND')
+                      ->orWhereNull('showing_plan')
+                      ->orWhere('showing_plan', '');
+                });
+            }
+            return $query->where('showing_plan', $selectedRegion);
+        };
+
+        $popularPackage = $planScope(Plan::where('is_delete', 'N'))
+            ->withCount(['subscriptions' => function ($q) use ($regionRestaurantIds) {
+                $q->whereIn('status', ['active', 'completed'])
+                  ->when(!empty($regionRestaurantIds), fn($sq) => $sq->whereIn('user_id', $regionRestaurantIds), fn($sq) => $sq->whereRaw('1 = 0'));
             }])
             ->orderByDesc('subscriptions_count')
             ->first();
 
         if (!$popularPackage || $popularPackage->subscriptions_count == 0) {
-            $popularPackage = Plan::withCount('subscriptions')
+            $popularPackage = $planScope(Plan::where('is_delete', 'N'))
+                ->withCount(['subscriptions' => function ($q) use ($regionRestaurantIds) {
+                    $q->when(!empty($regionRestaurantIds), fn($sq) => $sq->whereIn('user_id', $regionRestaurantIds), fn($sq) => $sq->whereRaw('1 = 0'));
+                }])
                 ->orderByDesc('subscriptions_count')
                 ->first();
         }
 
-        $topPackages = Plan::withCount('subscriptions')
+        $topPackages = $planScope(Plan::where('is_delete', 'N'))
+            ->withCount(['subscriptions' => function ($q) use ($regionRestaurantIds) {
+                $q->when(!empty($regionRestaurantIds), fn($sq) => $sq->whereIn('user_id', $regionRestaurantIds), fn($sq) => $sq->whereRaw('1 = 0'));
+            }])
             ->orderByDesc('subscriptions_count')
             ->take(4)
             ->get();
 
         // 7. Total Order Made By Restaurant Today
-        $todayOrdersCount = OrderManage::whereDate('created_at', Carbon::today())->count();
-        $todayOrdersAmount = (float) OrderManage::whereDate('created_at', Carbon::today())->sum('grand_total');
-        $todayActiveRestaurantsCount = OrderManage::whereDate('created_at', Carbon::today())
-            ->distinct('restaurant_id')
-            ->count('restaurant_id');
+        $todayOrdersCount = empty($regionRestaurantIds)
+            ? 0
+            : OrderManage::whereIn('restaurant_id', $regionRestaurantIds)->whereDate('created_at', Carbon::today())->count();
+        $todayOrdersAmount = empty($regionRestaurantIds)
+            ? 0.0
+            : (float) OrderManage::whereIn('restaurant_id', $regionRestaurantIds)->whereDate('created_at', Carbon::today())->sum('grand_total');
+        $todayActiveRestaurantsCount = empty($regionRestaurantIds)
+            ? 0
+            : OrderManage::whereIn('restaurant_id', $regionRestaurantIds)
+                ->whereDate('created_at', Carbon::today())
+                ->distinct('restaurant_id')
+                ->count('restaurant_id');
 
         // 8. Best Restaurant (Maximum number of orders)
-        $bestRestaurant = RestaurantMaster::where('status', '!=', 'D')
+        $bestRestaurant = $applyRegionToRestaurants(RestaurantMaster::where('status', '!=', 'D'))
             ->withCount('orders')
             ->withSum('orders', 'grand_total')
             ->orderByDesc('orders_count')
             ->first();
 
         // Top 5 restaurants leaderboard
-        $topRestaurants = RestaurantMaster::where('status', '!=', 'D')
+        $topRestaurants = $applyRegionToRestaurants(RestaurantMaster::where('status', '!=', 'D'))
             ->withCount('orders')
             ->withSum('orders', 'grand_total')
             ->with(['owner', 'active_subscription.plan'])
@@ -147,14 +208,18 @@ class AdminDashboardController extends Controller
             ->get();
 
         // 9. CRM Leads Pipeline & Status Breakdown
+        $leadBaseQuery = $selectedRegion === 'IND'
+            ? DemoLead::query()
+            : EuUsDemoLead::where('region', $selectedRegion);
+
         $crmStats = [
-            'total'             => DemoLead::count(),
-            'contacted'         => DemoLead::where('status', 'Contacted')->count(),
-            'qualified'         => DemoLead::where('status', 'Qualified')->count(),
-            'nurturing'         => DemoLead::where('status', 'Nurturing')->count(),
-            'converted'         => DemoLead::where('status', 'Converted')->count(),
-            'lost'              => DemoLead::where('status', 'Lost')->count(),
-            'followups_pending' => DemoLead::whereNotNull('followup_date')->whereDate('followup_date', '>=', Carbon::today())->count(),
+            'total'             => (clone $leadBaseQuery)->count(),
+            'contacted'         => (clone $leadBaseQuery)->where('status', 'Contacted')->count(),
+            'qualified'         => (clone $leadBaseQuery)->where('status', 'Qualified')->count(),
+            'nurturing'         => (clone $leadBaseQuery)->where('status', 'Nurturing')->count(),
+            'converted'         => (clone $leadBaseQuery)->where('status', 'Converted')->count(),
+            'lost'              => (clone $leadBaseQuery)->where('status', 'Lost')->count(),
+            'followups_pending' => (clone $leadBaseQuery)->whereNotNull('followup_date')->whereDate('followup_date', '>=', Carbon::today())->count(),
         ];
 
         $quotes = [
@@ -172,6 +237,9 @@ class AdminDashboardController extends Controller
         return view('admin.dashboard', compact(
             'quote',
             'selectedYear',
+            'selectedRegion',
+            'hasEuUsProvision',
+            'regionCurrency',
             'availableYears',
             'months',
             'monthlyRegistrations',

@@ -74,38 +74,7 @@
 <div class="pc-container">
   <div class="pc-content">
     
-    <!-- Hero Header Architecture -->
-    <div class="table-header-card">
-      <div class="table-header-left">
-        <div class="table-header-icon" style="background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);">
-          <i class="fa-solid fa-layer-group"></i>
-        </div>
-        <div class="table-header-meta">
-          <span class="table-eyebrow-tag"><i class="fa-solid fa-chair me-1"></i> Floor &amp; Seating Management</span>
-          <h1 class="table-main-title">Table Category Master</h1>
-          <p class="table-sub-text">
-            @if(isset($restaurant))
-              <span class="text-white fw-bold"><i class="fa-solid fa-store text-warning me-1"></i> {{ $restaurant->name }}</span>
-              <span class="opacity-75">&bull; Group dining tables into zones like AC Hall, VIP Lounge, Rooftop, Garden &amp; Family</span>
-            @else
-              <span>Group dining tables into zones (e.g. AC Section, Rooftop, Outdoor, VIP Lounge)</span>
-            @endif
-          </p>
-        </div>
-      </div>
-      
-      <div class="table-header-actions">
-        <a href="{{ route('table.manage') }}" class="btn-header-secondary" title="Switch to Floor Tables Directory">
-          <i class="fa-solid fa-chair"></i> Manage Tables
-        </a>
-
-        @if(auth()->user()->hasPermission('table_master', 'add'))
-          <button type="button" class="btn-header-primary" data-toggle="modal" data-target="#addCategoryModal" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
-            <i class="fa-solid fa-plus-circle"></i> Add Table Category
-          </button>
-        @endif
-      </div>
-    </div>
+    @include('includes.table_manage_tabs', ['activeTab' => 'categories', 'catsCount' => $totalCats, 'tablesCount' => $totalTablesCount])
 
     <!-- Alert Messages -->
     @include('includes.message')

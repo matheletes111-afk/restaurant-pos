@@ -179,6 +179,12 @@
                       <label class="form-check-label" for="perm_admin_user_management">Admin Users</label>
                     </div>
                   </div>
+                  <div class="col-md-6">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="permissions[]" value="eu_us_access" id="perm_eu_us_access">
+                      <label class="form-check-label" for="perm_eu_us_access">US / EU Region Access</label>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -266,6 +272,12 @@
                     <div class="form-check">
                       <input class="form-check-input edit-perm-checkbox" type="checkbox" name="permissions[]" value="admin_user_management" id="edit_perm_admin_user_management">
                       <label class="form-check-label" for="edit_perm_admin_user_management">Admin Users</label>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="form-check">
+                      <input class="form-check-input edit-perm-checkbox" type="checkbox" name="permissions[]" value="eu_us_access" id="edit_perm_eu_us_access">
+                      <label class="form-check-label" for="edit_perm_eu_us_access">US / EU Region Access</label>
                     </div>
                   </div>
                 </div>

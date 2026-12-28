@@ -93,6 +93,104 @@ class PaymentHistoryController extends Controller
         
         return view('admin.payment-history', compact('payments', 'restaurants', 'plans', 'statistics', 'statuses'));
     }
+
+    /**
+     * Display payment history for EU / US region restaurants (Stripe / International)
+     */
+    public function euUsIndex(Request $request)
+    {
+        $selectedRegion = strtoupper((string) $request->get('region', session('admin_region', 'all')));
+        if (!in_array($selectedRegion, ['EU', 'US', 'ALL'], true)) {
+            $selectedRegion = 'ALL';
+        }
+
+        $euUsScope = function ($q) use ($selectedRegion) {
+            $regions = in_array($selectedRegion, ['EU', 'US'], true) ? [$selectedRegion] : ['EU', 'US'];
+            $q->where(function ($inner) use ($regions) {
+                $inner->whereHas('restaurant', function ($rq) use ($regions) {
+                    $rq->where(function ($s) {
+                        $s->whereNull('status')->orWhere('status', '!=', 'D');
+                    })->whereIn('region', $regions);
+                })->orWhereHas('subscription.restaurant_details', function ($rq) use ($regions) {
+                    $rq->where(function ($s) {
+                        $s->whereNull('status')->orWhere('status', '!=', 'D');
+                    })->whereIn('region', $regions);
+                });
+            });
+            if ($selectedRegion === 'ALL') {
+                $q->orWhere(function ($sq) {
+                    $sq->where('payment_gateway', 'stripe')
+                       ->where(function ($inner) {
+                           $inner->whereHas('restaurant', fn($rq) => $rq->whereNull('status')->orWhere('status', '!=', 'D'))
+                                 ->orWhereHas('subscription.restaurant_details', fn($rq) => $rq->whereNull('status')->orWhere('status', '!=', 'D'));
+                       });
+                });
+            }
+        };
+
+        $query = Payment::with(['subscription.restaurant_details.owner', 'subscription.plan', 'restaurant.owner', 'plan'])
+            ->where($euUsScope)
+            ->orderBy('created_at', 'desc');
+
+        if ($request->filled('restaurant_id')) {
+            $restId = (int) $request->restaurant_id;
+            $query->where(function ($q) use ($restId) {
+                $q->where('user_id', $restId)
+                  ->orWhereHas('subscription', fn($sq) => $sq->where('user_id', $restId));
+            });
+        }
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            if (in_array($request->status, ['captured', 'success'], true)) {
+                $query->whereIn('status', ['captured', 'success']);
+            } else {
+                $query->where('status', $request->status);
+            }
+        }
+
+        if ($request->filled('plan_id')) {
+            $query->where('plan_id', $request->plan_id);
+        }
+
+        if ($request->filled('from_date')) {
+            $query->whereDate('created_at', '>=', $request->from_date);
+        }
+
+        if ($request->filled('to_date')) {
+            $query->whereDate('created_at', '<=', $request->to_date);
+        }
+
+        $payments = $query->paginate(15)->withQueryString();
+
+        $restaurants = RestaurantMaster::where('status', 'A')
+            ->whereIn('region', ['EU', 'US'])
+            ->orderBy('name', 'asc')
+            ->get();
+
+        $plans = Plan::where('is_delete', 'N')
+            ->where('plan_status', 'A')
+            ->whereIn('showing_plan', ['EU', 'US'])
+            ->orderBy('name', 'asc')
+            ->get();
+
+        $statsBase = Payment::query()->where($euUsScope);
+        $statistics = [
+            'total_usd' => (clone $statsBase)->whereIn('status', ['captured', 'success'])->where('currency', 'USD')->sum('amount') ?? 0,
+            'total_eur' => (clone $statsBase)->whereIn('status', ['captured', 'success'])->where('currency', 'EUR')->sum('amount') ?? 0,
+            'total_payments' => (clone $statsBase)->count(),
+            'successful_payments' => (clone $statsBase)->whereIn('status', ['captured', 'success'])->count(),
+            'pending_payments' => (clone $statsBase)->where('status', 'pending')->count(),
+            'failed_payments' => (clone $statsBase)->where('status', 'failed')->count(),
+        ];
+
+        return view('admin.eu-us-payment-history', compact(
+            'payments',
+            'restaurants',
+            'plans',
+            'statistics',
+            'selectedRegion'
+        ));
+    }
     
     /**
      * Show payment details

@@ -10,31 +10,27 @@
     @endphp
     <style>
         @page {
-            size: {{ $is58mm ? '58mm' : '80mm' }} auto;
-            margin: 0;
+            margin: {{ $is58mm ? '2mm 3mm' : '3mm 4mm' }};
         }
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
             color: #000000 !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
         }
         body {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: {{ $is58mm ? '8.5px' : '10px' }};
-            font-weight: 600;
+            font-family: DejaVu Sans, Arial, Helvetica, sans-serif;
+            font-size: {{ $is58mm ? '8px' : '9.5px' }};
+            font-weight: bold;
             line-height: 1.3;
             width: 100%;
             margin: 0;
-            padding: {{ $is58mm ? '2mm 2.5mm' : '2.5mm 3.5mm' }};
+            padding: 0;
             background: #fff;
             color: #000000;
         }
         .kot-receipt {
             width: 100%;
-            max-width: {{ $is58mm ? '50mm' : '72mm' }};
             margin: 0 auto;
             background: #fff;
         }
@@ -48,53 +44,59 @@
             text-align: right; 
         }
         .bold {
-            font-weight: 700;
+            font-weight: bold;
         }
         .line {
             border-bottom: 1px dashed #000;
             margin: 4px 0;
         }
         .line-double {
-            border-bottom: 3px double #000;
+            border-bottom: 2px solid #000;
             margin: 4px 0;
         }
         
         /* Header Section */
         .restaurant-name {
-            font-size: 12px;
-            font-weight: 800;
-            margin-bottom: 2px;
+            font-size: {{ $is58mm ? '10px' : '12px' }};
+            font-weight: bold;
+            margin-bottom: 3px;
             text-transform: uppercase;
+            text-align: center;
         }
         .kot-title {
-            font-size: 11.5px;
-            font-weight: 800;
-            margin: 4px 0;
+            font-size: {{ $is58mm ? '9px' : '10.5px' }};
+            font-weight: bold;
+            margin: 4px 0 6px;
             padding: 3px 4px;
             border: 1px solid #000;
             background: transparent;
             text-transform: uppercase;
-            letter-spacing: 0.3px;
+            text-align: center;
+            letter-spacing: 0.2px;
         }
         
-        /* Info Rows */
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 6px;
-            margin: 2px 0;
-            font-size: 9.5px;
-            font-weight: 600;
+        /* Info Table (DomPDF-safe replacement for flex) */
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 4px;
         }
-        .info-row > span:last-child {
+        .info-table td {
+            padding: 1.5px 0;
+            font-size: {{ $is58mm ? '7.8px' : '9px' }};
+            vertical-align: top;
+        }
+        .info-table td.info-label {
+            font-weight: bold;
+            text-align: left;
+            width: 34%;
+            white-space: nowrap;
+        }
+        .info-table td.info-val {
+            font-weight: bold;
             text-align: right;
+            width: 66%;
             word-break: break-word;
-            min-width: 0;
-        }
-        .info-label {
-            font-weight: 700;
-            flex-shrink: 0;
         }
         
         /* Items Table */
@@ -102,12 +104,12 @@
             width: 100%;
             table-layout: fixed;
             border-collapse: collapse;
-            margin: 6px 0;
+            margin: 5px 0;
         }
         .items-table th {
             text-align: left;
-            font-size: 9px;
-            font-weight: 700;
+            font-size: {{ $is58mm ? '7.8px' : '9px' }};
+            font-weight: bold;
             padding: 3px 2px;
             border-bottom: 1px solid #000;
             border-top: 1px solid #000;
@@ -119,74 +121,43 @@
         .items-table td {
             padding: 4px 2px;
             vertical-align: top;
-            font-size: 9.5px;
-            font-weight: 600;
+            font-size: {{ $is58mm ? '8px' : '9.5px' }};
+            font-weight: bold;
             word-break: break-word;
         }
         .item-name {
-            font-size: 10px;
-            font-weight: 700;
+            font-size: {{ $is58mm ? '8.5px' : '10px' }};
+            font-weight: bold;
         }
         .item-qty {
-            font-size: 11px;
-            font-weight: 800;
+            font-size: {{ $is58mm ? '9.5px' : '11px' }};
+            font-weight: bold;
         }
         
         /* Note Section */
         .note-section {
-            margin: 6px 0;
-            padding: 4px 6px;
+            margin: 5px 0;
+            padding: 4px 5px;
             border: 1px dashed #000;
             background: transparent;
         }
         .note-title {
-            font-weight: 700;
-            font-size: 8.5px;
+            font-weight: bold;
+            font-size: {{ $is58mm ? '7.5px' : '8.5px' }};
             margin-bottom: 2px;
             text-transform: uppercase;
         }
         .note-text {
-            font-size: 9.5px;
-            font-weight: 600;
+            font-size: {{ $is58mm ? '8px' : '9px' }};
+            font-weight: normal;
         }
         
-        /* Status badge styling for print compatibility */
+        /* Status text */
         .status-text {
-            font-weight: 800;
-            font-size: 9.5px;
+            font-weight: bold;
+            font-size: {{ $is58mm ? '7.8px' : '9px' }};
             text-transform: uppercase;
         }
-
-        /* Print Optimization */
-        @media print {
-            body {
-                margin: 0;
-                padding: {{ $is58mm ? '1.5mm 2.5mm' : '2mm 3.5mm' }} !important;
-            }
-            .kot-receipt {
-                margin: 0 auto !important;
-                padding: 0 !important;
-                width: 100% !important;
-                max-width: {{ $is58mm ? '50mm' : '72mm' }} !important;
-            }
-        }
-
-        @if($is58mm)
-        /* 58mm Compact Overrides */
-        .restaurant-name { font-size: 10px !important; }
-        .kot-title { font-size: 9.5px !important; padding: 2px !important; letter-spacing: 0px !important; margin: 3px 0 !important; }
-        .info-row { font-size: 8px !important; margin: 1.5px 0 !important; }
-        .items-table th { font-size: 7.5px !important; padding: 2px 1px !important; }
-        .items-table td { font-size: 8px !important; padding: 2.5px 1px !important; }
-        .item-name { font-size: 8.5px !important; }
-        .item-qty { font-size: 9.5px !important; }
-        .note-section { margin: 4px 0 !important; padding: 4px !important; }
-        .note-title { font-size: 7.5px !important; }
-        .note-text { font-size: 8px !important; }
-        .status-text { font-size: 8px !important; }
-        .line { margin: 3px 0 !important; }
-        .line-double { margin: 3px 0 !important; }
-        @endif
     </style>
 </head>
 <body>
@@ -198,40 +169,42 @@
         </div>
         
         <!-- KOT and Order Details -->
-        <div class="info-row">
-            <span class="info-label">KOT NO:</span>
-            <span class="bold">{{ $item->kot_no ?? 'N/A' }}</span>
-        </div>
-        <div class="info-row">
-            <span class="info-label">ORDER NO:</span>
-            <span>#{{ $item->order->order_id }}</span>
-        </div>
-        <div class="info-row">
-            <span class="info-label">DATE:</span>
-            <span>{{ $item->created_at->format('d/m/Y h:i A') }}</span>
-        </div>
-        <div class="info-row">
-            <span class="info-label">TABLE:</span>
-            <span class="bold">
-                @if($item->order->table)
-                    {{ $item->order->table->name }}
-                @else
-                    TAKE AWAY
-                @endif
-            </span>
-        </div>
-        <div class="info-row">
-            <span class="info-label">STATUS:</span>
-            <span class="status-text bold">
-                @if($item->order_status == 'PENDING')
-                    PENDING
-                @elseif($item->order_status == 'COOKING')
-                    COOKING
-                @else
-                    DONE
-                @endif
-            </span>
-        </div>
+        <table class="info-table">
+            <tr>
+                <td class="info-label">KOT NO:</td>
+                <td class="info-val">{{ $item->kot_no ?? 'N/A' }}</td>
+            </tr>
+            <tr>
+                <td class="info-label">ORDER NO:</td>
+                <td class="info-val">#{{ $item->order->order_id }}</td>
+            </tr>
+            <tr>
+                <td class="info-label">DATE:</td>
+                <td class="info-val">{{ $item->created_at->format('d/m/Y h:i A') }}</td>
+            </tr>
+            <tr>
+                <td class="info-label">TABLE:</td>
+                <td class="info-val">
+                    @if($item->order->table)
+                        {{ $item->order->table->name }}
+                    @else
+                        TAKE AWAY
+                    @endif
+                </td>
+            </tr>
+            <tr>
+                <td class="info-label">STATUS:</td>
+                <td class="info-val status-text">
+                    @if($item->order_status == 'PENDING')
+                        PENDING
+                    @elseif($item->order_status == 'COOKING')
+                        COOKING
+                    @else
+                        DONE
+                    @endif
+                </td>
+            </tr>
+        </table>
         
         <div class="line"></div>
         
@@ -239,8 +212,8 @@
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 82%;">ITEM DESCRIPTION</th>
-                    <th class="right" style="width: 18%;">QTY</th>
+                    <th style="width: 80%;">ITEM DESCRIPTION</th>
+                    <th class="right" style="width: 20%;">QTY</th>
                 </tr>
             </thead>
             <tbody>

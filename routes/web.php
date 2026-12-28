@@ -182,6 +182,24 @@ Route::prefix('admin')->group(function () {
     Route::post('eu-us-leads/{id}/add-task', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'addTask'])->name('admin.eu-us-leads.add-task');
     Route::post('eu-us-leads/tasks/{taskId}/toggle', [App\Http\Controllers\Admin\AdminEuUsCrmController::class, 'toggleTask'])->name('admin.eu-us-leads.toggle-task');
 
+    // Admin Region Switcher (IND / US / EU) - Session-based
+    Route::get('region/switch/{region}', function (string $region) {
+        $region = strtoupper($region);
+        $user = auth()->user();
+
+        if ($user && $user->role === 'SA' && in_array($region, ['IND', 'US', 'EU'], true)) {
+            session(['admin_region' => $region]);
+        } else {
+            session(['admin_region' => 'IND']);
+        }
+
+        return redirect()->back();
+    })->where('region', 'IND|US|EU|ind|us|eu')->name('admin.region.switch');
+
+    // Admin Restaurant Email Notifications (Scalable Queue)
+    Route::get('notifications', [App\Http\Controllers\Admin\AdminNotificationController::class, 'index'])->name('admin.notifications.index');
+    Route::post('notifications/send', [App\Http\Controllers\Admin\AdminNotificationController::class, 'send'])->name('admin.notifications.send');
+
     // Admin Marketing Notifications Broadcasts
     Route::get('marketing', [App\Http\Controllers\Admin\AdminMarketingController::class, 'index'])->name('admin.marketing.index');
     Route::get('marketing/create', [App\Http\Controllers\Admin\AdminMarketingController::class, 'create'])->name('admin.marketing.create');
@@ -639,6 +657,7 @@ Route::match(['get', 'post'], 'admin/temp-order/reject/{id}', [App\Http\Controll
     // Payment History Routes
     
         Route::get('/payment-history', [App\Http\Controllers\PaymentHistoryController::class, 'index'])->name('admin.payment.history');
+        Route::get('/eu-us-payment-history', [App\Http\Controllers\PaymentHistoryController::class, 'euUsIndex'])->name('admin.eu-us.payment.history');
         Route::get('/payment-history/{id}', [App\Http\Controllers\PaymentHistoryController::class, 'show'])->name('admin.payment.history.show');
         Route::get('/admin/gst-report', [App\Http\Controllers\Admin\SubscriptionGstReportController::class, 'index'])->name('admin.gst.report');
         Route::get('/admin/gst-report/export', [App\Http\Controllers\Admin\SubscriptionGstReportController::class, 'exportExcel'])->name('admin.gst.report.export');
@@ -650,6 +669,14 @@ Route::match(['get', 'post'], 'admin/temp-order/reject/{id}', [App\Http\Controll
    
 
 
+
+    // Session-based Navigation Layout Switcher (V1 Classic Sidebar vs V2 Modern Top Dock)
+    Route::get('nav-layout/switch/{layout}', function (string $layout) {
+        if (in_array($layout, ['v1', 'v2'], true)) {
+            session(['nav_layout' => $layout]);
+        }
+        return redirect()->back();
+    })->where('layout', 'v1|v2')->name('nav.layout.switch');
 
     // Subscription routes
     Route::get('subscriptions', [\App\Http\Controllers\SubscriptionController::class, 'index'])->name('admin.subscriptions.index');
