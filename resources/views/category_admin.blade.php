@@ -454,7 +454,7 @@
     }
 
     .card-content-area {
-      padding: 20px 22px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
       flex: 1;
@@ -462,12 +462,12 @@
     }
 
     .category-title-text {
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--dark-slate);
-      margin: 0 0 8px 0;
-      line-height: 1.3;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0F172A;
+      margin: 0 0 10px 0;
+      line-height: 1.25;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -503,9 +503,9 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      padding-top: 16px;
-      border-top: 1px solid #f1f5f9;
-      margin-top: 14px;
+      padding-top: 0;
+      border-top: none;
+      margin-top: 0;
       position: relative;
       z-index: 10;
     }
@@ -514,22 +514,22 @@
     .btn-card-dishes {
       flex: 1;
       min-width: 0;
-      height: 42px;
-      padding: 0 14px;
-      background: var(--primary-gradient);
+      height: 36px;
+      padding: 0 12px;
+      background: #C2410C;
       color: #ffffff !important;
-      font-size: clamp(0.78rem, 1.5vw, 0.88rem);
+      font-size: 0.82rem;
       font-weight: 700;
       letter-spacing: 0.01em;
       border: none;
-      border-radius: 12px;
+      border-radius: 9px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 7px;
       text-decoration: none;
-      box-shadow: 0 4px 14px rgba(255, 94, 20, 0.28);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 2px 8px rgba(194, 65, 12, 0.25);
+      transition: all 0.2s ease;
       position: relative;
       cursor: pointer;
     }
@@ -576,15 +576,15 @@
     }
 
     .btn-card-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.92rem;
-      border: 1.5px solid transparent;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      font-size: 0.85rem;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
       cursor: pointer;
       text-decoration: none;
       position: relative;
@@ -930,16 +930,9 @@
 
           <!-- Content Details -->
           <div class="card-content-area">
-            <div>
-              <h3 class="category-title-text" title="{{ @$value->name }}">
-                {{ @$value->name }}
-              </h3>
-              <div class="category-meta-row">
-                <span class="category-quick-info">
-                  {{ ($value->subcategories_count ?? count($value->subcategories ?? [])) > 0 ? (($value->subcategories_count ?? count($value->subcategories ?? [])) . ' items') : '0 items' }}
-                </span>
-              </div>
-            </div>
+            <h3 class="category-title-text" title="{{ @$value->name }}">
+              {{ @$value->name }}
+            </h3>
 
             <!-- Action Buttons Dock -->
             <div class="card-actions-dock">
